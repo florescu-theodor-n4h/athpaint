@@ -1,0 +1,15 @@
+$FG,BLUE$$TX+CX,"Painting and tools"$$FG$
+
+$LK,"Help index",A="FI:::/help/Index.DD"$
+
+$TR,"Drawing"$
+$ID,2$Left button draws with the foreground colour, right button with the background colour.  Hold $FG,RED$Shift$FG$ for straight lines, squares and circles.  Finish a polygon by clicking near its first point, or press Enter.  Escape cancels a shape.
+$ID,-2$$TR,"Selections"$
+$ID,2$Drag to select, then drag the selection to move it.  Hold Ctrl to copy while dragging.
+$ID,-2$$TR,"Moving around"$
+$ID,2$The wheel scrolls, Shift+wheel scrolls sideways, Ctrl+wheel zooms.  Drag with the middle button to pan.
+$ID,-2$$TR,"Resizing the image"$
+$ID,2$Drag the right edge, the bottom edge or the corner of the image.  Undo restores the old size.
+$ID,-2$$TR,"Graph, Path and Mesh"$
+$ID,2$The Graph tool places vertices and edges and runs classic algorithms.  Path follows image edges.  Mesh shows simple 3D models.
+$ID,-2$

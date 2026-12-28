@@ -38,7 +38,6 @@ Cancel	Anulare
 Cannot color regions	Nu se pot colora regiunile
 Cannot import: %.80s	Import imposibil: %.80s
 Cannot open %.120s	Nu se poate deschide %.120s
-Cannot save (png, bmp, ppm, athl)	Nu se poate salva (png, bmp, ppm, athl)
 Cannot write %.120s	Nu se poate scrie %.120s
 Cannot write GIF: %.80s	Nu se poate scrie GIF: %.80s
 Canvas size and print resolution.	Dimensiunea pânzei și rezoluția de tipărire.
@@ -194,8 +193,6 @@ Out of group	Din grup
 Out of memory	Memorie insuficientă
 Outline	Contur
 PNG or BMP file.	Fișier PNG sau BMP.
-PNG, BMP or ATHL file.	Fișier PNG, BMP sau ATHL.
-PNG, BMP, PPM or ATHL (layers) file.	Fișier PNG, BMP, PPM sau ATHL (straturi).
 Pan	Mută
 Paste	Lipește
 Paste From...	Lipește din...
@@ -311,3 +308,29 @@ shape	formă
 sides	laturi
 untitled	fără titlu
 yes	da
+%d x %d px, %d layers	%d x %d px, %d straturi
+Add note...	Adaugă notă...
+Another job is still running	Altă sarcină încă rulează
+Back	Înapoi
+Cannot save (dd, png, bmp, ppm, athl)	Nu se poate salva (dd, png, bmp, ppm, athl)
+Command	Comandă
+DD (document), PNG, BMP, PPM or ATHL file.	Fișier DD (document), PNG, BMP, PPM sau ATHL.
+DD, PNG, BMP or ATHL file.	Fișier DD, PNG, BMP sau ATHL.
+Document	Document
+GTK 3 is not available	GTK 3 nu este disponibil
+GTK dialog failed	Dialogul GTK a eșuat
+GTK file dialogs	Dialoguri de fișiere GTK
+GTK print...	Tipărire GTK...
+Link not available: %.100s	Legătură indisponibilă: %.100s
+Manual	Manual
+Paint	Desen
+Print	Tipărire
+Print...	Tipărește...
+Printing failed	Tipărirea a eșuat
+Printing...	Se tipărește...
+Scale: auto	Scară: automată
+Scale: 1x	Scară: 1x
+Scale: 2x	Scară: 2x
+Scale: 3x	Scară: 3x
+Sent to the printer	Trimis la imprimantă
+The note is saved in the document.	Nota se salvează în document.

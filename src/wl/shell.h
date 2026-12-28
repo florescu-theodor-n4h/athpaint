@@ -40,6 +40,8 @@ Rect shell_menu_entry_rect(const Shell *s, int menu, int entry);
 Rect shell_panel_rect(const Shell *s, Panel panel);
 Rect shell_dialog_field_rect(const Shell *s, int field);
 Rect shell_dialog_button_rect(const Shell *s, bool cancel);
+Rect shell_dialog_choice_rect(const Shell *s, int choice);
+Rect shell_dialog_extra_rect(const Shell *s);
 CursorKind shell_cursor(const Shell *s, int x, int y);
 
 #endif

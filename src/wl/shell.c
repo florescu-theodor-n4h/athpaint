@@ -17,6 +17,7 @@
 #define ROW_H 24
 #define ICON_SCALE 4
 #define ICON_SPACE (ICON_SIZE * ICON_SCALE + 8)
+#define CHOICE_H 18
 
 #define BLUE 0xff0000aa
 #define GREY 0xffaaaaaa
@@ -151,6 +152,7 @@ static Rect dialog_rect(const Shell *s)
     int h = SHELL_TITLE_H + 16 + lines * 12 + d->nfields * ROW_H + 40;
     if (d->icon)
         h += ICON_SPACE;
+    h += d->nchoices * CHOICE_H;
     return (Rect){(s->w - DIALOG_W) / 2, (s->h - h) / 2, DIALOG_W, h};
 }
 
@@ -159,6 +161,20 @@ Rect shell_dialog_field_rect(const Shell *s, int field)
     Rect r = dialog_rect(s);
     int bottom = r.y + r.h - 40 - s->app->dialog.nfields * ROW_H;
     return (Rect){r.x + 110, bottom + field * ROW_H, r.w - 122, 18};
+}
+
+Rect shell_dialog_choice_rect(const Shell *s, int choice)
+{
+    const Dialog *d = &s->app->dialog;
+    Rect r = dialog_rect(s);
+    int top = r.y + r.h - 40 - d->nfields * ROW_H - d->nchoices * CHOICE_H;
+    return (Rect){r.x + 110, top + choice * CHOICE_H, r.w - 122, CHOICE_H - 2};
+}
+
+Rect shell_dialog_extra_rect(const Shell *s)
+{
+    Rect r = dialog_rect(s);
+    return (Rect){r.x + r.w - 172, r.y + r.h - 32, 160, 22};
 }
 
 Rect shell_dialog_button_rect(const Shell *s, bool cancel)
@@ -270,6 +286,17 @@ static void render_dialog(Shell *s, Image *out)
     }
     if (d->icon)
         icon_temple(out, r.x + (r.w - ICON_SIZE * ICON_SCALE) / 2, y + 4, ICON_SCALE);
+    for (int i = 0; i < d->nchoices; i++) {
+        Rect c = shell_dialog_choice_rect(s, i);
+        bool chosen = d->nfields && !strcmp(d->choices[i], d->values[0]);
+        bevel(out, c, chosen ? BLUE : GREY, chosen);
+        label(out, c, d->choices[i], chosen ? YELLOW : BLACK, false);
+    }
+    if (d->extra[0]) {
+        Rect extra = shell_dialog_extra_rect(s);
+        bevel(out, extra, GREY, false);
+        label(out, extra, d->extra, BLACK, true);
+    }
     for (int i = 0; i < d->nfields; i++) {
         Rect f = shell_dialog_field_rect(s, i);
         label(out, (Rect){r.x + 10, f.y, 100, f.h}, d->labels[i], BLACK, false);
@@ -359,7 +386,14 @@ static void dialog_click(Shell *s, int x, int y)
     for (int i = 0; i < app->dialog.nfields; i++)
         if (rect_contains(shell_dialog_field_rect(s, i), x, y))
             s->field = i;
-    if (rect_contains(shell_dialog_button_rect(s, false), x, y)) {
+    for (int i = 0; i < app->dialog.nchoices; i++)
+        if (rect_contains(shell_dialog_choice_rect(s, i), x, y)) {
+            app_dialog_choose(app, i);
+            return;
+        }
+    if (app->dialog.extra[0] && rect_contains(shell_dialog_extra_rect(s), x, y)) {
+        app_dialog_extra(app);
+    } else if (rect_contains(shell_dialog_button_rect(s, false), x, y)) {
         app_dialog_submit(app);
         s->field = 0;
     } else if (app->dialog.command != CMD_NONE &&
@@ -494,7 +528,7 @@ ShellAction shell_pointer(Shell *s, PointerPhase phase, int x, int y, int button
 
 CursorKind shell_cursor(const Shell *s, int x, int y)
 {
-    const App *app = s->app;
+    App *app = s->app;
     if (app->dialog.active || s->open_menu >= 0)
         return CUR_ARROW;
     if (app->drag.moving)
@@ -506,11 +540,7 @@ CursorKind shell_cursor(const Shell *s, int x, int y)
             return y - panels[i].y <= UI_TITLE_H ? CUR_MOVE : CUR_ARROW;
     if (!rect_contains(c, x, y))
         return CUR_ARROW;
-    int ruler = app->rulers ? RULER_SIZE : 0, vx = x - c.x, vy = y - c.y;
-    if (vx < ruler || vy < ruler || vx >= app->view_w - SCROLL_SIZE ||
-        vy >= app->view_h - SCROLL_SIZE)
-        return CUR_ARROW;
-    return cursor_for_tool(app->tool);
+    return view_cursor(app, x - c.x, y - c.y);
 }
 
 void shell_wheel(Shell *s, int x, int y, int dx, int dy, unsigned mods)

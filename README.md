@@ -9,7 +9,20 @@ widgets. One C11 core, two frontends:
 Highlights: all the jspaint tools, layer trees with groups and blend modes, a
 history tree, system clipboard, rulers in px/in/cm, dockable panels with a drop
 hint, a graph-theory tool, a simple 3D mesh mode, layer-to-GIF export, Lua
-drawings, and five languages.
+drawings, five languages, and TempleOS DolDoc documents as the native format,
+start screen and help manual.
+
+### Documents
+
+Without a file argument AthPaint opens on the drawing's document: the picture,
+links for New, Open, Save, Print and every tool, and your notes. Press Escape or
+click Paint to draw. File > Document brings it back and Help > Manual opens the
+manual.
+
+Save defaults to `.DD`, a DolDoc that holds the picture, all layers and the
+notes. Other `.DD` files open in the viewer. Text, colours, centring, indentation,
+trees, links, anchors and pictures are supported; TempleOS sprites, forms and
+macros are not run.
 
 ### Themes
 
@@ -38,6 +51,23 @@ meson compile -C build
 
 Either frontend can be turned off with `-Dxaw=disabled` or `-Dwayland=disabled`.
 
+To install both programs and the DolDoc library under `/usr/local`:
+
+```sh
+sudo meson install -C build
+sudo ldconfig
+```
+
+### libdoldoc
+
+The DolDoc engine can be used on its own: `#include <doldoc.h>` and link with
+`pkg-config --cflags --libs doldoc`. It parses a document, lays it out to a
+width, draws it into an ARGB buffer, answers clicks and writes files. It can also
+be used as a Meson subproject (`dependency('doldoc')`). It is GPL-3.0-or-later,
+so programs that link it must be compatible with the GPL.
+
+GTK 3 is optional and only loaded at run time (`libgtk-3.so.0`).
+
 ## Run
 
 ```sh
@@ -49,8 +79,8 @@ build/src/wl/athpaint-wl   [--lang CODE] [--script FILE.lua] [--snapshot OUT.png
 or `LANG` unless `--lang` or the Help menu says otherwise (`en`, `ro`, `de`, `fr`,
 `es`).
 
-Files: PNG (with transparency), 24-bit BMP and PPM for flat images; `.athl` keeps
-all layers. Meshes: OBJ and STL (ASCII and binary).
+Files: DD (DolDoc with layers), PNG (with transparency), 24-bit BMP and PPM for
+flat images; `.athl` keeps all layers. Meshes: OBJ and STL (ASCII and binary).
 
 ## Using it
 
@@ -65,6 +95,8 @@ all layers. Meshes: OBJ and STL (ASCII and binary).
 | Copy a selection while dragging | Hold Ctrl |
 | Pan | Middle drag or the Pan tool; release to glide |
 | Scroll, scroll sideways, zoom | Wheel, Shift+wheel, Ctrl+wheel |
+| Resize the image | Drag its right edge, bottom edge or corner |
+| Change layer opacity | `-`, `+` or a preset in the Layers panel |
 | Change units (px, in, cm) | Click the ruler corner, or Ctrl+U |
 | Dock or float a panel | Drag its title; a yellow frame shows the target edge |
 | Hide or show a panel | Window menu |
@@ -121,8 +153,17 @@ frames). Colours are reduced with an octree quantiser; transparency is kept.
 
 ### Printing
 
-Set the DPI (Measure panel), then File > Print to PS. The page has the true
-physical size. Send the file to your printer with `lp print.ps`.
+Set the DPI (Measure panel), then File > Print. The page has the true physical
+size. Type a command or pick one (`lp`, `lpr` and variants); it is remembered and
+run with the PostScript file as its last argument. When GTK 3 is installed the
+dialog also offers GTK print, and Settings > GTK file dialogs uses GTK for Open
+and Save As. File > Print to PS only writes the file.
+
+## Interface scale
+
+The Wayland frontend follows the compositor's output scale. When that is 1, it
+uses 2x or 3x on dense, wide screens. Settings > Scale overrides this. The Athena
+frontend does not scale.
 
 ## Lua turtle
 
@@ -158,7 +199,8 @@ are not installed.
 - Not included from jspaint: animation (only the GIF export), its themes,
   wallpaper.
 - Floating panels stay inside the main window.
-- The Wayland frontend does not scale for HiDPI.
+- The Athena frontend does not scale for HiDPI; Wayland scales in whole steps.
+- The manual is in English only.
 - The Athena frontend needs a 24 or 32 bit TrueColor display.
 - Shapes are pixels once drawn; there are no re-editable vector objects.
 
@@ -174,3 +216,5 @@ version. It is distributed without any warranty. See [LICENSE](LICENSE).
 SPDX-License-Identifier: `GPL-3.0-or-later`
 
 AthPaint is inspired by TempleOS by Terry A. Davis and is not affiliated with it.
+The DolDoc code is a C translation of the public domain TempleOS sources, and
+`help/templeos.png` is a TempleOS picture.

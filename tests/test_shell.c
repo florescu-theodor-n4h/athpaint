@@ -188,6 +188,15 @@ int main(void)
     choose(&s, settings, THEME_CLASSIC);
     CHECK(shell_canvas_rect(&s).y == classic_top);
 
+    app_command(&app, CMD_PRINTDLG, 0);
+    CHECK(app.dialog.active);
+    click(&s, shell_dialog_choice_rect(&s, 2));
+    CHECK(!strcmp(app.dialog.values[0], "lp -o fit-to-page"));
+    shell_render(&s, out);
+    CHECK(io_save(out, "ui_print.png"));
+    click(&s, shell_dialog_button_rect(&s, true));
+    CHECK(!app.dialog.active);
+
     CHECK(shell_pointer(&s, PTR_DOWN, 100, 5, 1, 0) == SHELL_MOVE);
     CHECK(shell_pointer(&s, PTR_DOWN, s.w - 5, s.h - 5, 1, 0) == SHELL_RESIZE);
     shell_key(&s, 'q', MOD_CTRL);

@@ -11,6 +11,7 @@
 | Unit | `layers` | Layer tree, blend modes, groups, `.athl` format and corrupt files |
 | Unit | `hist` | History tree: branches, goto, stack nodes, pruning |
 | Unit | `l10n` | UTF-8, composed accents, catalogs, Latin-1 reduction |
+| Unit | `help` | DolDoc library, manual links, `.DD` round trip and notes, border resize, Shift+wheel, opacity, print command and settings, scale rule |
 | Unit | `features` | Clipboard hooks, layers and history through commands, shapes, graph tool, 3D tool, GIF export, cursors, dock drag, translation coverage of the UI |
 | Unit | `catalogs` | Every string in the code exists in every catalog, specifiers match |
 | Integration | `shell` | Wayland widget layer with synthetic input, drag hint pixels, cursors |
@@ -42,6 +43,12 @@ and integration suites. GIF files were also read with ImageMagick `identify`.
 | F19 | `gif`, `features` |
 | F20 | `features` (artwork), `shell` (selection by region), `xaw` |
 | F22, F23 | `shell` (ribbon, saved settings, About), `xaw` (ribbon, About) |
+| F24 | `help`, `shell` and `xaw` (preset list) |
+| F25 | manual check under Xvfb that both GTK dialogs open; `help` covers the absent case |
+| F26, F27, F29 | `help` |
+| F28 | `help` (rule), `wayland` (saved 2x scale) |
+| F30, F31, F33, F34 | `help`, `xaw` (manual, Escape), screenshots |
+| F32 | staged `meson install` and a program built with `pkg-config doldoc` |
 
 ## Not covered by automation
 
@@ -56,3 +63,5 @@ reviewed, not run. Before a release, on a real desktop:
 4. Print a PostScript export and measure it with a ruler.
 5. Import a real OBJ and STL model and rotate it.
 6. Switch to each language and look for clipped labels.
+7. Choose files and print through the GTK dialogs, and print with the command.
+8. On a dense screen, check the automatic interface scale.

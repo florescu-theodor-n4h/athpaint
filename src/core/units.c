@@ -29,6 +29,18 @@ double units_ruler_step(Unit unit, double dpi, double zoom, double min_screen_px
     return steps[n - 1];
 }
 
+int units_ui_scale(int setting, int output_scale, int width_px, int width_mm)
+{
+    if (setting > 0)
+        return setting;
+    if (output_scale > 1 || width_px <= 0 || width_mm <= 0)
+        return 1;
+    double dpi = width_px * 25.4 / width_mm;
+    if (dpi >= 240 && width_px >= 3840)
+        return 3;
+    return dpi >= 144 && width_px >= 2560 ? 2 : 1;
+}
+
 void units_format(char *buf, size_t n, Unit unit, double dpi, double pixels)
 {
     if (unit == UNIT_PX)

@@ -4,6 +4,7 @@
 #include "app.h"
 #include "config.h"
 #include "cursor.h"
+#include "help.h"
 #include "io.h"
 #include "ribbon.h"
 #include "script.h"
@@ -153,11 +154,7 @@ static void update_cursor(void)
 {
     if (!XtIsRealized(canvas))
         return;
-    CursorKind kind = cursor_for_tool(app.tool);
-    int ruler = app.rulers ? RULER_SIZE : 0;
-    if (app.dialog.active || pointer_x < ruler || pointer_y < ruler ||
-        pointer_x >= app.view_w - SCROLL_SIZE || pointer_y >= app.view_h - SCROLL_SIZE)
-        kind = CUR_ARROW;
+    CursorKind kind = view_cursor(&app, pointer_x, pointer_y);
     if (kind != canvas_cursor) {
         canvas_cursor = kind;
         XDefineCursor(display, XtWindow(canvas), x_cursor(kind));
@@ -502,6 +499,24 @@ static void cancel_dialog(void)
     refresh();
 }
 
+static void choice_callback(Widget w, XtPointer client, XtPointer call)
+{
+    (void)w;
+    (void)call;
+    app_dialog_choose(&app, (int)(intptr_t)client);
+    XtVaSetValues(dialog_text[0], XtNstring, app.dialog.values[0], NULL);
+}
+
+static void extra_callback(Widget w, XtPointer client, XtPointer call)
+{
+    (void)w;
+    (void)client;
+    (void)call;
+    app_dialog_extra(&app);
+    close_dialog();
+    refresh();
+}
+
 static void ok_callback(Widget w, XtPointer client, XtPointer call)
 {
     (void)w;
@@ -581,6 +596,11 @@ static void show_dialog(void)
                                            XtNborderWidth, 0, NULL);
     static const char translations[] = "<Key>Return: dialog-ok()\n<Key>KP_Enter: dialog-ok()\n"
                                        "<Key>Escape: dialog-cancel()";
+    for (int i = 0; i < d->nchoices; i++) {
+        above = XtVaCreateManagedWidget("choice", commandWidgetClass, form, XtNlabel,
+                                        d->choices[i], XtNfromVert, above, XtNwidth, 260, NULL);
+        XtAddCallback(above, XtNcallback, choice_callback, (XtPointer)(intptr_t)i);
+    }
     for (int i = 0; i < d->nfields; i++) {
         Widget label = XtVaCreateManagedWidget("label", labelWidgetClass, form, XtNlabel,
                                                lat(d->labels[i]), XtNfromVert, above, XtNwidth, 100,
@@ -602,6 +622,12 @@ static void show_dialog(void)
                                                 lat(_("Cancel")), XtNfromVert, above,
                                                 XtNfromHoriz, ok, NULL);
         XtAddCallback(cancel, XtNcallback, cancel_callback, NULL);
+        if (d->extra[0]) {
+            Widget extra = XtVaCreateManagedWidget("extra", commandWidgetClass, form, XtNlabel,
+                                                   lat(d->extra), XtNfromVert, above,
+                                                   XtNfromHoriz, cancel, NULL);
+            XtAddCallback(extra, XtNcallback, extra_callback, NULL);
+        }
     }
     Position x, y;
     XtTranslateCoords(top, (Position)(root_w / 4), (Position)(root_h / 4), &x, &y);
@@ -804,7 +830,9 @@ static void tick(XtPointer client, XtIntervalId *id)
     bool moving = view_tick(&app);
     bool spraying = app.down && app.tool == TOOL_AIRBRUSH;
     app_tick(&app);
-    if (moving || spraying)
+    if (app_poll_job(&app))
+        refresh();
+    else if (moving || spraying)
         paint_canvas();
     XtAppAddTimeOut(context, TICK_MS, tick, client);
 }
@@ -1142,6 +1170,23 @@ static int selftest(void)
     pump();
     expect(dialog_shell != NULL, "about dialog opens");
     cancel_dialog();
+    app_command(&app, CMD_PRINTDLG, 0);
+    refresh();
+    pump();
+    expect(dialog_shell != NULL, "print dialog opens");
+    if (dialog_shell) {
+        choice_callback(NULL, (XtPointer)(intptr_t)1, NULL);
+        String command = NULL;
+        XtVaGetValues(dialog_text[0], XtNstring, &command, NULL);
+        expect(command && !strcmp(command, "lpr"), "preset fills the command field");
+        cancel_dialog();
+    }
+    app_command(&app, CMD_MANUAL, 0);
+    refresh();
+    pump();
+    expect(app.help != NULL, "manual opens");
+    send_key(XK_Escape, 0);
+    expect(app.help == NULL, "escape closes the manual");
     app_command(&app, CMD_THEME, THEME_CLASSIC);
     refresh();
     pump();
@@ -1207,6 +1252,8 @@ int main(int argc, char **argv)
         fprintf(stderr, "athpaint-xaw: %s\n", app.message);
     if (script && !script_run_file(&app, script))
         fprintf(stderr, "athpaint-xaw: %s\n", app.message);
+    if (!test && !shot && !open_path && !script)
+        help_open_home(&app);
 
     XtAppAddActions(context, actions, XtNumber(actions));
     build();

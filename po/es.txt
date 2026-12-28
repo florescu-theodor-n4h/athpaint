@@ -38,7 +38,6 @@ Cancel	Cancelar
 Cannot color regions	No se pueden colorear las regiones
 Cannot import: %.80s	No se puede importar: %.80s
 Cannot open %.120s	No se puede abrir %.120s
-Cannot save (png, bmp, ppm, athl)	No se puede guardar (png, bmp, ppm, athl)
 Cannot write %.120s	No se puede escribir %.120s
 Cannot write GIF: %.80s	No se puede escribir el GIF: %.80s
 Canvas size and print resolution.	Tamaño del lienzo y resolución de impresión.
@@ -194,8 +193,6 @@ Out of group	Fuera del grupo
 Out of memory	Memoria agotada
 Outline	Contorno
 PNG or BMP file.	Archivo PNG o BMP.
-PNG, BMP or ATHL file.	Archivo PNG, BMP o ATHL.
-PNG, BMP, PPM or ATHL (layers) file.	Archivo PNG, BMP, PPM o ATHL (capas).
 Pan	Mover
 Paste	Pegar
 Paste From...	Pegar desde...
@@ -311,3 +308,29 @@ shape	forma
 sides	lados
 untitled	sin título
 yes	sí
+%d x %d px, %d layers	%d x %d px, %d capas
+Add note...	Añadir nota...
+Another job is still running	Otra tarea sigue en marcha
+Back	Atrás
+Cannot save (dd, png, bmp, ppm, athl)	No se puede guardar (dd, png, bmp, ppm, athl)
+Command	Orden
+DD (document), PNG, BMP, PPM or ATHL file.	Archivo DD (documento), PNG, BMP, PPM o ATHL.
+DD, PNG, BMP or ATHL file.	Archivo DD, PNG, BMP o ATHL.
+Document	Documento
+GTK 3 is not available	GTK 3 no está disponible
+GTK dialog failed	Falló el diálogo GTK
+GTK file dialogs	Diálogos de archivo GTK
+GTK print...	Imprimir con GTK...
+Link not available: %.100s	Enlace no disponible: %.100s
+Manual	Manual
+Paint	Pintar
+Print	Imprimir
+Print...	Imprimir...
+Printing failed	Falló la impresión
+Printing...	Imprimiendo...
+Scale: auto	Escala: automática
+Scale: 1x	Escala: 1x
+Scale: 2x	Escala: 2x
+Scale: 3x	Escala: 3x
+Sent to the printer	Enviado a la impresora
+The note is saved in the document.	La nota se guarda en el documento.

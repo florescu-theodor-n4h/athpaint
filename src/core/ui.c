@@ -24,8 +24,10 @@ static const MenuEntry file_menu[] = {
     {"Open...", "^O", CMD_OPEN, 0},
     {"Save", "^S", CMD_SAVE, 0},
     {"Save As...", "", CMD_SAVEAS, 0},
+    {"Document", "", CMD_DOCUMENT, 0},
     {"Export GIF...", "", CMD_EXPORTGIF, 0},
-    {"Print to PS...", "^P", CMD_PRINT, 0},
+    {"Print...", "^P", CMD_PRINTDLG, 0},
+    {"Print to PS...", "", CMD_PRINT, 0},
     {"Run Lua...", "^L", CMD_RUNFILE, 0},
     {"About", "", CMD_ABOUT, 0},
     {"Exit", "^Q", CMD_QUIT, 0},
@@ -135,8 +137,14 @@ static const MenuEntry color_menu[] = {
 static const MenuEntry settings_menu[] = {
     {"Classic text", "", CMD_THEME, THEME_CLASSIC},
     {"Ribbon icons", "", CMD_THEME, THEME_RIBBON},
+    {"GTK file dialogs", "", CMD_GTKFILES, 0},
+    {"Scale: auto", "", CMD_SCALE, 0},
+    {"Scale: 1x", "", CMD_SCALE, 1},
+    {"Scale: 2x", "", CMD_SCALE, 2},
+    {"Scale: 3x", "", CMD_SCALE, 3},
 };
 static const MenuEntry help_menu[] = {
+    {"Manual", "", CMD_MANUAL, 0},
     {"Keys", "", CMD_KEYS, 0},
     {"About", "", CMD_ABOUT, 0},
     {"English", "", CMD_LANG, 0},
@@ -177,6 +185,10 @@ bool ui_menu_checked(const App *app, const MenuEntry *e)
         return l10n_index() == e->arg;
     case CMD_THEME:
         return (int)app->theme == e->arg;
+    case CMD_GTKFILES:
+        return app->gtk_dialogs;
+    case CMD_SCALE:
+        return app->ui_scale == e->arg;
     default:
         return false;
     }
@@ -437,9 +449,21 @@ static int layers_panel(const App *app, bool horizontal, Item *items, int *n)
     add(items, n, ITEM_BUTTON, text, CMD_LAYER_BLEND, 0, false)->rect =
         (Rect){2, y, LIST_W - 4, 18};
     y += 20;
+    add(items, n, ITEM_BUTTON, "-", CMD_LAYER_OPACITY, act->opacity - 10, false)->rect =
+        (Rect){2, y, 20, 18};
     snprintf(text, sizeof text, "%s %d%%", _("Opacity"), act->opacity);
-    add(items, n, ITEM_LABEL, text, CMD_NONE, 0, false)->rect = (Rect){2, y, LIST_W - 4, 14};
-    y += 16;
+    add(items, n, ITEM_LABEL, text, CMD_NONE, 0, false)->rect =
+        (Rect){24, y + 2, LIST_W - 48, 14};
+    add(items, n, ITEM_BUTTON, "+", CMD_LAYER_OPACITY, act->opacity + 10, false)->rect =
+        (Rect){LIST_W - 22, y, 20, 18};
+    y += 20;
+    for (int k = 0; k < 4; k++) {
+        int value = 25 * (k + 1);
+        snprintf(text, sizeof text, "%d%%", value);
+        add(items, n, ITEM_BUTTON, text, CMD_LAYER_OPACITY, value, act->opacity == value)->rect =
+            (Rect){2 + k * ((LIST_W - 4) / 4), y, (LIST_W - 4) / 4, 18};
+    }
+    y += 20;
 
     static Layer *rows[DOC_MAX_NODES];
     int count = 0, max_rows = horizontal ? 4 : LAYER_ROWS;
