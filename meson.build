@@ -1,5 +1,9 @@
+# SPDX-FileCopyrightText: 2026 Florescu Theodor-Adrian and contributors
+# SPDX-License-Identifier: GPL-3.0-or-later
+
 project('athpaint', 'c',
   version: '1.0.0',
+  license: 'GPL-3.0-or-later',
   meson_version: '>=1.3.0',
   default_options: ['c_std=c11', 'warning_level=3', 'buildtype=debugoptimized'])
 
@@ -36,6 +40,7 @@ core = static_library('athcore',
     'src/core/app.c',
     'src/core/appgraph.c',
     'src/core/appmesh.c',
+    'src/core/config.c',
     'src/core/cursor.c',
     'src/core/dock.c',
     'src/core/draw.c',
@@ -49,6 +54,7 @@ core = static_library('athcore',
     'src/core/layers.c',
     'src/core/mesh.c',
     'src/core/pixgraph.c',
+    'src/core/ribbon.c',
     'src/core/script.c',
     'src/core/ui.c',
     'src/core/units.c',

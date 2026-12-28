@@ -29,7 +29,10 @@ create widgets and forward input. Panel dragging and its dock hint live in
 - Zero compiler warnings at `warning_level=3`.
 - No comments unless asked for. No em dashes.
 - Four space indent, `snake_case` functions, `CamelCase` types.
-- Helper and build scripts are Lua. Edit files with the editor tools, not `sed`.
+- Helper and build scripts are Lua. Read and edit files with the editor tools,
+  not `cat` or `sed`.
+- The license is GPL-3.0-or-later. New source files start with the two SPDX lines
+  used in the existing ones.
 - Do not add dependencies without agreement. No libdecor, no wayland-cursor.
 - Waterfall order: update `docs/` requirements and design before code, then tests.
 - Everything the user reads goes through `_("...")` (or sits in a table that
@@ -46,12 +49,20 @@ create widgets and forward input. Panel dragging and its dock hint live in
   `TOOL_LINE` to `TOOL_NGON` span in `ui.c`.
 - Panel: add to `Panel`, `ui_panel_names`, `ui_panel_items`, and the default
   `docks` in `app_init`.
+- Theme: add to `Theme` in `app.h`, `theme_names` in `config.c` and
+  `settings_menu` in `ui.c`. The ribbon and its icons live in `ribbon.c`; a new
+  tool needs a 16x16 icon there, in `Tool` order.
 - Drawing script: add `scripts/name.lua`, list it in `meson.build`, and update the
   count in `tests/test_script.c`.
 - Language: add `po/xx.txt`, list it in `meson.build` (English stays first), add a
   Help menu entry with the same index, and bump the count in `tests/test_l10n.c`.
 
 ## Pitfalls
+
+- Only frontends call `config_load`; tests and `--selftest` must not read or
+  write the user's settings.
+- Panel visibility for drawing and hit testing is `ui_panel_visible`, not
+  `docks[i].visible`: the ribbon theme hides the Tools panel.
 
 - Anything that changes pixels calls `app_checkpoint` first and `app_touch` after;
   structure changes (layers, resize, whole-image transforms) use

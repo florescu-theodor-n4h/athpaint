@@ -10,6 +10,10 @@
 3D	3D
 About	Info
 About AthPaint	Über AthPaint
+Cannot save settings	Einstellungen können nicht gespeichert werden
+Classic text	Klassischer Text
+Ribbon icons	Symbolleiste
+Settings	Einstellungen
 Add	Addieren
 Add vertices first	Zuerst Knoten hinzufügen
 All	Alle

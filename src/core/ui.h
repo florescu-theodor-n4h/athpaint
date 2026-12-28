@@ -1,3 +1,6 @@
+/* SPDX-FileCopyrightText: 2026 Florescu Theodor-Adrian and contributors */
+/* SPDX-License-Identifier: GPL-3.0-or-later */
+
 #ifndef ATH_UI_H
 #define ATH_UI_H
 
@@ -40,6 +43,7 @@ extern const char *const ui_panel_names[PANEL_COUNT];
 
 bool ui_menu_checked(const App *app, const MenuEntry *entry);
 int ui_panel_items(const App *app, Panel panel, bool horizontal, Item *items, int *w, int *h);
+bool ui_panel_visible(const App *app, Panel panel);
 Rect ui_layout(const App *app, Rect area, Rect panels[PANEL_COUNT]);
 void ui_drag_begin(App *app, Panel panel, int px, int py, Rect panel_rect);
 void ui_drag_move(App *app, Rect area, int px, int py);

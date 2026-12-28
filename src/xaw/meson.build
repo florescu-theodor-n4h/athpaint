@@ -1,3 +1,6 @@
+# SPDX-FileCopyrightText: 2026 Florescu Theodor-Adrian and contributors
+# SPDX-License-Identifier: GPL-3.0-or-later
+
 xaw_opt = get_option('xaw')
 xaw_deps = [
   dependency('xaw7', required: xaw_opt),

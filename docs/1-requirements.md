@@ -32,6 +32,8 @@ and classic UNIX widgets.
 | F19 | Export the layers as an animated GIF (each layer a frame, or cumulative). |
 | F20 | Cursors are drawn per tool and per region, independent of the cursor theme. |
 | F21 | While dragging a panel the target dock edge is previewed, and releasing near an edge docks it. |
+| F22 | Two themes chosen in the Settings menu: classic text, and a top ribbon with icons. The choice is saved under `~/.config`. |
+| F23 | The About dialog shows a TempleOS inspired temple icon. |
 
 ## Non-functional requirements
 
@@ -43,5 +45,5 @@ and classic UNIX widgets.
 
 ## Out of scope
 
-Themes, general animation (only the layer to GIF export), right-to-left
+Further themes, general animation (only the layer to GIF export), right-to-left
 scripts, vector (re-editable) shapes, non-image clipboard data.

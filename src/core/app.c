@@ -1,5 +1,9 @@
+/* SPDX-FileCopyrightText: 2026 Florescu Theodor-Adrian and contributors */
+/* SPDX-License-Identifier: GPL-3.0-or-later */
+
 #include "app.h"
 #include "app_internal.h"
+#include "config.h"
 #include "gif.h"
 #include "io.h"
 #include "pixgraph.h"
@@ -1295,6 +1299,14 @@ void app_command(App *app, Command cmd, int arg)
         app_info(app, _("About AthPaint"),
                  _("AthPaint 2.0\nA small paint program for X11 and Wayland.\n"
                    "C11, Athena, wl, Lua. Layers, history tree, graphs, 3D."));
+        app->dialog.icon = true;
+        break;
+    case CMD_THEME:
+        if (arg < 0 || arg >= THEME_COUNT)
+            break;
+        app->theme = (Theme)arg;
+        if (!config_save(app))
+            snprintf(app->message, sizeof app->message, "%s", _("Cannot save settings"));
         break;
     case CMD_KEYS:
         app_info(app, _("Keys"),

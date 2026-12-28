@@ -10,6 +10,10 @@
 3D	3D
 About	Acerca de
 About AthPaint	Acerca de AthPaint
+Cannot save settings	No se pueden guardar los ajustes
+Classic text	Texto clásico
+Ribbon icons	Cinta con iconos
+Settings	Ajustes
 Add	Sumar
 Add vertices first	Añada vértices primero
 All	Todo

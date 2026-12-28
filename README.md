@@ -11,6 +11,17 @@ history tree, system clipboard, rulers in px/in/cm, dockable panels with a drop
 hint, a graph-theory tool, a simple 3D mesh mode, layer-to-GIF export, Lua
 drawings, and five languages.
 
+### Themes
+
+Pick one in the Settings menu:
+
+- **Classic text** (default): the Tools panel with text buttons.
+- **Ribbon icons**: a bar under the menu with 16-colour icons for files,
+  clipboard, undo and every tool. Hover to read the name in the status line.
+
+The choice is saved in `$XDG_CONFIG_HOME/athpaint/settings`, by default
+`~/.config/athpaint/settings`.
+
 ## Build
 
 Ubuntu 24.04 packages:
@@ -144,8 +155,22 @@ are not installed.
 - Clipboard carries images only.
 - Text uses one built-in font with composed accents; Athena labels are Latin-1,
   so Romanian letters outside Latin-1 show as their base letter there.
-- Not included from jspaint: animation (only the GIF export), themes, wallpaper.
+- Not included from jspaint: animation (only the GIF export), its themes,
+  wallpaper.
 - Floating panels stay inside the main window.
 - The Wayland frontend does not scale for HiDPI.
 - The Athena frontend needs a 24 or 32 bit TrueColor display.
 - Shapes are pixels once drawn; there are no re-editable vector objects.
+
+## License
+
+Copyright (C) 2026 Florescu Theodor-Adrian and contributors.
+
+AthPaint is free software: you can redistribute it and/or modify it under the
+terms of the GNU General Public License as published by the Free Software
+Foundation, either version 3 of the License, or (at your option) any later
+version. It is distributed without any warranty. See [LICENSE](LICENSE).
+
+SPDX-License-Identifier: `GPL-3.0-or-later`
+
+AthPaint is inspired by TempleOS by Terry A. Davis and is not affiliated with it.

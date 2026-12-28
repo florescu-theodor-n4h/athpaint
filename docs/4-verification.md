@@ -41,6 +41,7 @@ and integration suites. GIF files were also read with ImageMagick `identify`.
 | F18 | `l10n`, `catalogs`, `features`, `xaw` |
 | F19 | `gif`, `features` |
 | F20 | `features` (artwork), `shell` (selection by region), `xaw` |
+| F22, F23 | `shell` (ribbon, saved settings, About), `xaw` (ribbon, About) |
 
 ## Not covered by automation
 

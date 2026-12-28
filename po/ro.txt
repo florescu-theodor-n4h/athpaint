@@ -10,6 +10,10 @@
 3D	3D
 About	Despre
 About AthPaint	Despre AthPaint
+Cannot save settings	Setările nu pot fi salvate
+Classic text	Text clasic
+Ribbon icons	Panglică cu pictograme
+Settings	Setări
 Add	Adună
 Add vertices first	Adăugați mai întâi vârfuri
 All	Tot

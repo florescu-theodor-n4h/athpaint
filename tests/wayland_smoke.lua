@@ -1,3 +1,6 @@
+-- SPDX-FileCopyrightText: 2026 Florescu Theodor-Adrian and contributors
+-- SPDX-License-Identifier: GPL-3.0-or-later
+
 local labwc, client, dir = arg[1], arg[2], arg[3]
 assert(dir, "usage: wayland_smoke.lua LABWC CLIENT WORKDIR")
 

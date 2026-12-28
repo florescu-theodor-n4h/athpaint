@@ -1,3 +1,6 @@
+# SPDX-FileCopyrightText: 2026 Florescu Theodor-Adrian and contributors
+# SPDX-License-Identifier: GPL-3.0-or-later
+
 unit_tests = ['core', 'graph', 'mesh', 'gif', 'layers', 'hist', 'l10n', 'features']
 integration_tests = ['script', 'shell']
 

@@ -1,3 +1,6 @@
+-- SPDX-FileCopyrightText: 2026 Florescu Theodor-Adrian and contributors
+-- SPDX-License-Identifier: GPL-3.0-or-later
+
 local w, h = size()
 local palette = {0x0000aa, 0x00aa00, 0x00aaaa, 0xaa0000, 0xaa00aa, 0xaa5500}
 

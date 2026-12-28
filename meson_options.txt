@@ -1,2 +1,5 @@
+# SPDX-FileCopyrightText: 2026 Florescu Theodor-Adrian and contributors
+# SPDX-License-Identifier: GPL-3.0-or-later
+
 option('xaw', type: 'feature', value: 'auto', description: 'Athena (X11) frontend')
 option('wayland', type: 'feature', value: 'auto', description: 'Native Wayland frontend')

@@ -1,3 +1,6 @@
+/* SPDX-FileCopyrightText: 2026 Florescu Theodor-Adrian and contributors */
+/* SPDX-License-Identifier: GPL-3.0-or-later */
+
 #ifndef ATH_L10N_H
 #define ATH_L10N_H
 

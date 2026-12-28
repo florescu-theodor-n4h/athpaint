@@ -1,3 +1,7 @@
+/* SPDX-FileCopyrightText: 2026 Florescu Theodor-Adrian and contributors */
+/* SPDX-License-Identifier: GPL-3.0-or-later */
+
+#include "config.h"
 #include "io.h"
 #include "script.h"
 #include "shell.h"
@@ -810,6 +814,7 @@ int main(int argc, char **argv)
     static Client c;
     if (!app_init(&c.app, 640, 480))
         return EXIT_FAILURE;
+    config_load(&c.app);
     c.app.clipboard = (Clipboard){&c, clip_publish, clip_fetch};
     c.cursor_kind = CUR_COUNT;
     if (open_path && !app_open(&c.app, open_path))

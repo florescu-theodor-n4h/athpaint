@@ -1,3 +1,6 @@
+/* SPDX-FileCopyrightText: 2026 Florescu Theodor-Adrian and contributors */
+/* SPDX-License-Identifier: GPL-3.0-or-later */
+
 #ifndef ATH_VIEW_H
 #define ATH_VIEW_H
 

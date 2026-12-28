@@ -1,3 +1,6 @@
+-- SPDX-FileCopyrightText: 2026 Florescu Theodor-Adrian and contributors
+-- SPDX-License-Identifier: GPL-3.0-or-later
+
 local mode, root = arg[1], arg[2]
 assert(mode == "keys" or mode == "check", "usage: catalog.lua keys|check ROOT [CATALOG...]")
 

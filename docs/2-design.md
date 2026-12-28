@@ -20,6 +20,8 @@ src/core    no GUI dependency
   view      canvas area: rulers, grid, scrolling, overlays, canvas input
   ui        menu and panel contents and their geometry, panel drag
   script    sandboxed Lua and turtle
+  ribbon    icon art, ribbon layout, hit test and rendering
+  config    settings file in $XDG_CONFIG_HOME or ~/.config
 src/xaw     Athena widgets over the core
 src/wl      shell.c (software widgets, testable headless) and main.c (Wayland)
 scripts     Lua drawings, embedded at build time by tools/embed.lua
@@ -103,6 +105,12 @@ selection through Xt with the `image/png` target.
 `@name` line. Missing entries fall back to English. The bitmap font composes
 accents from base letters, so the Wayland frontend shows UTF-8. Athena labels use
 Latin-1, so characters outside it are reduced to their base letter.
+
+## Themes
+
+The ribbon is rendered by the core into an image, so both frontends match. It
+replaces the Tools panel, wraps on narrow windows and shows the hovered name in
+the status line. Settings are `key=value` lines; only `theme` exists.
 
 ## Docking
 

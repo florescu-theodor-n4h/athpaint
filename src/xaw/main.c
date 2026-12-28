@@ -1,6 +1,11 @@
+/* SPDX-FileCopyrightText: 2026 Florescu Theodor-Adrian and contributors */
+/* SPDX-License-Identifier: GPL-3.0-or-later */
+
 #include "app.h"
+#include "config.h"
 #include "cursor.h"
 #include "io.h"
+#include "ribbon.h"
 #include "script.h"
 #include "ui.h"
 #include "view.h"
@@ -41,7 +46,8 @@ typedef struct {
 
 static App app;
 static XtAppContext context;
-static Widget top, root, canvas, status;
+static Widget top, root, canvas, status, ribbon;
+static int ribbon_hover = -1;
 static Widget menu_buttons[MENU_MAX];
 static Widget menu_shells[MENU_MAX];
 static Widget menu_entries[MENU_MAX][MENU_ENTRIES];
@@ -49,6 +55,7 @@ static XPanel panels[PANEL_COUNT];
 static Widget dialog_shell, dialog_text[DIALOG_FIELDS];
 static Display *display;
 static Atom wm_delete;
+static Pixmap temple_pixmap;
 static Image *frame;
 static GC gc;
 static int root_w = 1100, root_h = 760;
@@ -253,24 +260,40 @@ static bool clip_fetch(void *ud, Image **out)
     return *out != NULL;
 }
 
+static void put_image(Drawable target, const Image *img)
+{
+    Visual *visual = DefaultVisualOfScreen(XtScreen(top));
+    int depth = DefaultDepthOfScreen(XtScreen(top));
+    XImage *image = XCreateImage(display, visual, (unsigned)depth, ZPixmap, 0, (char *)img->px,
+                                 (unsigned)img->w, (unsigned)img->h, 32, img->w * 4);
+    if (!image)
+        return;
+    const uint32_t probe = 1;
+    image->byte_order = *(const unsigned char *)&probe ? LSBFirst : MSBFirst;
+    XPutImage(display, target, gc, image, 0, 0, 0, 0, (unsigned)img->w, (unsigned)img->h);
+    image->data = NULL;
+    XDestroyImage(image);
+}
+
+static void paint_ribbon(void)
+{
+    int height = ribbon_height(&app, root_w);
+    if (!height || !XtIsRealized(ribbon))
+        return;
+    Image *img = img_new(root_w, height, 0);
+    if (!img)
+        return;
+    ribbon_render(&app, img, (Rect){0, 0, root_w, height});
+    put_image(XtWindow(ribbon), img);
+    img_free(img);
+}
+
 static void paint_canvas(void)
 {
     if (!XtIsRealized(canvas) || !frame)
         return;
     view_render(&app, frame);
-    Visual *visual = DefaultVisualOfScreen(XtScreen(canvas));
-    int depth = DefaultDepthOfScreen(XtScreen(canvas));
-    XImage *image = XCreateImage(display, visual, (unsigned)depth, ZPixmap, 0,
-                                 (char *)frame->px, (unsigned)frame->w, (unsigned)frame->h, 32,
-                                 frame->w * 4);
-    if (!image)
-        return;
-    const uint32_t probe = 1;
-    image->byte_order = *(const unsigned char *)&probe ? LSBFirst : MSBFirst;
-    XPutImage(display, XtWindow(canvas), gc, image, 0, 0, 0, 0, (unsigned)frame->w,
-              (unsigned)frame->h);
-    image->data = NULL;
-    XDestroyImage(image);
+    put_image(XtWindow(canvas), frame);
 }
 
 static void place(Widget w, Rect r, int border)
@@ -304,7 +327,8 @@ static void swatch_press(Widget w, XtPointer client, XEvent *event, Boolean *con
 
 static Rect work_area(void)
 {
-    return (Rect){0, UI_MENU_H, root_w, root_h - UI_MENU_H - UI_STATUS_H};
+    int y = UI_MENU_H + ribbon_height(&app, root_w);
+    return (Rect){0, y, root_w, root_h - y - UI_STATUS_H};
 }
 
 static void root_coords(XEvent *event, int *x, int *y)
@@ -426,9 +450,15 @@ static void layout(void)
     }
     view_resize(&app, center.w, center.h);
     place(canvas, center, 0);
+    if (area.y > UI_MENU_H) {
+        XtMapWidget(ribbon);
+        place(ribbon, (Rect){0, UI_MENU_H, root_w, area.y - UI_MENU_H}, 0);
+    } else {
+        XtUnmapWidget(ribbon);
+    }
     place(status, (Rect){0, root_h - UI_STATUS_H, root_w, UI_STATUS_H}, 0);
     for (int i = 0; i < PANEL_COUNT; i++)
-        update_panel(i, rects[i], app.docks[i].visible);
+        update_panel(i, rects[i], ui_panel_visible(&app, (Panel)i));
     if (app.drag.moving && app.drag.hint.w > 0) {
         Rect h = app.drag.hint;
         Rect strips[4] = {{h.x, h.y, h.w, 3}, {h.x, h.y + h.h - 3, h.w, 3},
@@ -522,6 +552,23 @@ static void quit_action(Widget w, XEvent *event, String *params, Cardinal *n)
     refresh();
 }
 
+static void add_temple(Widget form, Widget below)
+{
+    enum { SCALE = 4, SIDE = ICON_SIZE * SCALE };
+    Image *img = img_new(SIDE, SIDE, 0xffffffff);
+    if (!img)
+        return;
+    icon_temple(img, 0, 0, SCALE);
+    if (temple_pixmap)
+        XFreePixmap(display, temple_pixmap);
+    temple_pixmap = XCreatePixmap(display, DefaultRootWindow(display), SIDE, SIDE,
+                                  (unsigned)DefaultDepthOfScreen(XtScreen(top)));
+    put_image(temple_pixmap, img);
+    img_free(img);
+    XtVaCreateManagedWidget("temple", labelWidgetClass, form, XtNbitmap, temple_pixmap,
+                            XtNfromVert, below, XtNborderWidth, 0, NULL);
+}
+
 static void show_dialog(void)
 {
     const Dialog *d = &app.dialog;
@@ -548,6 +595,8 @@ static void show_dialog(void)
     Widget ok = XtVaCreateManagedWidget("ok", commandWidgetClass, form, XtNlabel, lat(_("OK")),
                                         XtNfromVert, above, NULL);
     XtAddCallback(ok, XtNcallback, ok_callback, NULL);
+    if (d->icon)
+        add_temple(form, ok);
     if (d->command != CMD_NONE) {
         Widget cancel = XtVaCreateManagedWidget("cancel", commandWidgetClass, form, XtNlabel,
                                                 lat(_("Cancel")), XtNfromVert, above,
@@ -594,6 +643,7 @@ static void refresh(void)
     update_status();
     update_cursor();
     paint_canvas();
+    paint_ribbon();
     if (app.dialog.active && !dialog_shell)
         show_dialog();
 }
@@ -688,6 +738,31 @@ static void canvas_event(Widget w, XtPointer client, XEvent *e, Boolean *cont)
         return;
     }
     refresh();
+}
+
+static void ribbon_event(Widget w, XtPointer client, XEvent *e, Boolean *cont)
+{
+    (void)w;
+    (void)client;
+    (void)cont;
+    if (e->type == Expose) {
+        if (!e->xexpose.count)
+            paint_ribbon();
+    } else if (e->type == ButtonPress && e->xbutton.button == Button1) {
+        ribbon_click(&app, ribbon_hit(&app, root_w, e->xbutton.x, e->xbutton.y));
+        refresh();
+    } else if (e->type == MotionNotify) {
+        int hover = ribbon_hit(&app, root_w, e->xmotion.x, e->xmotion.y);
+        if (hover != ribbon_hover && hover >= 0) {
+            ribbon_hover = hover;
+            status_text[0] = 0;
+            XtVaSetValues(status, XtNlabel, lat(_(ribbon_label(hover))), NULL);
+        }
+    } else if (e->type == LeaveNotify) {
+        ribbon_hover = -1;
+        status_text[0] = 0;
+        update_status();
+    }
 }
 
 static void key_event(Widget w, XtPointer client, XEvent *e, Boolean *cont)
@@ -790,6 +865,12 @@ static void build(void)
     XtAddEventHandler(canvas,
                       ExposureMask | ButtonPressMask | ButtonReleaseMask | PointerMotionMask,
                       False, canvas_event, NULL);
+    ribbon = XtVaCreateManagedWidget("ribbon", coreWidgetClass, root, XtNwidth, 10, XtNheight,
+                                     10, XtNborderWidth, 0, XtNbackgroundPixmap, None,
+                                     XtNmappedWhenManaged, False, NULL);
+    XtAddEventHandler(ribbon,
+                      ExposureMask | ButtonPressMask | PointerMotionMask | LeaveWindowMask, False,
+                      ribbon_event, NULL);
     status = XtVaCreateManagedWidget("status", labelWidgetClass, root, XtNresize, False,
                                      XtNjustify, XtJustifyLeft, XtNborderWidth, 0, XtNbackground,
                                      pixel_of(0xffaaaaaa), XtNwidth, root_w, XtNheight,
@@ -1041,6 +1122,29 @@ static int selftest(void)
         app_command(&app, CMD_TOOL, t);
         refresh();
     }
+    app_command(&app, CMD_THEME, THEME_RIBBON);
+    refresh();
+    pump();
+    XGetWindowAttributes(display, XtWindow(ribbon), &attr);
+    expect(attr.map_state == IsViewable, "ribbon is shown");
+    Rect item = ribbon_item_rect(root_w, RIBBON_ACTIONS + TOOL_BRUSH);
+    XEvent press = {0};
+    press.xbutton.type = ButtonPress;
+    press.xbutton.display = display;
+    press.xbutton.window = XtWindow(ribbon);
+    press.xbutton.button = Button1;
+    press.xbutton.x = item.x + 4;
+    press.xbutton.y = item.y + 4;
+    XtDispatchEvent(&press);
+    expect(app.tool == TOOL_BRUSH, "ribbon icon selects tool");
+    app_command(&app, CMD_ABOUT, 0);
+    refresh();
+    pump();
+    expect(dialog_shell != NULL, "about dialog opens");
+    cancel_dialog();
+    app_command(&app, CMD_THEME, THEME_CLASSIC);
+    refresh();
+    pump();
     pump();
     return failures ? EXIT_FAILURE : EXIT_SUCCESS;
 }
@@ -1097,6 +1201,8 @@ int main(int argc, char **argv)
     }
     if (!app_init(&app, 640, 480))
         return EXIT_FAILURE;
+    if (!test)
+        config_load(&app);
     if (open_path && !app_open(&app, open_path))
         fprintf(stderr, "athpaint-xaw: %s\n", app.message);
     if (script && !script_run_file(&app, script))
@@ -1134,6 +1240,8 @@ int main(int argc, char **argv)
     for (int i = 0; i < CUR_COUNT; i++)
         if (cursors[i])
             XFreeCursor(display, cursors[i]);
+    if (temple_pixmap)
+        XFreePixmap(display, temple_pixmap);
     XFreeGC(display, gc);
     XtDestroyApplicationContext(context);
     return result;

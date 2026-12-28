@@ -1,3 +1,6 @@
+/* SPDX-FileCopyrightText: 2026 Florescu Theodor-Adrian and contributors */
+/* SPDX-License-Identifier: GPL-3.0-or-later */
+
 #ifndef ATH_APP_H
 #define ATH_APP_H
 
@@ -48,8 +51,11 @@ typedef enum {
     CMD_LAYER_FLATTEN, CMD_LAYER_PROPS, CMD_LAYER_BLEND, CMD_LAYER_LOCK,
     CMD_HIST_GOTO, CMD_SIDES, CMD_GRADMODE,
     CMD_GRAPH_ALGO, CMD_GRAPH_CLEAR, CMD_GRAPH_DIRECTED, CMD_GRAPH_STAMP, CMD_REGIONS, CMD_MAZE,
-    CMD_MESH_PRIM, CMD_MESH_IMPORT, CMD_MESH_OP, CMD_LANG
+    CMD_MESH_PRIM, CMD_MESH_IMPORT, CMD_MESH_OP, CMD_LANG,
+    CMD_THEME
 } Command;
+
+typedef enum { THEME_CLASSIC, THEME_RIBBON, THEME_COUNT } Theme;
 
 enum { MOD_SHIFT = 1, MOD_CTRL = 2 };
 enum { KEY_ESCAPE = 0x100, KEY_ENTER, KEY_DELETE, KEY_LEFT, KEY_RIGHT, KEY_UP, KEY_DOWN };
@@ -68,6 +74,7 @@ typedef struct {
     int nfields;
     char labels[DIALOG_FIELDS][32];
     char values[DIALOG_FIELDS][256];
+    bool icon;
 } Dialog;
 
 typedef struct {
@@ -182,6 +189,8 @@ typedef struct App {
     bool quit;
     Command repeat;
     Command pending;
+    Theme theme;
+    char config_path[512];
 } App;
 
 extern const char *const tool_names[TOOL_COUNT];

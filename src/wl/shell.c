@@ -1,6 +1,10 @@
+/* SPDX-FileCopyrightText: 2026 Florescu Theodor-Adrian and contributors */
+/* SPDX-License-Identifier: GPL-3.0-or-later */
+
 #include "shell.h"
 #include "view.h"
 #include "font.h"
+#include "ribbon.h"
 
 #include <stdio.h>
 #include <stdlib.h>
@@ -11,6 +15,8 @@
 #define DIALOG_W 460
 #define DIALOG_COLS 70
 #define ROW_H 24
+#define ICON_SCALE 4
+#define ICON_SPACE (ICON_SIZE * ICON_SCALE + 8)
 
 #define BLUE 0xff0000aa
 #define GREY 0xffaaaaaa
@@ -24,9 +30,14 @@ static int menu_top(const Shell *s)
     return s->decorate ? SHELL_TITLE_H : 0;
 }
 
+static Rect ribbon_area(const Shell *s)
+{
+    return (Rect){0, menu_top(s) + UI_MENU_H, s->w, ribbon_height(s->app, s->w)};
+}
+
 static Rect work_area(const Shell *s)
 {
-    int y = menu_top(s) + UI_MENU_H;
+    int y = menu_top(s) + UI_MENU_H + ribbon_height(s->app, s->w);
     return (Rect){0, y, s->w, s->h - y - UI_STATUS_H};
 }
 
@@ -138,6 +149,8 @@ static Rect dialog_rect(const Shell *s)
     if (!lines)
         lines = 1;
     int h = SHELL_TITLE_H + 16 + lines * 12 + d->nfields * ROW_H + 40;
+    if (d->icon)
+        h += ICON_SPACE;
     return (Rect){(s->w - DIALOG_W) / 2, (s->h - h) / 2, DIALOG_W, h};
 }
 
@@ -255,6 +268,8 @@ static void render_dialog(Shell *s, Image *out)
         draw_text(out, r.x + 12, y, line, 1, BLACK);
         y += 12;
     }
+    if (d->icon)
+        icon_temple(out, r.x + (r.w - ICON_SIZE * ICON_SCALE) / 2, y + 4, ICON_SCALE);
     for (int i = 0; i < d->nfields; i++) {
         Rect f = shell_dialog_field_rect(s, i);
         label(out, (Rect){r.x + 10, f.y, 100, f.h}, d->labels[i], BLACK, false);
@@ -297,7 +312,8 @@ void shell_render(Shell *s, Image *out)
     }
     for (int pass = 0; pass < 2; pass++)
         for (int i = 0; i < PANEL_COUNT; i++)
-            if (s->app->docks[i].visible && (s->app->docks[i].side == DOCK_FLOAT) == pass)
+            if (ui_panel_visible(s->app, (Panel)i) &&
+                (s->app->docks[i].side == DOCK_FLOAT) == pass)
                 render_panel(s, out, (Panel)i, panels[i]);
     if (s->app->drag.moving && s->app->drag.hint.w > 0)
         render_hint(out, s->app->drag.hint);
@@ -312,8 +328,14 @@ void shell_render(Shell *s, Image *out)
         bevel(out, t, s->open_menu == i ? BLUE : GREY, s->open_menu == i);
         label(out, t, menu_title(i), s->open_menu == i ? YELLOW : BLACK, true);
     }
+    Rect ribbon = ribbon_area(s);
+    if (ribbon.h)
+        ribbon_render(s->app, out, ribbon);
     char status[512];
     app_status(s->app, status, sizeof status);
+    int hover = ribbon_hit(s->app, s->w, s->hover_x, s->hover_y - ribbon.y);
+    if (hover >= 0)
+        snprintf(status, sizeof status, "%s", _(ribbon_label(hover)));
     Rect bar = {0, s->h - UI_STATUS_H, s->w, UI_STATUS_H};
     bevel(out, bar, GREY, true);
     label(out, bar, status, BLACK, false);
@@ -354,7 +376,8 @@ static bool panel_click(Shell *s, int x, int y, int button)
     for (int pass = 1; pass >= 0; pass--)
         for (int i = PANEL_COUNT - 1; i >= 0; i--) {
             const Dock *d = &s->app->docks[i];
-            if (!d->visible || (d->side == DOCK_FLOAT) != pass || !rect_contains(panels[i], x, y))
+            if (!ui_panel_visible(s->app, (Panel)i) || (d->side == DOCK_FLOAT) != pass ||
+                !rect_contains(panels[i], x, y))
                 continue;
             int lx = x - panels[i].x, ly = y - panels[i].y;
             if (ly <= UI_TITLE_H) {
@@ -424,7 +447,17 @@ ShellAction shell_pointer(Shell *s, PointerPhase phase, int x, int y, int button
             dialog_click(s, x, y);
             return SHELL_NONE;
         }
-        if (menu_click(s, x, y) || panel_click(s, x, y, button))
+        if (menu_click(s, x, y))
+            return SHELL_NONE;
+        Rect ribbon = ribbon_area(s);
+        if (rect_contains(ribbon, x, y)) {
+            if (button == 1) {
+                ribbon_click(app, ribbon_hit(app, s->w, x, y - ribbon.y));
+                after_command(s, false);
+            }
+            return SHELL_NONE;
+        }
+        if (panel_click(s, x, y, button))
             return SHELL_NONE;
         if (rect_contains(c, x, y)) {
             s->drag_view = true;
@@ -469,7 +502,7 @@ CursorKind shell_cursor(const Shell *s, int x, int y)
     Rect panels[PANEL_COUNT];
     Rect c = ui_layout(app, work_area(s), panels);
     for (int i = 0; i < PANEL_COUNT; i++)
-        if (app->docks[i].visible && rect_contains(panels[i], x, y))
+        if (ui_panel_visible(app, (Panel)i) && rect_contains(panels[i], x, y))
             return y - panels[i].y <= UI_TITLE_H ? CUR_MOVE : CUR_ARROW;
     if (!rect_contains(c, x, y))
         return CUR_ARROW;

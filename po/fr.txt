@@ -10,6 +10,10 @@
 3D	3D
 About	À propos
 About AthPaint	À propos d'AthPaint
+Cannot save settings	Impossible d'enregistrer les réglages
+Classic text	Texte classique
+Ribbon icons	Ruban à icônes
+Settings	Réglages
 Add	Addition
 Add vertices first	Ajoutez d'abord des sommets
 All	Tout

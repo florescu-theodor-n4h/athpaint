@@ -1,9 +1,17 @@
+/* SPDX-FileCopyrightText: 2026 Florescu Theodor-Adrian and contributors */
+/* SPDX-License-Identifier: GPL-3.0-or-later */
+
 #include "check.h"
+#include "config.h"
 #include "io.h"
+#include "ribbon.h"
 #include "shell.h"
 #include "view.h"
 
+#include <stdio.h>
+#include <stdlib.h>
 #include <string.h>
+#include <unistd.h>
 
 static void click(Shell *s, Rect r)
 {
@@ -144,6 +152,41 @@ int main(void)
     shell_render(&s, out);
     click(&s, shell_dialog_button_rect(&s, false));
     CHECK(!app.dialog.active && app.image->w == 40);
+
+    int settings = ui_menu_count - 1;
+    int classic_top = shell_canvas_rect(&s).y;
+    snprintf(app.config_path, sizeof app.config_path, "t_config/athpaint/settings");
+    choose(&s, settings, THEME_RIBBON);
+    CHECK(app.theme == THEME_RIBBON && !ui_panel_visible(&app, PANEL_TOOLS));
+    CHECK(shell_canvas_rect(&s).y > classic_top);
+    Rect icon = ribbon_item_rect(s.w, RIBBON_ACTIONS + TOOL_BRUSH);
+    icon.y += SHELL_TITLE_H + UI_MENU_H;
+    click(&s, icon);
+    CHECK(app.tool == TOOL_BRUSH);
+    shell_render(&s, out);
+    CHECK(io_save(out, "ui_ribbon.png"));
+
+    App loaded;
+    CHECK(app_init(&loaded, 8, 8));
+    CHECK(setenv("XDG_CONFIG_HOME", "/nonexistent", 1) == 0);
+    config_load(&loaded);
+    CHECK(loaded.theme == THEME_CLASSIC);
+    char cwd[400], base[420];
+    CHECK(getcwd(cwd, sizeof cwd) != NULL);
+    snprintf(base, sizeof base, "%s/t_config", cwd);
+    CHECK(setenv("XDG_CONFIG_HOME", base, 1) == 0);
+    config_load(&loaded);
+    CHECK(loaded.theme == THEME_RIBBON);
+    app_free(&loaded);
+
+    app_command(&app, CMD_ABOUT, 0);
+    CHECK(app.dialog.icon);
+    shell_render(&s, out);
+    CHECK(io_save(out, "ui_about.png"));
+    click(&s, shell_dialog_button_rect(&s, false));
+    CHECK(!app.dialog.active);
+    choose(&s, settings, THEME_CLASSIC);
+    CHECK(shell_canvas_rect(&s).y == classic_top);
 
     CHECK(shell_pointer(&s, PTR_DOWN, 100, 5, 1, 0) == SHELL_MOVE);
     CHECK(shell_pointer(&s, PTR_DOWN, s.w - 5, s.h - 5, 1, 0) == SHELL_RESIZE);

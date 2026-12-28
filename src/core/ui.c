@@ -1,3 +1,6 @@
+/* SPDX-FileCopyrightText: 2026 Florescu Theodor-Adrian and contributors */
+/* SPDX-License-Identifier: GPL-3.0-or-later */
+
 #include "ui.h"
 #include "font.h"
 #include "script.h"
@@ -24,6 +27,7 @@ static const MenuEntry file_menu[] = {
     {"Export GIF...", "", CMD_EXPORTGIF, 0},
     {"Print to PS...", "^P", CMD_PRINT, 0},
     {"Run Lua...", "^L", CMD_RUNFILE, 0},
+    {"About", "", CMD_ABOUT, 0},
     {"Exit", "^Q", CMD_QUIT, 0},
 };
 static const MenuEntry edit_menu[] = {
@@ -128,6 +132,10 @@ static const MenuEntry color_menu[] = {
     {"Edit background...", "", CMD_EDITBG, 0},
     {"Swap", "x", CMD_SWAP, 0},
 };
+static const MenuEntry settings_menu[] = {
+    {"Classic text", "", CMD_THEME, THEME_CLASSIC},
+    {"Ribbon icons", "", CMD_THEME, THEME_RIBBON},
+};
 static const MenuEntry help_menu[] = {
     {"Keys", "", CMD_KEYS, 0},
     {"About", "", CMD_ABOUT, 0},
@@ -144,6 +152,7 @@ const Menu ui_menus[] = {
     {"Layer", layer_menu, COUNT(layer_menu)},  {"Image", image_menu, COUNT(image_menu)},
     {"Graph", graph_menu, COUNT(graph_menu)},  {"3D", mesh_menu, COUNT(mesh_menu)},
     {"Colors", color_menu, COUNT(color_menu)}, {"Help", help_menu, COUNT(help_menu)},
+    {"Settings", settings_menu, COUNT(settings_menu)},
 };
 const int ui_menu_count = COUNT(ui_menus);
 
@@ -166,6 +175,8 @@ bool ui_menu_checked(const App *app, const MenuEntry *e)
         return app->gs.g.directed;
     case CMD_LANG:
         return l10n_index() == e->arg;
+    case CMD_THEME:
+        return (int)app->theme == e->arg;
     default:
         return false;
     }
@@ -616,9 +627,18 @@ static void panel_size(void *ctx, int panel, bool horizontal, int *w, int *h)
     ui_panel_items(ctx, (Panel)panel, horizontal, items, w, h);
 }
 
+bool ui_panel_visible(const App *app, Panel panel)
+{
+    return app->docks[panel].visible && !(panel == PANEL_TOOLS && app->theme == THEME_RIBBON);
+}
+
 Rect ui_layout(const App *app, Rect area, Rect panels[PANEL_COUNT])
 {
-    return dock_layout(app->docks, PANEL_COUNT, area, panel_size, (void *)app, panels);
+    Dock docks[PANEL_COUNT];
+    memcpy(docks, app->docks, sizeof docks);
+    for (int i = 0; i < PANEL_COUNT; i++)
+        docks[i].visible = ui_panel_visible(app, (Panel)i);
+    return dock_layout(docks, PANEL_COUNT, area, panel_size, (void *)app, panels);
 }
 
 void ui_drag_begin(App *app, Panel panel, int px, int py, Rect r)

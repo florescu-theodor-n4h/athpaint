@@ -1,3 +1,6 @@
+# SPDX-FileCopyrightText: 2026 Florescu Theodor-Adrian and contributors
+# SPDX-License-Identifier: GPL-3.0-or-later
+
 shell_lib = static_library('athshell', files('shell.c'), dependencies: core_dep)
 shell_dep = declare_dependency(link_with: shell_lib, include_directories: include_directories('.'),
   dependencies: core_dep)
