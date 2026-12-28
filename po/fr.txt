@@ -1,0 +1,309 @@
+@name	Français
+%d bridges	%d ponts
+%d colors used	%d couleurs utilisées
+%d components	%d composantes
+%d cut vertices	%d sommets d'articulation
+%d parts, %s	%d parties, %s
+%d strong components	%d composantes fortes
++Group	+Groupe
++Layer	+Calque
+3D	3D
+About	À propos
+About AthPaint	À propos d'AthPaint
+Add	Addition
+Add vertices first	Ajoutez d'abord des sommets
+All	Tout
+Angle %.1f	Angle %.1f
+Area too small for a maze	Zone trop petite pour un labyrinthe
+AthPaint 2.0\nA small paint program for X11 and Wayland.\nC11, Athena, wl, Lua. Layers, history tree, graphs, 3D.	AthPaint 2.0\nUn petit programme de dessin pour X11 et Wayland.\nC11, Athena, wl, Lua. Calques, arbre d'historique, graphes, 3D.
+Attributes	Attributs
+Attributes...	Attributs...
+BFS	BFS
+BFS from %d: %d reached	BFS depuis %d : %d atteints
+BVH %d nodes, depth %d	BVH %d noeuds, profondeur %d
+Background color	Couleur d'arrière-plan
+Bigger	Plus grand
+Bipartite	Biparti
+Blend	Mode
+Both	Les deux
+Bricks	Briques
+Bridges	Ponts
+Brush	Pinceau
+Bslash	Anti-barre
+Cancel	Annuler
+Cannot color regions	Impossible de colorier les régions
+Cannot import: %.80s	Import impossible : %.80s
+Cannot open %.120s	Impossible d'ouvrir %.120s
+Cannot save (png, bmp, ppm, athl)	Enregistrement impossible (png, bmp, ppm, athl)
+Cannot write %.120s	Impossible d'écrire %.120s
+Cannot write GIF: %.80s	Impossible d'écrire le GIF : %.80s
+Canvas size and print resolution.	Taille de la toile et résolution d'impression.
+Carpet	Tapis
+Checker	Damier
+Clear	Effacer
+Clear Sel	Effacer sél.
+Clear graph	Effacer le graphe
+Clear image	Effacer l'image
+Clear mesh	Effacer le maillage
+Clear picks	Effacer les choix
+Click: vertex. Drag: edge. Right click: delete.	Clic : sommet. Glisser : arête. Clic droit : supprimer.
+Color	Couleur
+Color panel	Palette
+Color regions	Colorier les régions
+Colors	Couleurs
+Components	Composantes
+Copy	Copier
+Copy To...	Copier vers...
+Copy to	Copier vers
+Ctrl+N O S P Q : new open save print quit\nCtrl+Z Y : undo redo   Ctrl+X C V A : clipboard\nCtrl+I : invert   Ctrl+G : pixel grid\nCtrl+R : rulers   Ctrl+U : units\n+ - 0 : zoom   x : swap colors\nMiddle drag or Pan tool : move canvas	Ctrl+N O S P Q : nouveau ouvrir enregistrer imprimer quitter\nCtrl+Z Y : annuler rétablir   Ctrl+X C V A : presse-papiers\nCtrl+I : inverser   Ctrl+G : grille de pixels\nCtrl+R : règles   Ctrl+U : unités\n+ - 0 : zoom   x : échanger les couleurs\nGlisser au milieu ou outil Déplacer : bouger la toile
+Cube	Cube
+Cumulative 0/1	Cumulatif 0/1
+Curve	Courbe
+Cut	Couper
+Cuts	Coupures
+Cycle blend mode	Changer le mode de fusion
+Cycle found, no topological order	Cycle trouvé, pas d'ordre topologique
+Cycle style	Changer le style
+Cylinder	Cylindre
+DFS	DFS
+DFS from %d: %d reached	DFS depuis %d : %d atteints
+DPI	PPP
+DPI: %g	PPP : %g
+Delay ms	Délai ms
+Delete	Suppr.
+Delete layer	Supprimer le calque
+Dijkstra	Dijkstra
+Directed	Orienté
+Directed edges	Arêtes orientées
+Discard unsaved changes and quit?	Abandonner les modifications non enregistrées et quitter ?
+Dist %s	Dist %s
+Doodle	Gribouillis
+Dots per inch for rulers and printing.	Points par pouce pour les règles et l'impression.
+Down	Bas
+Drag: rotate. Click: pick vertex.	Glisser : tourner. Clic : choisir un sommet.
+Draw	Dessiner
+Draw opaque	Dessin opaque
+Draw to layer	Dessiner dans le calque
+Dup	Dupl.
+Duplicate	Dupliquer
+Each top level layer becomes one frame.	Chaque calque de premier niveau devient une image.
+Edge path: %d edges, length %.3f	Chemin d'arêtes : %d arêtes, longueur %.3f
+Edit	Édition
+Edit background...	Modifier l'arrière-plan...
+Edit foreground...	Modifier le premier plan...
+Ellipse	Ellipse
+Enter #rrggbb.	Saisir #rrggbb.
+Eraser	Gomme
+Euler %d, genus %s	Euler %d, genre %s
+Exit	Quitter
+Export GIF	Exporter en GIF
+Export GIF...	Exporter en GIF...
+Face colors	Couleurs des faces
+Faces	Faces
+Faces need %d colors	Les faces demandent %d couleurs
+File	Fichier
+File exists. Press OK again to overwrite.	Le fichier existe. Appuyez de nouveau sur OK pour l'écraser.
+Fill	Remplir
+Filled	Plein
+Flat	Plat
+Flatten	Aplatir
+Flip	Miroir
+Flip horizontal	Miroir horizontal
+Flip normals	Inverser les normales
+Flip vertical	Miroir vertical
+Foreground color	Couleur de premier plan
+FreeSel	Lasso
+Gradient	Dégradé
+Graph	Graphe
+Graph panel	Panneau graphe
+Hatch	Hachures
+Height	Hauteur
+Height %	Hauteur %
+Help	Aide
+History	Historique
+History panel	Panneau historique
+Icosa	Icosa
+Image	Image
+Import mesh	Importer un maillage
+Import...	Importer...
+Imported %.60s	%.60s importé
+In	Entrer
+Into group above	Dans le groupe au-dessus
+Invalid value, nothing changed	Valeur invalide, rien n'a changé
+Invert	Inverser
+Keys	Touches
+Kruskal	Kruskal
+Last change:	Dernier changement :
+Layer	Calque
+Layer is locked	Le calque est verrouillé
+Layer properties	Propriétés du calque
+Layers	Calques
+Layers panel	Panneau calques
+Line	Ligne
+Linear	Linéaire
+Lock	Verrou
+Lock layer	Verrouiller le calque
+MST weight %.1f, %d edges	Poids ACM %.1f, %d arêtes
+Mandel	Mandel
+Maze	Labyrinthe
+Maze fill	Remplissage en labyrinthe
+Measure	Mesurer
+Measure panel	Panneau mesure
+Merge	Fusionner
+Merge down	Fusionner vers le bas
+Mesh	Maillage
+Mesh panel	Panneau maillage
+Mesh too large	Maillage trop grand
+Move down	Descendre
+Move up	Monter
+Multiply	Multiplier
+Name	Nom
+Name and opacity (0 to 100).	Nom et opacité (0 à 100).
+Need 1 to 256 visible top layers	Il faut 1 à 256 calques supérieurs visibles
+New group	Nouveau groupe
+New image	Nouvelle image
+New layer	Nouveau calque
+New...	Nouveau...
+Ngon	N-gone
+No mesh loaded	Aucun maillage chargé
+No mesh. Pick a shape or import OBJ or STL.	Aucun maillage. Choisissez une forme ou importez un OBJ ou STL.
+No path from %d to %d	Aucun chemin de %d à %d
+Nodes %d, leaves %d	Noeuds %d, feuilles %d
+Normal	Normal
+Normalize	Normaliser
+Not bipartite	Non biparti
+Not possible here	Impossible ici
+OBJ or STL file.	Fichier OBJ ou STL.
+OK	OK
+Octa	Octa
+Opacity	Opacité
+Opaque	Opaque
+Open	Ouvrir
+Open...	Ouvrir...
+Opened %.120s	%.120s ouvert
+Options	Options
+Options panel	Panneau options
+Orientable	Orientable
+Ortho	Ortho
+Out	Sortir
+Out of group	Hors du groupe
+Out of memory	Mémoire insuffisante
+Outline	Contour
+PNG or BMP file.	Fichier PNG ou BMP.
+PNG, BMP or ATHL file.	Fichier PNG, BMP ou ATHL.
+PNG, BMP, PPM or ATHL (layers) file.	Fichier PNG, BMP, PPM ou ATHL (calques).
+Pan	Déplacer
+Paste	Coller
+Paste From...	Coller depuis...
+Paste from	Coller depuis
+Path	Chemin
+Path: %d edges	Chemin : %d arêtes
+Pencil	Crayon
+Percent stretches the selection or image. Skew applies to the image.	Le pourcentage étire la sélection ou l'image. L'inclinaison s'applique à l'image.
+Perspective	Perspective
+Pick	Pipette
+Pixel grid	Grille pixels
+Polygon	Polygone
+PostScript at true size: %.2f x %.2f cm at %g DPI.	PostScript à la taille réelle : %.2f x %.2f cm à %g PPP.
+Prim	Prim
+Print to PS...	Imprimer en PS...
+Print to file	Imprimer dans un fichier
+Projection	Projection
+Properties...	Propriétés...
+Props	Propr.
+Quit	Quitter
+RRect	RectArr
+Radial	Radial
+Rect	Rectangle
+Redo	Rétablir
+Regions	Régions
+Regions colored with %d colors	Régions coloriées avec %d couleurs
+Remove	Retirer
+Repeat	Répéter
+Resolution	Résolution
+Rotate	Pivoter
+Rotate 180	Pivoter 180
+Rotate 270	Pivoter 270
+Rotate 90	Pivoter 90
+Round	Rond
+Rulers	Règles
+Run Lua script	Exécuter un script Lua
+Run Lua...	Exécuter Lua...
+Run file...	Exécuter un fichier...
+Save	Enregistrer
+Save As...	Enregistrer sous...
+Save as	Enregistrer sous
+Save selection as.	Enregistrer la sélection sous.
+Saved %.120s	%.120s enregistré
+Scale	Échelle
+Screen	Écran
+Scripts run in a sandbox.	Les scripts s'exécutent dans un bac à sable.
+Select	Sélection
+Select All	Tout sélectionner
+Shortest %d to %d: %.1f	Plus court %d à %d : %.1f
+Shortest path tree (Shift+click sets target)	Arbre des plus courts chemins (Maj+clic fixe la cible)
+Size in pixels.	Taille en pixels.
+Size out of range	Taille hors limites
+Skew	Inclinaison
+Skew X deg	Inclinaison X deg
+Skew Y deg	Inclinaison Y deg
+Slash	Barre
+Smaller	Plus petit
+Solid	Plein
+Source %d, target %d	Source %d, cible %d
+Sphere	Sphère
+Spray	Aérosol
+Square	Carré
+Stamp	Tampon
+Stamp to layer	Tamponner dans le calque
+Star	Étoile
+Stretch	Étirer
+Stretch and skew	Étirer et incliner
+Stretch/Skew...	Étirer/Incliner...
+Strong	Fortes
+Style	Style
+Subdivide	Subdiviser
+Swap	Échanger
+Tetra	Tétra
+Text	Texte
+Text is drawn at the clicked point.	Le texte est dessiné au point cliqué.
+Thumbnail	Miniature
+Too many regions	Trop de régions
+Too many vertices	Trop de sommets
+Tools	Outils
+Tools panel	Panneau outils
+Topo	Topo
+Topological order found	Ordre topologique trouvé
+Torus	Tore
+Triangle	Triangle
+Turtle	Tortue
+Turtle panel	Panneau tortue
+Undo	Annuler
+Unit grid	Grille unités
+Unit: %s	Unité : %s
+Unsaved changes will be lost.	Les modifications non enregistrées seront perdues.
+Up	Haut
+V=%d E=%d	S=%d A=%d
+Vertices are not connected	Les sommets ne sont pas connectés
+View	Affichage
+Width	Largeur
+Width %	Largeur %
+Window	Fenêtre
+Wire	Fil de fer
+Wrote %.120s	%.120s écrit
+Xor	Xor
+Zoom	Zoom
+Zoom +	Zoom +
+Zoom -	Zoom -
+Zoom 100%	Zoom 100%
+Zoom in	Agrandir
+Zoom out	Réduire
+closed	fermé
+image	image
+no	non
+open	ouvert
+sel	sél
+shape	forme
+sides	côtés
+untitled	sans titre
+yes	oui

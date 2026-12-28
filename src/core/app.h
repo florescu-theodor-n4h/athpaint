@@ -3,6 +3,11 @@
 
 #include "dock.h"
 #include "draw.h"
+#include "graph.h"
+#include "hist.h"
+#include "l10n.h"
+#include "layers.h"
+#include "mesh.h"
 #include "units.h"
 
 #include <stddef.h>
@@ -10,20 +15,40 @@
 typedef enum {
     TOOL_FREESELECT, TOOL_SELECT, TOOL_ERASER, TOOL_FILL, TOOL_PICK, TOOL_ZOOM, TOOL_PENCIL,
     TOOL_BRUSH, TOOL_AIRBRUSH, TOOL_TEXT, TOOL_LINE, TOOL_CURVE, TOOL_RECT, TOOL_POLYGON,
-    TOOL_ELLIPSE, TOOL_ROUNDED, TOOL_MEASURE, TOOL_PAN, TOOL_COUNT
+    TOOL_ELLIPSE, TOOL_ROUNDED, TOOL_STAR, TOOL_NGON, TOOL_GRADIENT, TOOL_PATH, TOOL_GRAPH,
+    TOOL_MESH, TOOL_MEASURE, TOOL_PAN, TOOL_COUNT
 } Tool;
 
-typedef enum { PANEL_TOOLS, PANEL_OPTIONS, PANEL_COLORS, PANEL_TURTLE, PANEL_MEASURE, PANEL_COUNT } Panel;
+typedef enum {
+    PANEL_TOOLS, PANEL_OPTIONS, PANEL_COLORS, PANEL_LAYERS, PANEL_HISTORY, PANEL_GRAPH,
+    PANEL_MESH, PANEL_TURTLE, PANEL_MEASURE, PANEL_COUNT
+} Panel;
+
+typedef enum {
+    GA_NONE, GA_BFS, GA_DFS, GA_DIJKSTRA, GA_PRIM, GA_KRUSKAL, GA_COMPONENTS, GA_SCC, GA_COLOR,
+    GA_BIPARTITE, GA_TOPO, GA_BRIDGES, GA_CUTS, GA_COUNT
+} GraphAlgo;
+
+typedef enum {
+    MOP_NORMALIZE, MOP_FLIP, MOP_SUBDIVIDE, MOP_BIGGER, MOP_SMALLER, MOP_COLOR_FACES, MOP_STYLE,
+    MOP_PROJECTION, MOP_CLEAR_PICKS, MOP_STAMP, MOP_CLEAR, MOP_COUNT
+} MeshOp;
 
 typedef enum {
     CMD_NONE, CMD_TOOL, CMD_FG, CMD_SIZE, CMD_SHAPEMODE, CMD_BRUSHSHAPE, CMD_PATTERN, CMD_SCRIPT,
-    CMD_NEW, CMD_OPEN, CMD_SAVE, CMD_SAVEAS, CMD_PRINT, CMD_RUNFILE, CMD_QUIT,
+    CMD_NEW, CMD_OPEN, CMD_SAVE, CMD_SAVEAS, CMD_PRINT, CMD_RUNFILE, CMD_QUIT, CMD_EXPORTGIF,
     CMD_UNDO, CMD_REDO, CMD_REPEAT, CMD_CUT, CMD_COPY, CMD_PASTE, CMD_DELETE, CMD_SELECTALL,
     CMD_COPYTO, CMD_PASTEFROM,
     CMD_FLIPH, CMD_FLIPV, CMD_ROTATE, CMD_STRETCH, CMD_INVERT, CMD_ATTRIBUTES, CMD_CLEAR,
     CMD_OPAQUE, CMD_EDITFG, CMD_EDITBG, CMD_SWAP,
     CMD_PANEL, CMD_RULERS, CMD_PIXELGRID, CMD_UNITGRID, CMD_THUMB, CMD_UNIT, CMD_DPI,
-    CMD_ZOOMIN, CMD_ZOOMOUT, CMD_ZOOMRESET, CMD_ABOUT, CMD_KEYS
+    CMD_ZOOMIN, CMD_ZOOMOUT, CMD_ZOOMRESET, CMD_ABOUT, CMD_KEYS,
+    CMD_LAYER_SELECT, CMD_LAYER_VIS, CMD_LAYER_FOLD, CMD_LAYER_ADD, CMD_GROUP_ADD, CMD_LAYER_DUP,
+    CMD_LAYER_DEL, CMD_LAYER_UP, CMD_LAYER_DOWN, CMD_LAYER_IN, CMD_LAYER_OUT, CMD_LAYER_MERGE,
+    CMD_LAYER_FLATTEN, CMD_LAYER_PROPS, CMD_LAYER_BLEND, CMD_LAYER_LOCK,
+    CMD_HIST_GOTO, CMD_SIDES, CMD_GRADMODE,
+    CMD_GRAPH_ALGO, CMD_GRAPH_CLEAR, CMD_GRAPH_DIRECTED, CMD_GRAPH_STAMP, CMD_REGIONS, CMD_MAZE,
+    CMD_MESH_PRIM, CMD_MESH_IMPORT, CMD_MESH_OP, CMD_LANG
 } Command;
 
 enum { MOD_SHIFT = 1, MOD_CTRL = 2 };
@@ -32,7 +57,7 @@ typedef enum { PTR_DOWN, PTR_DRAG, PTR_UP, PTR_MOVE } PointerPhase;
 
 #define DIALOG_FIELDS 4
 #define PALETTE_SIZE 28
-#define UNDO_LIMIT 48
+#define HIST_LIMIT ((size_t)96 << 20)
 #define POLY_MAX 512
 
 typedef struct {
@@ -53,21 +78,73 @@ typedef struct {
     bool lifted;
 } Selection;
 
+typedef struct {
+    void *ud;
+    bool (*publish)(void *ud, const Image *img);
+    bool (*fetch)(void *ud, Image **out);
+} Clipboard;
+
+typedef struct {
+    bool active, moving;
+    int panel;
+    int grab_x, grab_y, start_x, start_y;
+    DockSide hint_side;
+    Rect hint;
+} DockDrag;
+
+typedef struct {
+    Graph g;
+    int src, dst;
+    int edge_from;
+    int *vcolor;
+    bool *ehi;
+    int *vlabel;
+    GraphAlgo algo;
+    char info[96];
+} GraphState;
+
+typedef struct {
+    Mesh *mesh;
+    Bvh *bvh;
+    MeshInfo info;
+    int bvh_nodes, bvh_leaves, bvh_depth;
+    MeshCam cam;
+    MeshStyle style;
+    int *face_color;
+    int ncolors;
+    int pick[2], picks;
+    int *path, npath;
+    int hot_face;
+    Graph edges;
+    Image *render;
+    bool dirty;
+    bool moved;
+    char name[48];
+    char info_text[96];
+} MeshState;
+
 typedef struct App {
+    Doc doc;
     Image *image;
+    Image *flat;
     Image *base;
-    Image *undo[UNDO_LIMIT], *redo[UNDO_LIMIT];
-    int nundo, nredo;
+    int cp_layer;
+    Doc *stack_before;
+    HistTree hist;
+    int saved_id;
     Image *clip;
     Selection sel;
+    Clipboard clipboard;
 
     Tool tool, prev_tool;
     uint32_t fg, bg;
     uint32_t palette[PALETTE_SIZE];
     int size;
+    int sides;
     ShapeMode shape_mode;
     BrushShape brush;
     Pattern pattern;
+    bool radial;
     bool opaque;
 
     bool down;
@@ -92,10 +169,15 @@ typedef struct App {
     double dpi;
 
     Dock docks[PANEL_COUNT];
+    int dock_counter;
+    DockDrag drag;
     Dialog dialog;
+    GraphState gs;
+    MeshState ms;
     char path[512];
     char confirmed[256];
     char message[160];
+    char label[HIST_LABEL];
     bool modified;
     bool quit;
     Command repeat;
@@ -103,6 +185,7 @@ typedef struct App {
 } App;
 
 extern const char *const tool_names[TOOL_COUNT];
+extern const char *const graph_algo_names[GA_COUNT];
 
 bool app_init(App *app, int w, int h);
 void app_free(App *app);
@@ -122,5 +205,10 @@ void app_zoom_to(App *app, int zoom, int view_x, int view_y);
 void app_title(const App *app, char *buf, size_t n);
 void app_status(const App *app, char *buf, size_t n);
 void app_info(App *app, const char *title, const char *message);
+void app_sync(App *app);
+const Image *app_flat(App *app);
+void app_mesh_refresh(App *app);
+void graph_draw(const GraphState *gs, Image *dst, int ox, int oy, int zoom, bool markers);
+uint32_t app_erase_color(const App *app);
 
 #endif

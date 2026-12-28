@@ -238,6 +238,10 @@ static int setup(lua_State *L)
 
 bool script_run(App *app, const char *source, const char *chunk)
 {
+    if (app->doc.leaf->locked) {
+        snprintf(app->message, sizeof app->message, "%s", _("Layer is locked"));
+        return false;
+    }
     Context c = {.app = app, .x = app->image->w / 2.0, .y = app->image->h / 2.0, .heading = 90,
                  .pen = true, .width = 1, .color = app->fg};
     lua_State *L = lua_newstate(limited_alloc, &c);
@@ -252,6 +256,7 @@ bool script_run(App *app, const char *source, const char *chunk)
         status = luaL_loadbufferx(L, source, strlen(source), chunk, "t");
         if (status == LUA_OK) {
             app_checkpoint(app);
+            snprintf(app->label, sizeof app->label, "Script");
             checkpointed = true;
             lua_sethook(L, hook, LUA_MASKCOUNT, HOOK_STEP);
             status = lua_pcall(L, 0, 0, 0);

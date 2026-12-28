@@ -1,17 +1,35 @@
 #include "dock.h"
 
-#define SNAP 40
+#include <stdlib.h>
+
+#define DOCK_MAX 32
+
+static int panels_on_side(const Dock *docks, int n, DockSide side, int *idx)
+{
+    int count = 0;
+    for (int i = 0; i < n && count < DOCK_MAX; i++) {
+        if (!docks[i].visible || docks[i].side != side)
+            continue;
+        int k = count++;
+        while (k > 0 && docks[idx[k - 1]].order > docks[i].order) {
+            idx[k] = idx[k - 1];
+            k--;
+        }
+        idx[k] = i;
+    }
+    return count;
+}
 
 static void dock_side(const Dock *docks, int n, DockSide side, Rect *area, DockSizer size,
                       void *ctx, Rect *out)
 {
     bool horizontal = side == DOCK_TOP || side == DOCK_BOTTOM;
+    int idx[DOCK_MAX];
+    int count = panels_on_side(docks, n, side, idx);
     int used = 0, thick = 0, along = 0;
     int limit = horizontal ? area->w : area->h;
-    for (int i = 0; i < n; i++) {
-        if (!docks[i].visible || docks[i].side != side)
-            continue;
-        int w, h;
+    for (int k = 0; k < count; k++) {
+        int i = idx[k], w, h;
         size(ctx, i, horizontal, &w, &h);
         int len = horizontal ? w : h, depth = horizontal ? h : w;
         if (along > 0 && along + len > limit) {
@@ -73,13 +91,45 @@ Rect dock_layout(const Dock *docks, int n, Rect area, DockSizer size, void *ctx,
 
 DockSide dock_drop_side(Rect area, int x, int y)
 {
-    if (x < area.x + SNAP)
+    if (x < area.x + DOCK_BAND)
         return DOCK_LEFT;
-    if (x >= area.x + area.w - SNAP)
+    if (x >= area.x + area.w - DOCK_BAND)
         return DOCK_RIGHT;
-    if (y < area.y + SNAP)
+    if (y < area.y + DOCK_BAND)
         return DOCK_TOP;
-    if (y >= area.y + area.h - SNAP)
+    if (y >= area.y + area.h - DOCK_BAND)
         return DOCK_BOTTOM;
     return DOCK_FLOAT;
+}
+
+DockSide dock_pick_side(Rect area, Rect panel, int px, int py)
+{
+    DockSide side = dock_drop_side(area, px, py);
+    if (side != DOCK_FLOAT || panel.w <= 0 || panel.h <= 0)
+        return side;
+    if (abs(panel.x - area.x) <= DOCK_NEAR)
+        return DOCK_LEFT;
+    if (abs(panel.x + panel.w - area.x - area.w) <= DOCK_NEAR)
+        return DOCK_RIGHT;
+    if (abs(panel.y - area.y) <= DOCK_NEAR)
+        return DOCK_TOP;
+    if (abs(panel.y + panel.h - area.y - area.h) <= DOCK_NEAR)
+        return DOCK_BOTTOM;
+    return DOCK_FLOAT;
+}
+
+Rect dock_hint_rect(Rect area, DockSide side, int w, int h)
+{
+    switch (side) {
+    case DOCK_LEFT:
+        return (Rect){area.x, area.y, w, area.h};
+    case DOCK_RIGHT:
+        return (Rect){area.x + area.w - w, area.y, w, area.h};
+    case DOCK_TOP:
+        return (Rect){area.x, area.y, area.w, h};
+    case DOCK_BOTTOM:
+        return (Rect){area.x, area.y + area.h - h, area.w, h};
+    default:
+        return (Rect){0, 0, 0, 0};
+    }
 }

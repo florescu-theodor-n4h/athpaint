@@ -13,28 +13,51 @@ static bool has_ext(const char *path, const char *ext)
     return n >= e && strcasecmp(path + n - e, ext) == 0;
 }
 
-static Image *load_png(const char *path)
+static Image *finish_png(png_image *pi)
 {
-    png_image pi = {.version = PNG_IMAGE_VERSION};
-    if (!png_image_begin_read_from_file(&pi, path))
-        return NULL;
-    pi.format = PNG_FORMAT_RGB;
+    pi->format = PNG_FORMAT_BGRA;
     Image *img = NULL;
-    if (pi.width <= IMG_MAX_SIDE && pi.height <= IMG_MAX_SIDE)
-        img = img_new((int)pi.width, (int)pi.height, 0);
-    png_color white = {255, 255, 255};
-    unsigned char *buf = img ? malloc(PNG_IMAGE_SIZE(pi)) : NULL;
-    if (!buf || !png_image_finish_read(&pi, &white, buf, 0, NULL)) {
-        png_image_free(&pi);
+    if (pi->width <= IMG_MAX_SIDE && pi->height <= IMG_MAX_SIDE)
+        img = img_new((int)pi->width, (int)pi->height, 0);
+    unsigned char *buf = img ? malloc(PNG_IMAGE_SIZE(*pi)) : NULL;
+    if (!buf || !png_image_finish_read(pi, NULL, buf, 0, NULL)) {
+        png_image_free(pi);
         free(buf);
         img_free(img);
         return NULL;
     }
     for (size_t i = 0; i < (size_t)img->w * (size_t)img->h; i++)
-        img->px[i] = 0xff000000u | (uint32_t)buf[3 * i] << 16 | (uint32_t)buf[3 * i + 1] << 8 |
-                     buf[3 * i + 2];
+        img->px[i] = (uint32_t)buf[4 * i + 3] << 24 | (uint32_t)buf[4 * i + 2] << 16 |
+                     (uint32_t)buf[4 * i + 1] << 8 | buf[4 * i];
     free(buf);
     return img;
+}
+
+static Image *load_png(const char *path)
+{
+    png_image pi = {.version = PNG_IMAGE_VERSION};
+    if (!png_image_begin_read_from_file(&pi, path))
+        return NULL;
+    return finish_png(&pi);
+}
+
+Image *io_decode_png(const unsigned char *data, size_t len)
+{
+    png_image pi = {.version = PNG_IMAGE_VERSION};
+    if (!png_image_begin_read_from_memory(&pi, data, len))
+        return NULL;
+    return finish_png(&pi);
+}
+
+static uint32_t over_white(uint32_t c)
+{
+    unsigned a = c >> 24;
+    if (a == 255)
+        return c;
+    unsigned r = ((c >> 16 & 255) * a + 255 * (255 - a)) / 255;
+    unsigned g = ((c >> 8 & 255) * a + 255 * (255 - a)) / 255;
+    unsigned b = ((c & 255) * a + 255 * (255 - a)) / 255;
+    return 0xff000000u | r << 16 | g << 8 | b;
 }
 
 static unsigned char *to_rgb(const Image *img)
@@ -43,20 +66,61 @@ static unsigned char *to_rgb(const Image *img)
     unsigned char *rgb = malloc(n * 3);
     if (rgb)
         for (size_t i = 0; i < n; i++) {
-            rgb[3 * i] = img->px[i] >> 16 & 255;
-            rgb[3 * i + 1] = img->px[i] >> 8 & 255;
-            rgb[3 * i + 2] = img->px[i] & 255;
+            uint32_t c = over_white(img->px[i]);
+            rgb[3 * i] = c >> 16 & 255;
+            rgb[3 * i + 1] = c >> 8 & 255;
+            rgb[3 * i + 2] = c & 255;
         }
     return rgb;
 }
 
-static bool save_png(const Image *img, const char *path)
+static unsigned char *to_rgba(const Image *img)
+{
+    size_t n = (size_t)img->w * (size_t)img->h;
+    unsigned char *rgba = malloc(n * 4);
+    if (rgba)
+        for (size_t i = 0; i < n; i++) {
+            rgba[4 * i] = img->px[i] >> 16 & 255;
+            rgba[4 * i + 1] = img->px[i] >> 8 & 255;
+            rgba[4 * i + 2] = img->px[i] & 255;
+            rgba[4 * i + 3] = img->px[i] >> 24;
+        }
+    return rgba;
+}
+
+bool io_encode_png(const Image *img, unsigned char **out, size_t *len)
 {
     png_image pi = {.version = PNG_IMAGE_VERSION, .width = (png_uint_32)img->w,
-                    .height = (png_uint_32)img->h, .format = PNG_FORMAT_RGB};
-    unsigned char *rgb = to_rgb(img);
-    bool ok = rgb && png_image_write_to_file(&pi, path, 0, rgb, 0, NULL);
-    free(rgb);
+                    .height = (png_uint_32)img->h, .format = PNG_FORMAT_RGBA};
+    unsigned char *rgba = to_rgba(img);
+    png_alloc_size_t size = 0;
+    unsigned char *data = NULL;
+    bool ok = rgba && png_image_write_get_memory_size(pi, size, 0, rgba, 0, NULL);
+    if (ok) {
+        data = malloc(size);
+        ok = data && png_image_write_to_memory(&pi, data, &size, 0, rgba, 0, NULL);
+    }
+    free(rgba);
+    if (!ok) {
+        free(data);
+        return false;
+    }
+    *out = data;
+    *len = size;
+    return true;
+}
+
+static bool save_png(const Image *img, const char *path)
+{
+    unsigned char *data;
+    size_t len;
+    if (!io_encode_png(img, &data, &len))
+        return false;
+    FILE *f = fopen(path, "wb");
+    bool ok = f && fwrite(data, 1, len, f) == len;
+    if (f && fclose(f) != 0)
+        ok = false;
+    free(data);
     return ok;
 }
 
@@ -90,7 +154,7 @@ static bool save_bmp(const Image *img, const char *path)
     bool ok = f && fwrite(head, sizeof head, 1, f) == 1;
     for (int y = img->h - 1; ok && y >= 0; y--) {
         for (int x = 0; x < img->w; x++)
-            put_le(line + 3 * x, img_get(img, x, y), 3);
+            put_le(line + 3 * x, over_white(img_get(img, x, y)), 3);
         ok = fwrite(line, row, 1, f) == 1;
     }
     if (f && fclose(f) != 0)
@@ -183,7 +247,7 @@ bool io_save_postscript(const Image *img, const char *path, double dpi)
     fprintf(f, "{ currentfile row readhexstring pop } false 3 colorimage\n");
     for (int y = 0; y < img->h; y++) {
         for (int x = 0; x < img->w; x++) {
-            fprintf(f, "%06x", (unsigned)(img_get(img, x, y) & 0xffffffu));
+            fprintf(f, "%06x", (unsigned)(over_white(img_get(img, x, y)) & 0xffffffu));
             if (x % 12 == 11)
                 fputc('\n', f);
         }

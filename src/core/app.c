@@ -1,5 +1,8 @@
 #include "app.h"
+#include "app_internal.h"
+#include "gif.h"
 #include "io.h"
+#include "pixgraph.h"
 #include "script.h"
 #include "view.h"
 
@@ -8,11 +11,13 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <strings.h>
 #include <unistd.h>
 
 const char *const tool_names[TOOL_COUNT] = {
-    "FreeSel", "Select", "Eraser", "Fill", "Pick", "Zoom", "Pencil", "Brush", "Spray",
-    "Text", "Line", "Curve", "Rect", "Polygon", "Ellipse", "RRect", "Measure", "Pan",
+    "FreeSel", "Select", "Eraser", "Fill", "Pick", "Zoom", "Pencil", "Brush", "Spray", "Text",
+    "Line", "Curve", "Rect", "Polygon", "Ellipse", "RRect", "Star", "Ngon", "Gradient", "Path",
+    "Graph", "Mesh", "Measure", "Pan",
 };
 
 static const uint32_t default_palette[PALETTE_SIZE] = {
@@ -22,36 +27,64 @@ static const uint32_t default_palette[PALETTE_SIZE] = {
     0xffffff55, 0xffaaaaff, 0xffaaffaa, 0xffaaffff, 0xffffaaaa, 0xffffaaff, 0xffffffaa,
 };
 
+static void free_doc_ptr(Doc *d)
+{
+    if (d) {
+        doc_free(d);
+        free(d);
+    }
+}
+
+void app_set_label(App *app, const char *label)
+{
+    snprintf(app->label, sizeof app->label, "%s", label);
+}
+
+void app_sync(App *app)
+{
+    if (!app->doc.leaf)
+        app->doc.leaf = layer_first_leaf(app->doc.root);
+    if (!app->doc.active)
+        app->doc.active = app->doc.leaf;
+    app->image = app->doc.leaf->img;
+}
+
 bool app_init(App *app, int w, int h)
 {
     memset(app, 0, sizeof *app);
-    app->image = img_new(w, h, 0xffffffff);
-    if (!app->image)
+    if (!doc_init(&app->doc, w, h, 0xffffffff))
         return false;
+    if (!hist_init(&app->hist, HIST_LIMIT)) {
+        doc_free(&app->doc);
+        return false;
+    }
+    app->saved_id = app->hist.cur->id;
     memcpy(app->palette, default_palette, sizeof default_palette);
     app->tool = app->prev_tool = TOOL_PENCIL;
     app->fg = 0xff000000;
     app->bg = 0xffffffff;
     app->size = 4;
+    app->sides = 5;
     app->opaque = true;
     app->zoom = 1;
     app->rulers = true;
     app->dpi = 96;
     app->view_w = 640;
     app->view_h = 480;
-    app->docks[PANEL_TOOLS] = (Dock){DOCK_LEFT, true, 60, 60};
-    app->docks[PANEL_OPTIONS] = (Dock){DOCK_LEFT, true, 80, 80};
-    app->docks[PANEL_COLORS] = (Dock){DOCK_BOTTOM, true, 100, 100};
-    app->docks[PANEL_TURTLE] = (Dock){DOCK_RIGHT, true, 120, 120};
-    app->docks[PANEL_MEASURE] = (Dock){DOCK_RIGHT, true, 140, 140};
+    app->docks[PANEL_TOOLS] = (Dock){DOCK_LEFT, true, 60, 60, 0};
+    app->docks[PANEL_OPTIONS] = (Dock){DOCK_LEFT, true, 80, 80, 1};
+    app->docks[PANEL_COLORS] = (Dock){DOCK_BOTTOM, true, 100, 100, 0};
+    app->docks[PANEL_LAYERS] = (Dock){DOCK_RIGHT, true, 120, 120, 0};
+    app->docks[PANEL_HISTORY] = (Dock){DOCK_RIGHT, true, 140, 140, 1};
+    app->docks[PANEL_GRAPH] = (Dock){DOCK_RIGHT, false, 160, 160, 2};
+    app->docks[PANEL_MESH] = (Dock){DOCK_RIGHT, false, 180, 180, 3};
+    app->docks[PANEL_TURTLE] = (Dock){DOCK_RIGHT, false, 200, 200, 4};
+    app->docks[PANEL_MEASURE] = (Dock){DOCK_RIGHT, false, 220, 220, 5};
+    app->dock_counter = 10;
+    gs_init(&app->gs);
+    ms_init(&app->ms);
+    app_sync(app);
     return true;
-}
-
-static void clear_stack(Image **stack, int *n)
-{
-    for (int i = 0; i < *n; i++)
-        img_free(stack[i]);
-    *n = 0;
 }
 
 static void drop_selection(App *app)
@@ -63,43 +96,99 @@ static void drop_selection(App *app)
 
 void app_free(App *app)
 {
-    clear_stack(app->undo, &app->nundo);
-    clear_stack(app->redo, &app->nredo);
     drop_selection(app);
-    img_free(app->image);
+    free_doc_ptr(app->stack_before);
+    hist_free(&app->hist);
+    doc_free(&app->doc);
+    gs_free(&app->gs);
+    ms_free(&app->ms);
+    img_free(app->flat);
     img_free(app->base);
     img_free(app->clip);
     memset(app, 0, sizeof *app);
 }
 
-static void push(Image **stack, int *n, Image *img)
+uint32_t app_erase_color(const App *app)
 {
-    if (!img)
-        return;
-    if (*n == UNDO_LIMIT) {
-        img_free(stack[0]);
-        memmove(stack, stack + 1, (UNDO_LIMIT - 1) * sizeof *stack);
-        (*n)--;
+    return doc_is_base(&app->doc, app->doc.leaf) ? app->bg : 0;
+}
+
+bool app_writable(App *app)
+{
+    if (app->doc.leaf->locked) {
+        snprintf(app->message, sizeof app->message, "%s", _("Layer is locked"));
+        return false;
     }
-    stack[(*n)++] = img;
+    return true;
+}
+
+const Image *app_flat(App *app)
+{
+    const Layer *only = app->doc.root->first;
+    if (only && !only->next && !only->group && only->visible && only->opacity == 100 &&
+        only->blend == BLEND_NORMAL)
+        return only->img;
+    if (!app->flat || app->flat->w != app->doc.w || app->flat->h != app->doc.h) {
+        img_free(app->flat);
+        app->flat = img_new(app->doc.w, app->doc.h, 0);
+    }
+    if (!app->flat)
+        return app->image;
+    doc_render(&app->doc, app->flat);
+    return app->flat;
 }
 
 void app_checkpoint(App *app)
 {
     img_free(app->base);
     app->base = img_clone(app->image);
-    push(app->undo, &app->nundo, img_clone(app->image));
-    clear_stack(app->redo, &app->nredo);
+    app->cp_layer = app->doc.leaf->id;
+    app_set_label(app, tool_names[app->tool]);
 }
 
 void app_touch(App *app)
 {
-    Rect r;
-    if (app->nundo && img_diff_bounds(app->undo[app->nundo - 1], app->image, &r)) {
-        app->change = r;
+    Layer *l = doc_find(&app->doc, app->cp_layer);
+    if (!app->base || !l || !l->img)
+        return;
+    int result = hist_commit_pixels(&app->hist, l->id, app->base, l->img, app->label);
+    if (result == 1) {
+        app->change = app->hist.cur->rect;
         app->has_change = true;
         app->modified = true;
     }
+    img_free(app->base);
+    app->base = NULL;
+    app->cp_layer = 0;
+}
+
+bool app_stack_begin(App *app)
+{
+    free_doc_ptr(app->stack_before);
+    app->stack_before = doc_clone(&app->doc);
+    if (!app->stack_before)
+        snprintf(app->message, sizeof app->message, "%s", _("Out of memory"));
+    return app->stack_before != NULL;
+}
+
+static void stack_abort(App *app)
+{
+    free_doc_ptr(app->stack_before);
+    app->stack_before = NULL;
+    app_sync(app);
+}
+
+void app_stack_end(App *app, const char *label)
+{
+    if (!app->stack_before)
+        return;
+    hist_commit_stack(&app->hist, app->stack_before, &app->doc, label);
+    free_doc_ptr(app->stack_before);
+    app->stack_before = NULL;
+    app->modified = true;
+    app->has_change = true;
+    app->change = (Rect){0, 0, app->doc.w, app->doc.h};
+    app_sync(app);
 }
 
 static void restore_base(App *app)
@@ -116,7 +205,7 @@ static void stamp_selection(App *app, Image *dst)
             if (s->mask && !img_get(s->mask, x, y))
                 continue;
             uint32_t c = img_get(s->img, x, y);
-            if (app->opaque || c != app->bg)
+            if (app->opaque || ((c >> 24) && c != app->bg))
                 img_set(dst, s->x + x, s->y + y, c);
         }
 }
@@ -127,11 +216,12 @@ static void lift_selection(App *app, bool copy)
     if (s->lifted)
         return;
     app_checkpoint(app);
+    app_set_label(app, "Move");
     if (!copy)
         for (int y = 0; y < s->img->h; y++)
             for (int x = 0; x < s->img->w; x++)
                 if (!s->mask || img_get(s->mask, x, y))
-                    img_set(app->image, s->x + x, s->y + y, app->bg);
+                    img_set(app->image, s->x + x, s->y + y, app_erase_color(app));
     s->lifted = true;
     app->modified = true;
 }
@@ -155,7 +245,7 @@ static void select_region(App *app, Rect r, Image *mask)
         img_free(mask);
         return;
     }
-    Image *img = img_new(x1 - x0, y1 - y0, app->bg);
+    Image *img = img_new(x1 - x0, y1 - y0, 0);
     Image *cut = mask ? img_new(x1 - x0, y1 - y0, 0) : NULL;
     if (!img || (mask && !cut)) {
         img_free(img);
@@ -181,6 +271,19 @@ static void close_polygon(App *app)
     app_touch(app);
 }
 
+static bool is_drag_shape(Tool t)
+{
+    return t == TOOL_LINE || t == TOOL_RECT || t == TOOL_ELLIPSE || t == TOOL_ROUNDED ||
+           t == TOOL_STAR || t == TOOL_NGON || t == TOOL_GRADIENT || t == TOOL_PATH;
+}
+
+static bool paints(Tool t)
+{
+    return t == TOOL_ERASER || t == TOOL_FILL || t == TOOL_PENCIL || t == TOOL_BRUSH ||
+           t == TOOL_AIRBRUSH || t == TOOL_TEXT || t == TOOL_CURVE || t == TOOL_POLYGON ||
+           is_drag_shape(t);
+}
+
 void app_finish_pending(App *app)
 {
     if (app->tool == TOOL_POLYGON)
@@ -192,6 +295,7 @@ void app_finish_pending(App *app)
     app_commit_selection(app);
     app->down = false;
     app->measuring = false;
+    app->gs.edge_from = -1;
 }
 
 static bool building_shape(const App *app)
@@ -201,12 +305,10 @@ static bool building_shape(const App *app)
 
 static void cancel_pending(App *app)
 {
-    bool dragging = app->down && (app->tool == TOOL_LINE || app->tool == TOOL_RECT ||
-                                  app->tool == TOOL_ELLIPSE || app->tool == TOOL_ROUNDED);
-    if (building_shape(app) || dragging) {
+    if (building_shape(app) || (app->down && is_drag_shape(app->tool))) {
         restore_base(app);
-        if (app->nundo)
-            img_free(app->undo[--app->nundo]);
+        img_free(app->base);
+        app->base = NULL;
         app->npoly = 0;
         app->curve_stage = 0;
         app->down = false;
@@ -249,9 +351,9 @@ static void stroke(App *app, Point from, Point to)
             int x = from.x + (n ? (to.x - from.x) * i / n : 0);
             int y = from.y + (n ? (to.y - from.y) * i / n : 0);
             if (app->button == 3)
-                draw_replace_color(app->image, x, y, size, app->fg, app->bg);
+                draw_replace_color(app->image, x, y, size, app->fg, app_erase_color(app));
             else
-                draw_stamp(app->image, x, y, size, BRUSH_SQUARE, app->bg);
+                draw_stamp(app->image, x, y, size, BRUSH_SQUARE, app_erase_color(app));
         }
         break;
     }
@@ -268,16 +370,47 @@ static void shape(App *app, Point to, unsigned mods)
     uint32_t line = app->button == 3 ? app->bg : app->fg;
     uint32_t fill = app->button == 3 ? app->fg : app->bg;
     if (mods & MOD_SHIFT)
-        to = constrain(app->start, to, app->tool == TOOL_LINE);
+        to = constrain(app->start, to,
+                       app->tool == TOOL_LINE || app->tool == TOOL_GRADIENT ||
+                           app->tool == TOOL_PATH);
     restore_base(app);
-    if (app->tool == TOOL_LINE)
+    switch (app->tool) {
+    case TOOL_LINE:
         draw_line(app->image, app->start, to, line_width(app), BRUSH_ROUND, line);
-    else if (app->tool == TOOL_RECT)
+        break;
+    case TOOL_RECT:
         draw_rectangle(app->image, app->start, to, app->shape_mode, line_width(app), line, fill);
-    else if (app->tool == TOOL_ELLIPSE)
+        break;
+    case TOOL_ELLIPSE:
         draw_ellipse(app->image, app->start, to, app->shape_mode, line_width(app), line, fill);
-    else
+        break;
+    case TOOL_ROUNDED:
         draw_rounded(app->image, app->start, to, app->shape_mode, line_width(app), line, fill);
+        break;
+    case TOOL_STAR:
+        draw_regular(app->image, app->start, to, app->sides, 0.4, app->shape_mode,
+                     line_width(app), line, fill);
+        break;
+    case TOOL_NGON:
+        draw_regular(app->image, app->start, to, app->sides, 0, app->shape_mode, line_width(app),
+                     line, fill);
+        break;
+    case TOOL_GRADIENT:
+        draw_gradient(app->image, app->start, to, line, fill, app->radial);
+        break;
+    case TOOL_PATH: {
+        static Point pts[4096];
+        int n = app->base ? pixel_path(app->base, app->start, to, pts, 4096) : 0;
+        if (n > 1)
+            for (int i = 1; i < n; i++)
+                draw_line(app->image, pts[i - 1], pts[i], line_width(app), BRUSH_ROUND, line);
+        else
+            draw_line(app->image, app->start, to, line_width(app), BRUSH_ROUND, line);
+        break;
+    }
+    default:
+        break;
+    }
     app->last = to;
 }
 
@@ -338,6 +471,10 @@ static void select_pointer(App *app, PointerPhase phase, Point p, unsigned mods)
     Selection *s = &app->sel;
     if (phase == PTR_DOWN) {
         if (s->active && rect_contains((Rect){s->x, s->y, s->img->w, s->img->h}, p.x, p.y)) {
+            if (!app_writable(app)) {
+                app->down = false;
+                return;
+            }
             lift_selection(app, mods & MOD_CTRL);
             app->grab = (Point){p.x - s->x, p.y - s->y};
             app->npoly = -1;
@@ -422,6 +559,10 @@ void app_pointer(App *app, PointerPhase phase, int x, int y, int button, unsigne
     if (phase == PTR_DOWN) {
         if (app->down)
             return;
+        if (paints(app->tool) && app->doc.leaf->locked) {
+            snprintf(app->message, sizeof app->message, "%s", _("Layer is locked"));
+            return;
+        }
         app->down = true;
         app->button = button;
         app->start = app->last = p;
@@ -448,6 +589,10 @@ void app_pointer(App *app, PointerPhase phase, int x, int y, int button, unsigne
     case TOOL_RECT:
     case TOOL_ELLIPSE:
     case TOOL_ROUNDED:
+    case TOOL_STAR:
+    case TOOL_NGON:
+    case TOOL_GRADIENT:
+    case TOOL_PATH:
         if (phase == PTR_DOWN)
             app_checkpoint(app);
         shape(app, p, mods);
@@ -464,10 +609,12 @@ void app_pointer(App *app, PointerPhase phase, int x, int y, int button, unsigne
         break;
     case TOOL_PICK:
         if (rect_contains((Rect){0, 0, app->image->w, app->image->h}, x, y)) {
+            const Image *flat = app_flat(app);
+            uint32_t c = img_get(flat, x, y);
             if (button == 3)
-                app->bg = img_get(app->image, x, y);
+                app->bg = c | 0xff000000u;
             else
-                app->fg = img_get(app->image, x, y);
+                app->fg = c | 0xff000000u;
         }
         if (phase == PTR_UP)
             app->tool = app->prev_tool;
@@ -481,10 +628,9 @@ void app_pointer(App *app, PointerPhase phase, int x, int y, int button, unsigne
         break;
     case TOOL_TEXT:
         if (phase == PTR_DOWN) {
-            app->down = false;
-            open_dialog(app, CMD_TOOL, "Text", "Text is drawn at the clicked point.");
-            add_field(app, "Text", "");
-            add_number(app, "Scale", 2);
+            open_dialog(app, CMD_TOOL, _("Text"), _("Text is drawn at the clicked point."));
+            add_field(app, _("Text"), "");
+            add_number(app, _("Scale"), 2);
         }
         break;
     case TOOL_POLYGON:
@@ -496,6 +642,12 @@ void app_pointer(App *app, PointerPhase phase, int x, int y, int button, unsigne
     case TOOL_SELECT:
     case TOOL_FREESELECT:
         select_pointer(app, phase, p, mods);
+        break;
+    case TOOL_GRAPH:
+        graph_pointer(app, phase, p, button, mods);
+        break;
+    case TOOL_MESH:
+        mesh_pointer(app, phase, p, button, mods);
         break;
     case TOOL_MEASURE:
         app->measuring = true;
@@ -529,65 +681,141 @@ void app_zoom_to(App *app, int zoom, int view_x, int view_y)
     view_clamp(app);
 }
 
+static bool has_ext(const char *path, const char *ext)
+{
+    size_t n = strlen(path), e = strlen(ext);
+    return n >= e && strcasecmp(path + n - e, ext) == 0;
+}
+
+static void reset_history(App *app)
+{
+    hist_reset(&app->hist);
+    app->saved_id = app->hist.cur->id;
+    free_doc_ptr(app->stack_before);
+    app->stack_before = NULL;
+    img_free(app->base);
+    app->base = NULL;
+    app->has_change = app->modified = false;
+    app->npoly = app->curve_stage = 0;
+    app->scroll_x = app->scroll_y = 0;
+    app_sync(app);
+    view_clamp(app);
+}
+
 bool app_open(App *app, const char *path)
 {
-    Image *img = io_load(path);
-    if (!img) {
-        snprintf(app->message, sizeof app->message, "Cannot open %.120s", path);
-        return false;
+    app_finish_pending(app);
+    if (has_ext(path, ".athl")) {
+        Doc *d = doc_load(path);
+        if (!d) {
+            snprintf(app->message, sizeof app->message, _("Cannot open %.120s"), path);
+            return false;
+        }
+        drop_selection(app);
+        doc_replace(&app->doc, d);
+    } else {
+        Image *img = io_load(path);
+        Doc fresh;
+        if (!img || !doc_init(&fresh, img->w, img->h, 0)) {
+            img_free(img);
+            snprintf(app->message, sizeof app->message, _("Cannot open %.120s"), path);
+            return false;
+        }
+        img_replace(fresh.leaf->img, img);
+        drop_selection(app);
+        doc_free(&app->doc);
+        app->doc = fresh;
     }
-    drop_selection(app);
-    clear_stack(app->undo, &app->nundo);
-    clear_stack(app->redo, &app->nredo);
-    img_replace(app->image, img);
-    app->npoly = app->curve_stage = 0;
-    app->has_change = app->modified = false;
-    app->scroll_x = app->scroll_y = 0;
+    reset_history(app);
     snprintf(app->path, sizeof app->path, "%s", path);
-    snprintf(app->message, sizeof app->message, "Opened %.120s", path);
+    snprintf(app->message, sizeof app->message, _("Opened %.120s"), path);
     return true;
 }
 
 bool app_save(App *app, const char *path)
 {
     app_finish_pending(app);
-    if (!io_save(app->image, path)) {
-        snprintf(app->message, sizeof app->message, "Cannot save %.100s (png, bmp, ppm)", path);
+    bool ok;
+    if (has_ext(path, ".athl")) {
+        ok = doc_save(&app->doc, path);
+    } else {
+        ok = io_save(app_flat(app), path);
+    }
+    if (!ok) {
+        snprintf(app->message, sizeof app->message, "%s", _("Cannot save (png, bmp, ppm, athl)"));
         return false;
     }
     snprintf(app->path, sizeof app->path, "%s", path);
-    snprintf(app->message, sizeof app->message, "Saved %.120s", path);
+    snprintf(app->message, sizeof app->message, _("Saved %.120s"), path);
     app->modified = false;
+    app->saved_id = app->hist.cur->id;
     return true;
 }
 
-static void history_step(App *app, Image **from, int *nfrom, Image **to, int *nto)
+static void after_history(App *app, const HistNode *shown)
 {
-    if (!*nfrom)
-        return;
-    push(to, nto, img_clone(app->image));
-    Image *img = from[--*nfrom];
-    Rect r;
-    if (img_diff_bounds(app->image, img, &r)) {
-        app->change = r;
-        app->has_change = true;
-    }
-    img_replace(app->image, img);
-    app->modified = true;
+    app_sync(app);
+    img_free(app->base);
+    app->base = NULL;
+    app->cp_layer = 0;
+    app->has_change = true;
+    app->change = shown && shown->kind == HK_PIXELS ? shown->rect
+                                                     : (Rect){0, 0, app->doc.w, app->doc.h};
+    app->modified = app->hist.cur->id != app->saved_id;
     view_clamp(app);
 }
 
-static void transform(App *app, Command cmd, double a, double b)
+static void history_undo(App *app)
 {
-    bool sel = app->sel.active;
-    if (!sel)
-        app_finish_pending(app);
-    if (sel)
-        lift_selection(app, false);
-    else
-        app_checkpoint(app);
-    Image *src = sel ? app->sel.img : app->image;
-    Image *mask = sel ? app->sel.mask : NULL;
+    HistNode *undone = app->hist.cur;
+    if (hist_undo(&app->hist, &app->doc))
+        after_history(app, undone);
+}
+
+static void history_redo(App *app)
+{
+    if (hist_redo(&app->hist, &app->doc))
+        after_history(app, app->hist.cur);
+}
+
+static void history_goto(App *app, int id)
+{
+    HistNode *n = hist_find(&app->hist, id);
+    if (n && hist_goto(&app->hist, n, &app->doc))
+        after_history(app, n);
+}
+
+typedef struct {
+    Command cmd;
+    int quarter;
+    double a, b;
+    uint32_t bg;
+    const Doc *doc;
+} Xform;
+
+static Image *xform_layer(const Layer *l, const Image *src, void *ud)
+{
+    const Xform *x = ud;
+    switch (x->cmd) {
+    case CMD_FLIPH:
+        return img_flipped(src, true);
+    case CMD_FLIPV:
+        return img_flipped(src, false);
+    case CMD_ROTATE:
+        return img_rotated(src, x->quarter);
+    case CMD_STRETCH:
+        return img_scaled(src, (int)lround(src->w * x->a / 100), (int)lround(src->h * x->b / 100));
+    default:
+        return img_skewed(src, x->a, x->b, doc_is_base(x->doc, l) ? x->bg : 0);
+    }
+}
+
+static void transform_selection(App *app, Command cmd, double a, double b)
+{
+    if (!app_writable(app))
+        return;
+    lift_selection(app, false);
+    Image *src = app->sel.img, *mask = app->sel.mask;
     Image *out = NULL, *mout = NULL;
     if (cmd == CMD_FLIPH || cmd == CMD_FLIPV) {
         out = img_flipped(src, cmd == CMD_FLIPH);
@@ -607,22 +835,38 @@ static void transform(App *app, Command cmd, double a, double b)
         if (mask)
             img_replace(mask, mout);
     } else if (cmd != CMD_INVERT) {
-        snprintf(app->message, sizeof app->message, "Size out of range");
+        snprintf(app->message, sizeof app->message, "%s", _("Size out of range"));
     }
-    if (!sel)
-        app_touch(app);
-    view_clamp(app);
 }
 
-static void skew(App *app, double dx, double dy)
+static void transform(App *app, Command cmd, double a, double b)
 {
-    if (dx == 0 && dy == 0)
+    if (app->sel.active) {
+        transform_selection(app, cmd, a, b);
         return;
-    app_finish_pending(app);
-    app_checkpoint(app);
-    if (!img_replace(app->image, img_skewed(app->image, dx, dy, app->bg)))
-        snprintf(app->message, sizeof app->message, "Skew out of range");
-    app_touch(app);
+    }
+    if (cmd == CMD_INVERT) {
+        if (!app_writable(app))
+            return;
+        app_checkpoint(app);
+        app_set_label(app, "Invert");
+        img_invert(app->image);
+        app_touch(app);
+        return;
+    }
+    if (!app_stack_begin(app))
+        return;
+    Xform x = {cmd, (int)a, a, b, app->bg, &app->doc};
+    static const char *const labels[] = {"Flip", "Flip", "Rotate", "Stretch", "Skew"};
+    int which = cmd == CMD_FLIPH || cmd == CMD_FLIPV ? 0 : cmd == CMD_ROTATE ? 2
+                : cmd == CMD_STRETCH ? 3 : 4;
+    if (!doc_map_layers(&app->doc, xform_layer, &x)) {
+        stack_abort(app);
+        snprintf(app->message, sizeof app->message, "%s", _("Size out of range"));
+        return;
+    }
+    app_stack_end(app, labels[which]);
+    view_clamp(app);
 }
 
 static void copy_selection(App *app)
@@ -635,21 +879,32 @@ static void copy_selection(App *app)
         for (int y = 0; y < app->clip->h; y++)
             for (int x = 0; x < app->clip->w; x++)
                 if (!img_get(app->sel.mask, x, y))
-                    img_set(app->clip, x, y, app->bg);
+                    img_set(app->clip, x, y, 0);
+    if (app->clip && app->clipboard.publish)
+        app->clipboard.publish(app->clipboard.ud, app->clip);
 }
 
 static void paste_image(App *app, const Image *src)
 {
     app_finish_pending(app);
+    if (!app_writable(app))
+        return;
     Image *img = img_clone(src);
     if (!img)
         return;
-    app_checkpoint(app);
-    if (img->w > app->image->w || img->h > app->image->h) {
-        int w = img->w > app->image->w ? img->w : app->image->w;
-        int h = img->h > app->image->h ? img->h : app->image->h;
-        img_replace(app->image, img_resized(app->image, w, h, app->bg));
+    if (img->w > app->doc.w || img->h > app->doc.h) {
+        int w = img->w > app->doc.w ? img->w : app->doc.w;
+        int h = img->h > app->doc.h ? img->h : app->doc.h;
+        if (!app_stack_begin(app) || !doc_resize(&app->doc, w, h, app->bg)) {
+            stack_abort(app);
+            img_free(img);
+            snprintf(app->message, sizeof app->message, "%s", _("Size out of range"));
+            return;
+        }
+        app_stack_end(app, "Resize");
     }
+    app_checkpoint(app);
+    app_set_label(app, "Paste");
     app->tool = TOOL_SELECT;
     app->sel = (Selection){img, NULL, (int)(app->scroll_x / app->zoom),
                            (int)(app->scroll_y / app->zoom), true, true};
@@ -658,35 +913,153 @@ static void paste_image(App *app, const Image *src)
 
 static void delete_selection(App *app)
 {
-    if (!app->sel.active)
+    if (!app->sel.active || !app_writable(app))
         return;
     lift_selection(app, false);
+    app_set_label(app, "Delete");
     drop_selection(app);
     app_touch(app);
 }
 
 static void new_dialog(App *app)
 {
-    open_dialog(app, CMD_NEW, "New image",
-                app->modified ? "Unsaved changes will be lost." : "Size in pixels.");
-    add_number(app, "Width", app->image->w);
-    add_number(app, "Height", app->image->h);
+    open_dialog(app, CMD_NEW, _("New image"),
+                app->modified ? _("Unsaved changes will be lost.") : _("Size in pixels."));
+    add_number(app, _("Width"), app->doc.w);
+    add_number(app, _("Height"), app->doc.h);
 }
 
 static void path_dialog(App *app, Command cmd, const char *title, const char *message,
                         const char *value)
 {
     open_dialog(app, cmd, title, message);
-    add_field(app, "Path", value);
+    add_field(app, _("Path"), value);
 }
 
 static void color_dialog(App *app, Command cmd, uint32_t color)
 {
     char hex[16];
     snprintf(hex, sizeof hex, "#%06x", (unsigned)(color & 0xffffffu));
-    open_dialog(app, cmd, cmd == CMD_EDITFG ? "Foreground colour" : "Background colour",
-                "Enter #rrggbb.");
-    add_field(app, "Colour", hex);
+    open_dialog(app, cmd, cmd == CMD_EDITFG ? _("Foreground color") : _("Background color"),
+                _("Enter #rrggbb."));
+    add_field(app, _("Color"), hex);
+}
+
+static void layer_op(App *app, Command cmd)
+{
+    app_finish_pending(app);
+    Layer *a = app->doc.active;
+    if (!a || !app_stack_begin(app))
+        return;
+    bool ok = false;
+    const char *label = "Layer";
+    switch (cmd) {
+    case CMD_LAYER_ADD:
+        ok = doc_add(&app->doc, false, NULL) != NULL;
+        label = "Add layer";
+        break;
+    case CMD_GROUP_ADD:
+        ok = doc_add(&app->doc, true, NULL) != NULL;
+        label = "Add group";
+        break;
+    case CMD_LAYER_DUP:
+        ok = doc_duplicate(&app->doc, a) != NULL;
+        label = "Duplicate layer";
+        break;
+    case CMD_LAYER_DEL:
+        ok = doc_delete(&app->doc, a);
+        label = "Delete layer";
+        break;
+    case CMD_LAYER_UP:
+        ok = doc_move(&app->doc, a, 1);
+        label = "Move layer";
+        break;
+    case CMD_LAYER_DOWN:
+        ok = doc_move(&app->doc, a, -1);
+        label = "Move layer";
+        break;
+    case CMD_LAYER_IN:
+        ok = doc_indent(&app->doc, a);
+        label = "Group layer";
+        break;
+    case CMD_LAYER_OUT:
+        ok = doc_outdent(&app->doc, a);
+        label = "Ungroup layer";
+        break;
+    case CMD_LAYER_MERGE:
+        ok = doc_merge_down(&app->doc, a);
+        label = "Merge down";
+        break;
+    case CMD_LAYER_FLATTEN:
+        ok = doc_flatten(&app->doc);
+        label = "Flatten";
+        break;
+    case CMD_LAYER_BLEND:
+        a->blend = (Blend)((a->blend + 1) % BLEND_COUNT);
+        ok = true;
+        label = "Blend mode";
+        break;
+    case CMD_LAYER_LOCK:
+        a->locked = !a->locked;
+        ok = true;
+        label = "Lock layer";
+        break;
+    default:
+        break;
+    }
+    if (ok) {
+        app_stack_end(app, label);
+    } else {
+        stack_abort(app);
+        snprintf(app->message, sizeof app->message, "%s", _("Not possible here"));
+    }
+}
+
+static void export_gif(App *app, const char *path, double delay_ms, bool cumulative)
+{
+    app_finish_pending(app);
+    int count = 0;
+    for (const Layer *k = app->doc.root->first; k; k = k->next)
+        count += k->visible;
+    if (count < 1 || count > GIF_MAX_FRAMES) {
+        snprintf(app->message, sizeof app->message, "%s", _("Need 1 to 256 visible top layers"));
+        return;
+    }
+    const Image **frames = calloc((size_t)count, sizeof *frames);
+    Image *acc = img_new(app->doc.w, app->doc.h, 0);
+    int n = 0;
+    bool ok = frames && acc;
+    for (const Layer *k = app->doc.root->first; ok && k; k = k->next) {
+        if (!k->visible)
+            continue;
+        Image *frame = img_new(app->doc.w, app->doc.h, 0);
+        if (!frame) {
+            ok = false;
+            break;
+        }
+        if (cumulative) {
+            Image *one = img_new(app->doc.w, app->doc.h, 0);
+            if (one) {
+                doc_render_node(&app->doc, k, one);
+                blend_into(acc, one, 100, BLEND_NORMAL);
+                img_free(one);
+            }
+            img_blit(frame, acc, 0, 0);
+        } else {
+            doc_render_node(&app->doc, k, frame);
+        }
+        frames[n++] = frame;
+    }
+    char err[96] = {0};
+    if (ok && gif_save(path, frames, n, (int)lround(delay_ms / 10), err, sizeof err))
+        snprintf(app->message, sizeof app->message, _("Wrote %.120s"), path);
+    else
+        snprintf(app->message, sizeof app->message, _("Cannot write GIF: %.80s"),
+                 err[0] ? err : "memory");
+    for (int i = 0; frames && i < n; i++)
+        img_free((Image *)frames[i]);
+    free(frames);
+    img_free(acc);
 }
 
 void app_command(App *app, Command cmd, int arg)
@@ -701,6 +1074,12 @@ void app_command(App *app, Command cmd, int arg)
         app_finish_pending(app);
         app->prev_tool = app->tool;
         app->tool = (Tool)arg;
+        if (app->tool == TOOL_GRAPH)
+            app->docks[PANEL_GRAPH].visible = true;
+        if (app->tool == TOOL_MESH) {
+            app->docks[PANEL_MESH].visible = true;
+            app->ms.dirty = true;
+        }
         break;
     case CMD_FG:
         if (arg >= 0 && arg < PALETTE_SIZE)
@@ -709,6 +1088,13 @@ void app_command(App *app, Command cmd, int arg)
     case CMD_SIZE:
         if (arg >= 1 && arg <= 64)
             app->size = arg;
+        break;
+    case CMD_SIDES:
+        if (arg >= 3 && arg <= 24)
+            app->sides = arg;
+        break;
+    case CMD_GRADMODE:
+        app->radial = arg != 0;
         break;
     case CMD_SHAPEMODE:
         app->shape_mode = (ShapeMode)(arg % SHAPE_COUNT);
@@ -731,42 +1117,51 @@ void app_command(App *app, Command cmd, int arg)
         break;
     case CMD_OPEN:
         app_finish_pending(app);
-        path_dialog(app, CMD_OPEN, "Open",
-                    app->modified ? "Unsaved changes will be lost." : "PNG or BMP file.",
+        path_dialog(app, CMD_OPEN, _("Open"),
+                    app->modified ? _("Unsaved changes will be lost.")
+                                  : _("PNG, BMP or ATHL file."),
                     app->path);
         break;
     case CMD_SAVE:
         if (app->path[0])
             app_save(app, app->path);
         else
-            path_dialog(app, CMD_SAVEAS, "Save as", "PNG, BMP or PPM file.", "untitled.png");
+            path_dialog(app, CMD_SAVEAS, _("Save as"), _("PNG, BMP, PPM or ATHL (layers) file."),
+                        "untitled.png");
         break;
     case CMD_SAVEAS:
-        path_dialog(app, CMD_SAVEAS, "Save as", "PNG, BMP or PPM file.",
+        path_dialog(app, CMD_SAVEAS, _("Save as"), _("PNG, BMP, PPM or ATHL (layers) file."),
                     app->path[0] ? app->path : "untitled.png");
+        break;
+    case CMD_EXPORTGIF:
+        open_dialog(app, CMD_EXPORTGIF, _("Export GIF"),
+                    _("Each top level layer becomes one frame."));
+        add_field(app, _("Path"), "layers.gif");
+        add_number(app, _("Delay ms"), 500);
+        add_number(app, _("Cumulative 0/1"), 0);
         break;
     case CMD_PRINT: {
         char msg[200];
-        snprintf(msg, sizeof msg, "PostScript at true size: %.2f x %.2f cm at %g DPI.",
-                 app->image->w / units_px(UNIT_CM, app->dpi),
-                 app->image->h / units_px(UNIT_CM, app->dpi), app->dpi);
-        path_dialog(app, CMD_PRINT, "Print to file", msg, "print.ps");
+        snprintf(msg, sizeof msg, _("PostScript at true size: %.2f x %.2f cm at %g DPI."),
+                 app->doc.w / units_px(UNIT_CM, app->dpi), app->doc.h / units_px(UNIT_CM, app->dpi),
+                 app->dpi);
+        path_dialog(app, CMD_PRINT, _("Print to file"), msg, "print.ps");
         break;
     }
     case CMD_RUNFILE:
-        path_dialog(app, CMD_RUNFILE, "Run Lua script", "Scripts run in a sandbox.", "");
+        path_dialog(app, CMD_RUNFILE, _("Run Lua script"), _("Scripts run in a sandbox."), "");
         break;
     case CMD_COPYTO:
         if (app->sel.active)
-            path_dialog(app, CMD_COPYTO, "Copy to", "Save selection as.", "selection.png");
+            path_dialog(app, CMD_COPYTO, _("Copy to"), _("Save selection as."), "selection.png");
         break;
     case CMD_PASTEFROM:
-        path_dialog(app, CMD_PASTEFROM, "Paste from", "PNG or BMP file.", "");
+        path_dialog(app, CMD_PASTEFROM, _("Paste from"), _("PNG or BMP file."), "");
         break;
     case CMD_QUIT:
         app_finish_pending(app);
         if (app->modified)
-            open_dialog(app, CMD_QUIT, "Quit", "Discard unsaved changes and quit?");
+            open_dialog(app, CMD_QUIT, _("Quit"), _("Discard unsaved changes and quit?"));
         else
             app->quit = true;
         break;
@@ -776,11 +1171,15 @@ void app_command(App *app, Command cmd, int arg)
             break;
         }
         app_finish_pending(app);
-        history_step(app, app->undo, &app->nundo, app->redo, &app->nredo);
+        history_undo(app);
         break;
     case CMD_REDO:
         app_finish_pending(app);
-        history_step(app, app->redo, &app->nredo, app->undo, &app->nundo);
+        history_redo(app);
+        break;
+    case CMD_HIST_GOTO:
+        app_finish_pending(app);
+        history_goto(app, arg);
         break;
     case CMD_REPEAT:
         if (app->repeat == CMD_SCRIPT)
@@ -795,10 +1194,16 @@ void app_command(App *app, Command cmd, int arg)
     case CMD_COPY:
         copy_selection(app);
         break;
-    case CMD_PASTE:
-        if (app->clip)
+    case CMD_PASTE: {
+        Image *outside = NULL;
+        if (app->clipboard.fetch && app->clipboard.fetch(app->clipboard.ud, &outside) && outside) {
+            paste_image(app, outside);
+            img_free(outside);
+        } else if (app->clip) {
             paste_image(app, app->clip);
+        }
         break;
+    }
     case CMD_DELETE:
         delete_selection(app);
         break;
@@ -815,24 +1220,28 @@ void app_command(App *app, Command cmd, int arg)
         app->repeat = cmd;
         break;
     case CMD_STRETCH:
-        open_dialog(app, CMD_STRETCH, "Stretch and skew",
-                    "Percent stretches the selection or image. Skew applies to the image.");
-        add_number(app, "Width %", 100);
-        add_number(app, "Height %", 100);
-        add_number(app, "Skew X deg", 0);
-        add_number(app, "Skew Y deg", 0);
+        app_finish_pending(app);
+        open_dialog(app, CMD_STRETCH, _("Stretch and skew"),
+                    _("Percent stretches the selection or image. Skew applies to the image."));
+        add_number(app, _("Width %"), 100);
+        add_number(app, _("Height %"), 100);
+        add_number(app, _("Skew X deg"), 0);
+        add_number(app, _("Skew Y deg"), 0);
         break;
     case CMD_ATTRIBUTES:
         app_finish_pending(app);
-        open_dialog(app, CMD_ATTRIBUTES, "Attributes", "Canvas size and print resolution.");
-        add_number(app, "Width", app->image->w);
-        add_number(app, "Height", app->image->h);
-        add_number(app, "DPI", app->dpi);
+        open_dialog(app, CMD_ATTRIBUTES, _("Attributes"), _("Canvas size and print resolution."));
+        add_number(app, _("Width"), app->doc.w);
+        add_number(app, _("Height"), app->doc.h);
+        add_number(app, _("DPI"), app->dpi);
         break;
     case CMD_CLEAR:
         app_finish_pending(app);
+        if (!app_writable(app))
+            break;
         app_checkpoint(app);
-        img_clear(app->image, app->bg);
+        app_set_label(app, "Clear");
+        img_clear(app->image, app_erase_color(app));
         app_touch(app);
         break;
     case CMD_OPAQUE:
@@ -870,8 +1279,8 @@ void app_command(App *app, Command cmd, int arg)
         app->unit = (Unit)((app->unit + 1) % UNIT_COUNT);
         break;
     case CMD_DPI:
-        open_dialog(app, CMD_DPI, "Resolution", "Dots per inch for rulers and printing.");
-        add_number(app, "DPI", app->dpi);
+        open_dialog(app, CMD_DPI, _("Resolution"), _("Dots per inch for rulers and printing."));
+        add_number(app, _("DPI"), app->dpi);
         break;
     case CMD_ZOOMIN:
     case CMD_ZOOMOUT:
@@ -883,17 +1292,121 @@ void app_command(App *app, Command cmd, int arg)
         app->scroll_x = app->scroll_y = 0;
         break;
     case CMD_ABOUT:
-        app_info(app, "About AthPaint",
-                 "AthPaint 1.0\nA small paint program for X11 and Wayland.\nC11, Athena, wl, Lua.");
+        app_info(app, _("About AthPaint"),
+                 _("AthPaint 2.0\nA small paint program for X11 and Wayland.\n"
+                   "C11, Athena, wl, Lua. Layers, history tree, graphs, 3D."));
         break;
     case CMD_KEYS:
-        app_info(app, "Keys",
-                 "Ctrl+N O S P Q : new open save print quit\n"
-                 "Ctrl+Z Y : undo redo   Ctrl+X C V A : clipboard\n"
-                 "Ctrl+I : invert   Ctrl+G : pixel grid\n"
-                 "Ctrl+R : rulers   Ctrl+U : units\n"
-                 "+ - 0 : zoom   x : swap colours\n"
-                 "Middle drag or Pan tool : move canvas");
+        app_info(app, _("Keys"),
+                 _("Ctrl+N O S P Q : new open save print quit\n"
+                   "Ctrl+Z Y : undo redo   Ctrl+X C V A : clipboard\n"
+                   "Ctrl+I : invert   Ctrl+G : pixel grid\n"
+                   "Ctrl+R : rulers   Ctrl+U : units\n"
+                   "+ - 0 : zoom   x : swap colors\n"
+                   "Middle drag or Pan tool : move canvas"));
+        break;
+    case CMD_LAYER_SELECT: {
+        Layer *l = doc_find(&app->doc, arg);
+        if (l && l != app->doc.root) {
+            app_finish_pending(app);
+            doc_select(&app->doc, l);
+            app_sync(app);
+        }
+        break;
+    }
+    case CMD_LAYER_VIS: {
+        Layer *l = doc_find(&app->doc, arg);
+        if (l && l != app->doc.root) {
+            l->visible = !l->visible;
+            app->modified = true;
+        }
+        break;
+    }
+    case CMD_LAYER_FOLD: {
+        Layer *l = doc_find(&app->doc, arg);
+        if (l && l->group)
+            l->collapsed = !l->collapsed;
+        break;
+    }
+    case CMD_LAYER_ADD:
+    case CMD_GROUP_ADD:
+    case CMD_LAYER_DUP:
+    case CMD_LAYER_DEL:
+    case CMD_LAYER_UP:
+    case CMD_LAYER_DOWN:
+    case CMD_LAYER_IN:
+    case CMD_LAYER_OUT:
+    case CMD_LAYER_MERGE:
+    case CMD_LAYER_FLATTEN:
+    case CMD_LAYER_BLEND:
+    case CMD_LAYER_LOCK:
+        layer_op(app, cmd);
+        break;
+    case CMD_LAYER_PROPS:
+        if (app->doc.active) {
+            open_dialog(app, CMD_LAYER_PROPS, _("Layer properties"),
+                        _("Name and opacity (0 to 100)."));
+            add_field(app, _("Name"), app->doc.active->name);
+            add_number(app, _("Opacity"), app->doc.active->opacity);
+        }
+        break;
+    case CMD_GRAPH_ALGO:
+        graph_algo(app, (GraphAlgo)arg);
+        break;
+    case CMD_GRAPH_CLEAR:
+        gs_free(&app->gs);
+        gs_init(&app->gs);
+        break;
+    case CMD_GRAPH_DIRECTED:
+        graph_toggle_directed(app);
+        break;
+    case CMD_GRAPH_STAMP:
+        graph_stamp(app);
+        break;
+    case CMD_REGIONS: {
+        app_finish_pending(app);
+        if (!app_writable(app))
+            break;
+        app_checkpoint(app);
+        app_set_label(app, "Regions");
+        int used = img_regions_color(app->image, app->bg, 2, &app->palette[16], 8);
+        if (used == -2)
+            snprintf(app->message, sizeof app->message, "%s", _("Too many regions"));
+        else if (used < 0)
+            snprintf(app->message, sizeof app->message, "%s", _("Cannot color regions"));
+        else
+            snprintf(app->message, sizeof app->message, _("Regions colored with %d colors"), used);
+        app_touch(app);
+        break;
+    }
+    case CMD_MAZE: {
+        Rect area = {0, 0, app->image->w, app->image->h};
+        if (app->sel.active)
+            area = (Rect){app->sel.x, app->sel.y, app->sel.img->w, app->sel.img->h};
+        app_finish_pending(app);
+        if (!app_writable(app))
+            break;
+        app_checkpoint(app);
+        app_set_label(app, "Maze");
+        int cell = app->size < 2 ? 2 : app->size;
+        if (!img_maze(app->image, area, cell, app->fg, app->bg, &app->seed))
+            snprintf(app->message, sizeof app->message, "%s", _("Area too small for a maze"));
+        app_touch(app);
+        break;
+    }
+    case CMD_MESH_PRIM:
+        mesh_prim(app, arg);
+        if (app->tool != TOOL_MESH)
+            app_command(app, CMD_TOOL, TOOL_MESH);
+        break;
+    case CMD_MESH_IMPORT:
+        path_dialog(app, CMD_MESH_IMPORT, _("Import mesh"), _("OBJ or STL file."), "");
+        break;
+    case CMD_MESH_OP:
+        mesh_op(app, (MeshOp)arg);
+        break;
+    case CMD_LANG:
+        l10n_set(l10n_lang_code(arg));
         break;
     default:
         break;
@@ -933,14 +1446,25 @@ static bool must_confirm_overwrite(App *app)
 {
     Command cmd = app->dialog.command;
     const char *path = app->dialog.values[0];
-    if (cmd != CMD_SAVEAS && cmd != CMD_PRINT && cmd != CMD_COPYTO)
+    if (cmd != CMD_SAVEAS && cmd != CMD_PRINT && cmd != CMD_COPYTO && cmd != CMD_EXPORTGIF)
         return false;
     if (!strcmp(path, app->path) || !strcmp(path, app->confirmed) || access(path, F_OK) != 0)
         return false;
     snprintf(app->confirmed, sizeof app->confirmed, "%s", path);
-    snprintf(app->dialog.message, sizeof app->dialog.message,
-             "File exists. Press OK again to overwrite.");
+    snprintf(app->dialog.message, sizeof app->dialog.message, "%s",
+             _("File exists. Press OK again to overwrite."));
     return true;
+}
+
+static void apply_layer_props(App *app, const char *name, double opacity)
+{
+    Layer *l = app->doc.active;
+    if (!l || !app_stack_begin(app))
+        return;
+    if (name[0])
+        snprintf(l->name, sizeof l->name, "%.31s", name);
+    l->opacity = (int)lround(opacity);
+    app_stack_end(app, "Layer properties");
 }
 
 void app_dialog_submit(App *app)
@@ -963,21 +1487,21 @@ void app_dialog_submit(App *app)
         if (bad)
             break;
         if (d.command == CMD_NEW) {
-            Image *img = img_new((int)a, (int)b, app->bg);
-            if (!img)
+            Doc fresh;
+            if (!doc_init(&fresh, (int)a, (int)b, app->bg))
                 break;
             drop_selection(app);
-            clear_stack(app->undo, &app->nundo);
-            clear_stack(app->redo, &app->nredo);
-            img_replace(app->image, img);
+            doc_free(&app->doc);
+            app->doc = fresh;
             app->path[0] = 0;
-            app->has_change = app->modified = false;
+            reset_history(app);
         } else {
             app->dpi = c;
-            if ((int)a != app->image->w || (int)b != app->image->h) {
-                app_checkpoint(app);
-                img_replace(app->image, img_resized(app->image, (int)a, (int)b, app->bg));
-                app_touch(app);
+            if ((int)a != app->doc.w || (int)b != app->doc.h) {
+                if (app_stack_begin(app) && doc_resize(&app->doc, (int)a, (int)b, app->bg))
+                    app_stack_end(app, "Attributes");
+                else
+                    stack_abort(app);
             }
         }
         view_clamp(app);
@@ -992,9 +1516,14 @@ void app_dialog_submit(App *app)
     case CMD_PRINT:
         app_finish_pending(app);
         snprintf(app->message, sizeof app->message,
-                 io_save_postscript(app->image, path, app->dpi) ? "Wrote %.120s"
-                                                                : "Cannot write %.120s",
+                 io_save_postscript(app_flat(app), path, app->dpi) ? _("Wrote %.120s")
+                                                                   : _("Cannot write %.120s"),
                  path);
+        break;
+    case CMD_EXPORTGIF:
+        bad = !parse_number(d.values[1], 20, 60000, &a) || !parse_number(d.values[2], 0, 1, &b);
+        if (!bad)
+            export_gif(app, path, a, b != 0);
         break;
     case CMD_RUNFILE:
         script_run_file(app, path);
@@ -1002,17 +1531,26 @@ void app_dialog_submit(App *app)
     case CMD_COPYTO:
         if (app->sel.active)
             snprintf(app->message, sizeof app->message,
-                     io_save(app->sel.img, path) ? "Wrote %.120s" : "Cannot write %.120s", path);
+                     io_save(app->sel.img, path) ? _("Wrote %.120s") : _("Cannot write %.120s"),
+                     path);
         break;
     case CMD_PASTEFROM: {
         Image *img = io_load(path);
         if (img)
             paste_image(app, img);
         else
-            snprintf(app->message, sizeof app->message, "Cannot open %.120s", path);
+            snprintf(app->message, sizeof app->message, _("Cannot open %.120s"), path);
         img_free(img);
         break;
     }
+    case CMD_MESH_IMPORT:
+        mesh_import(app, path);
+        break;
+    case CMD_LAYER_PROPS:
+        bad = !parse_number(d.values[1], 0, 100, &a);
+        if (!bad)
+            apply_layer_props(app, d.values[0], a);
+        break;
     case CMD_QUIT:
         app->quit = true;
         break;
@@ -1023,7 +1561,10 @@ void app_dialog_submit(App *app)
             break;
         if (a != 100 || b != 100)
             transform(app, CMD_STRETCH, a, b);
-        skew(app, c, e);
+        if (c != 0 || e != 0) {
+            app_finish_pending(app);
+            transform(app, CMD_ATTRIBUTES, c, e);
+        }
         break;
     case CMD_DPI:
         bad = !parse_number(d.values[0], 1, 4800, &a);
@@ -1040,7 +1581,7 @@ void app_dialog_submit(App *app)
     }
     case CMD_TOOL:
         bad = !parse_number(d.values[1], 1, 32, &a);
-        if (!bad && d.values[0][0]) {
+        if (!bad && d.values[0][0] && app_writable(app)) {
             app_checkpoint(app);
             draw_text(app->image, app->start.x, app->start.y, d.values[0], (int)a, app->fg);
             app_touch(app);
@@ -1050,7 +1591,7 @@ void app_dialog_submit(App *app)
         break;
     }
     if (bad)
-        snprintf(app->message, sizeof app->message, "Invalid value, nothing changed");
+        snprintf(app->message, sizeof app->message, "%s", _("Invalid value, nothing changed"));
 }
 
 void app_key(App *app, int key, unsigned mods)
@@ -1104,7 +1645,7 @@ void app_key(App *app, int key, unsigned mods)
 
 void app_title(const App *app, char *buf, size_t n)
 {
-    const char *name = app->path[0] ? app->path : "untitled";
+    const char *name = app->path[0] ? app->path : _("untitled");
     const char *slash = strrchr(name, '/');
     snprintf(buf, n, "%.200s%s - AthPaint", slash ? slash + 1 : name, app->modified ? " *" : "");
 }
@@ -1118,16 +1659,17 @@ void app_status(const App *app, char *buf, size_t n)
     char x[24], y[24], w[24], h[24];
     units_format(x, sizeof x, app->unit, app->dpi, app->cursor.x);
     units_format(y, sizeof y, app->unit, app->dpi, app->cursor.y);
-    units_format(w, sizeof w, app->unit, app->dpi, app->image->w);
-    units_format(h, sizeof h, app->unit, app->dpi, app->image->h);
-    int len = snprintf(buf, n, "%s | %s,%s | image %s x %s | %d00%% | %g DPI",
-                       tool_names[app->tool], x, y, w, h, app->zoom, app->dpi);
-    bool sizing = app->down && app->tool >= TOOL_LINE && app->tool <= TOOL_ROUNDED;
+    units_format(w, sizeof w, app->unit, app->dpi, app->doc.w);
+    units_format(h, sizeof h, app->unit, app->dpi, app->doc.h);
+    int len = snprintf(buf, n, "%s | %s,%s | %s %s x %s | %d00%% | %g DPI | %.30s",
+                       _(tool_names[app->tool]), x, y, _("image"), w, h, app->zoom, app->dpi,
+                       app->doc.leaf->name);
+    bool sizing = app->down && is_drag_shape(app->tool);
     if (len > 0 && (size_t)len < n && (sizing || (app->sel.active && app->sel.img))) {
         int sw = sizing ? abs(app->last.x - app->start.x) + 1 : app->sel.img->w;
         int sh = sizing ? abs(app->last.y - app->start.y) + 1 : app->sel.img->h;
         units_format(w, sizeof w, app->unit, app->dpi, sw);
         units_format(h, sizeof h, app->unit, app->dpi, sh);
-        snprintf(buf + len, n - (size_t)len, " | %s %s x %s", sizing ? "shape" : "sel", w, h);
+        snprintf(buf + len, n - (size_t)len, " | %s %s x %s", sizing ? _("shape") : _("sel"), w, h);
     }
 }

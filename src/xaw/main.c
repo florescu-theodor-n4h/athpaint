@@ -1,4 +1,5 @@
 #include "app.h"
+#include "cursor.h"
 #include "io.h"
 #include "script.h"
 #include "ui.h"
@@ -15,15 +16,19 @@
 #include <X11/Xaw/MenuButton.h>
 #include <X11/Xaw/SimpleMenu.h>
 #include <X11/Xaw/SmeBSB.h>
+#include <X11/Xatom.h>
 #include <X11/Xutil.h>
 #include <X11/keysym.h>
 
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <time.h>
 
 #define TICK_MS 33
-#define MENU_ENTRIES 16
+#define MENU_ENTRIES 24
+#define MENU_MAX 12
+#define CLIP_TIMEOUT_MS 1500
 
 typedef struct {
     Widget title;
@@ -37,21 +42,26 @@ typedef struct {
 static App app;
 static XtAppContext context;
 static Widget top, root, canvas, status;
-static Widget menu_buttons[8];
-static Widget menu_entries[8][MENU_ENTRIES];
+static Widget menu_buttons[MENU_MAX];
+static Widget menu_shells[MENU_MAX];
+static Widget menu_entries[MENU_MAX][MENU_ENTRIES];
 static XPanel panels[PANEL_COUNT];
 static Widget dialog_shell, dialog_text[DIALOG_FIELDS];
 static Display *display;
 static Atom wm_delete;
 static Image *frame;
 static GC gc;
-static int root_w = 1024, root_h = 720;
+static int root_w = 1100, root_h = 760;
 static char status_text[512];
-static struct {
-    int panel, x, y, start_x, start_y;
-    bool moved;
-} panel_drag = {.panel = -1};
+static Widget hint[4];
+static Cursor cursors[CUR_COUNT];
+static CursorKind canvas_cursor = CUR_COUNT;
+static int pointer_x, pointer_y;
+static unsigned seen_language;
 static bool paint_queued;
+static Atom atom_clipboard, atom_png, atom_targets;
+static unsigned char *clip_png;
+static size_t clip_len;
 
 static void refresh(void);
 
@@ -103,6 +113,146 @@ static unsigned long pixel_of(uint32_t color)
     return c.pixel;
 }
 
+static const char *lat(const char *utf8)
+{
+    static char ring[8][256];
+    static int next;
+    char *out = ring[next++ & 7];
+    l10n_latin1(utf8, out, sizeof ring[0]);
+    return out;
+}
+
+static Cursor x_cursor(CursorKind kind)
+{
+    if (!cursors[kind]) {
+        unsigned char src[32], mask[32];
+        cursor_bits(kind, src, mask);
+        Window win = DefaultRootWindow(display);
+        Pixmap shape = XCreateBitmapFromData(display, win, (char *)src, CURSOR_SIZE, CURSOR_SIZE);
+        Pixmap clip = XCreateBitmapFromData(display, win, (char *)mask, CURSOR_SIZE, CURSOR_SIZE);
+        XColor black = {.red = 0, .green = 0, .blue = 0};
+        XColor white = {.red = 65535, .green = 65535, .blue = 65535};
+        int hot_x, hot_y;
+        cursor_hotspot(kind, &hot_x, &hot_y);
+        cursors[kind] = XCreatePixmapCursor(display, shape, clip, &black, &white,
+                                            (unsigned)hot_x, (unsigned)hot_y);
+        XFreePixmap(display, shape);
+        XFreePixmap(display, clip);
+    }
+    return cursors[kind];
+}
+
+static void update_cursor(void)
+{
+    if (!XtIsRealized(canvas))
+        return;
+    CursorKind kind = cursor_for_tool(app.tool);
+    int ruler = app.rulers ? RULER_SIZE : 0;
+    if (app.dialog.active || pointer_x < ruler || pointer_y < ruler ||
+        pointer_x >= app.view_w - SCROLL_SIZE || pointer_y >= app.view_h - SCROLL_SIZE)
+        kind = CUR_ARROW;
+    if (kind != canvas_cursor) {
+        canvas_cursor = kind;
+        XDefineCursor(display, XtWindow(canvas), x_cursor(kind));
+    }
+}
+
+static Boolean convert_selection(Widget w, Atom *selection, Atom *target, Atom *type,
+                                 XtPointer *value, unsigned long *length, int *format)
+{
+    (void)w;
+    (void)selection;
+    if (*target == atom_targets) {
+        Atom *list = (Atom *)XtMalloc(2 * sizeof *list);
+        list[0] = atom_targets;
+        list[1] = atom_png;
+        *value = list;
+        *type = XA_ATOM;
+        *length = 2;
+        *format = 32;
+        return True;
+    }
+    if (*target == atom_png && clip_png) {
+        *value = XtMalloc((Cardinal)clip_len);
+        memcpy(*value, clip_png, clip_len);
+        *type = atom_png;
+        *length = clip_len;
+        *format = 8;
+        return True;
+    }
+    return False;
+}
+
+static void lose_selection(Widget w, Atom *selection)
+{
+    (void)w;
+    (void)selection;
+}
+
+static bool clip_publish(void *ud, const Image *img)
+{
+    (void)ud;
+    unsigned char *png;
+    size_t len;
+    if (!io_encode_png(img, &png, &len))
+        return false;
+    free(clip_png);
+    clip_png = png;
+    clip_len = len;
+    return XtOwnSelection(top, atom_clipboard, XtLastTimestampProcessed(display),
+                          convert_selection, lose_selection, NULL);
+}
+
+static struct {
+    unsigned seq;
+    bool done;
+    Image *img;
+} fetch_state;
+
+static void fetch_callback(Widget w, XtPointer client, Atom *selection, Atom *type,
+                           XtPointer value, unsigned long *length, int *format)
+{
+    (void)w;
+    (void)selection;
+    if ((unsigned)(uintptr_t)client == fetch_state.seq) {
+        fetch_state.done = true;
+        if (value && *type == atom_png && *format == 8 && *length > 0)
+            fetch_state.img = io_decode_png(value, *length);
+    }
+    if (value)
+        XtFree(value);
+}
+
+static long long now_ms(void)
+{
+    struct timespec ts;
+    clock_gettime(CLOCK_MONOTONIC, &ts);
+    return ts.tv_sec * 1000LL + ts.tv_nsec / 1000000;
+}
+
+static bool clip_fetch(void *ud, Image **out)
+{
+    (void)ud;
+    if (!XtIsRealized(top))
+        return false;
+    img_free(fetch_state.img);
+    fetch_state.img = NULL;
+    fetch_state.done = false;
+    fetch_state.seq++;
+    XtGetSelectionValue(top, atom_clipboard, atom_png, fetch_callback,
+                        (XtPointer)(uintptr_t)fetch_state.seq, XtLastTimestampProcessed(display));
+    long long deadline = now_ms() + CLIP_TIMEOUT_MS;
+    while (!fetch_state.done && now_ms() < deadline) {
+        if (XtAppPending(context))
+            XtAppProcessEvent(context, XtIMAll);
+        else
+            nanosleep(&(struct timespec){0, 5000000}, NULL);
+    }
+    *out = fetch_state.img;
+    fetch_state.img = NULL;
+    return *out != NULL;
+}
+
 static void paint_canvas(void)
 {
     if (!XtIsRealized(canvas) || !frame)
@@ -152,46 +302,39 @@ static void swatch_press(Widget w, XtPointer client, XEvent *event, Boolean *con
     }
 }
 
+static Rect work_area(void)
+{
+    return (Rect){0, UI_MENU_H, root_w, root_h - UI_MENU_H - UI_STATUS_H};
+}
+
+static void root_coords(XEvent *event, int *x, int *y)
+{
+    int x_root = event->type == MotionNotify ? event->xmotion.x_root : event->xbutton.x_root;
+    int y_root = event->type == MotionNotify ? event->xmotion.y_root : event->xbutton.y_root;
+    Window child;
+    XTranslateCoordinates(display, DefaultRootWindow(display), XtWindow(root), x_root, y_root, x,
+                          y, &child);
+}
+
 static void title_event(Widget w, XtPointer client, XEvent *event, Boolean *cont)
 {
     (void)w;
     (void)cont;
-    int panel = (int)(intptr_t)client;
+    int panel = (int)(intptr_t)client, x, y;
+    root_coords(event, &x, &y);
     if (event->type == ButtonPress && event->xbutton.button == Button1) {
-        panel_drag.panel = panel;
-        panel_drag.x = event->xbutton.x + 1;
-        panel_drag.y = event->xbutton.y + 1;
-        panel_drag.start_x = event->xbutton.x_root;
-        panel_drag.start_y = event->xbutton.y_root;
-        panel_drag.moved = false;
+        Rect rects[PANEL_COUNT];
+        ui_layout(&app, work_area(), rects);
+        ui_drag_begin(&app, (Panel)panel, x, y, rects[panel]);
         return;
     }
-    if (panel_drag.panel != panel)
+    if (!app.drag.active || app.drag.panel != panel)
         return;
-    int x_root = event->type == MotionNotify ? event->xmotion.x_root : event->xbutton.x_root;
-    int y_root = event->type == MotionNotify ? event->xmotion.y_root : event->xbutton.y_root;
-    if (abs(x_root - panel_drag.start_x) > 3 || abs(y_root - panel_drag.start_y) > 3)
-        panel_drag.moved = true;
-    if (!panel_drag.moved) {
-        if (event->type == ButtonRelease)
-            panel_drag.panel = -1;
-        return;
-    }
-    int x, y;
-    Window child;
-    XTranslateCoordinates(display, DefaultRootWindow(display), XtWindow(root), x_root, y_root,
-                          &x, &y, &child);
-    Rect area = {0, UI_MENU_H, root_w, root_h - UI_MENU_H - UI_STATUS_H};
-    if (event->type == MotionNotify) {
-        app.docks[panel].side = DOCK_FLOAT;
-        app.docks[panel].x = x - panel_drag.x;
-        app.docks[panel].y = y - panel_drag.y;
-        refresh();
-    } else if (event->type == ButtonRelease) {
-        ui_drop_panel(&app, (Panel)panel, area, x, y, panel_drag.x, panel_drag.y);
-        panel_drag.panel = -1;
-        refresh();
-    }
+    if (event->type == MotionNotify)
+        ui_drag_move(&app, work_area(), x, y);
+    else if (event->type == ButtonRelease)
+        ui_drag_end(&app, work_area(), x, y);
+    refresh();
 }
 
 static void destroy_items(XPanel *p)
@@ -204,7 +347,8 @@ static void destroy_items(XPanel *p)
 static bool same_item(const Item *a, const Item *b)
 {
     return a->kind == b->kind && a->cmd == b->cmd && a->arg == b->arg && a->active == b->active &&
-           a->color == b->color && !strcmp(a->label, b->label) && a->rect.w == b->rect.w;
+           a->color == b->color && !strcmp(a->label, b->label) && a->rect.w == b->rect.w &&
+           a->rect.x == b->rect.x;
 }
 
 static void style_item(Widget w, const Item *it)
@@ -216,7 +360,7 @@ static void style_item(Widget w, const Item *it)
         unsigned luma = (it->color >> 16 & 255) + (it->color >> 8 & 255) * 2 + (it->color & 255);
         fore = luma > 510 ? 0xff000000 : 0xffffffff;
     }
-    XtVaSetValues(w, XtNlabel, it->label, XtNbackground, pixel_of(back), XtNforeground,
+    XtVaSetValues(w, XtNlabel, lat(it->label), XtNbackground, pixel_of(back), XtNforeground,
                   pixel_of(fore), NULL);
 }
 
@@ -273,7 +417,7 @@ static void update_panel(int index, Rect rect, bool visible)
 
 static void layout(void)
 {
-    Rect area = {0, UI_MENU_H, root_w, root_h - UI_MENU_H - UI_STATUS_H};
+    Rect area = work_area();
     Rect rects[PANEL_COUNT];
     Rect center = ui_layout(&app, area, rects);
     if (!frame || frame->w != center.w || frame->h != center.h) {
@@ -285,6 +429,19 @@ static void layout(void)
     place(status, (Rect){0, root_h - UI_STATUS_H, root_w, UI_STATUS_H}, 0);
     for (int i = 0; i < PANEL_COUNT; i++)
         update_panel(i, rects[i], app.docks[i].visible);
+    if (app.drag.moving && app.drag.hint.w > 0) {
+        Rect h = app.drag.hint;
+        Rect strips[4] = {{h.x, h.y, h.w, 3}, {h.x, h.y + h.h - 3, h.w, 3},
+                          {h.x, h.y, 3, h.h}, {h.x + h.w - 3, h.y, 3, h.h}};
+        for (int i = 0; i < 4; i++) {
+            place(hint[i], strips[i], 0);
+            XtMapWidget(hint[i]);
+            XRaiseWindow(display, XtWindow(hint[i]));
+        }
+    } else {
+        for (int i = 0; i < 4; i++)
+            XtUnmapWidget(hint[i]);
+    }
 }
 
 static void close_dialog(void)
@@ -369,17 +526,17 @@ static void show_dialog(void)
 {
     const Dialog *d = &app.dialog;
     dialog_shell = XtVaCreatePopupShell("dialog", transientShellWidgetClass, top, XtNtitle,
-                                        d->title, XtNtransientFor, top, XtNallowShellResize, True,
-                                        NULL);
+                                        lat(d->title), XtNtransientFor, top,
+                                        XtNallowShellResize, True, NULL);
     Widget form = XtVaCreateManagedWidget("form", formWidgetClass, dialog_shell, NULL);
     Widget above = XtVaCreateManagedWidget("message", labelWidgetClass, form, XtNlabel,
-                                           d->message[0] ? d->message : d->title, XtNborderWidth,
-                                           0, NULL);
+                                           lat(d->message[0] ? d->message : d->title),
+                                           XtNborderWidth, 0, NULL);
     static const char translations[] = "<Key>Return: dialog-ok()\n<Key>KP_Enter: dialog-ok()\n"
                                        "<Key>Escape: dialog-cancel()";
     for (int i = 0; i < d->nfields; i++) {
         Widget label = XtVaCreateManagedWidget("label", labelWidgetClass, form, XtNlabel,
-                                               d->labels[i], XtNfromVert, above, XtNwidth, 100,
+                                               lat(d->labels[i]), XtNfromVert, above, XtNwidth, 100,
                                                XtNborderWidth, 0, NULL);
         dialog_text[i] = XtVaCreateManagedWidget(
             "field", asciiTextWidgetClass, form, XtNfromVert, above, XtNfromHoriz, label,
@@ -388,13 +545,13 @@ static void show_dialog(void)
         XawTextSetInsertionPoint(dialog_text[i], (XawTextPosition)strlen(d->values[i]));
         above = dialog_text[i];
     }
-    Widget ok = XtVaCreateManagedWidget("ok", commandWidgetClass, form, XtNlabel, "  OK  ",
+    Widget ok = XtVaCreateManagedWidget("ok", commandWidgetClass, form, XtNlabel, lat(_("OK")),
                                         XtNfromVert, above, NULL);
     XtAddCallback(ok, XtNcallback, ok_callback, NULL);
     if (d->command != CMD_NONE) {
         Widget cancel = XtVaCreateManagedWidget("cancel", commandWidgetClass, form, XtNlabel,
-                                                "Cancel", XtNfromVert, above, XtNfromHoriz, ok,
-                                                NULL);
+                                                lat(_("Cancel")), XtNfromVert, above,
+                                                XtNfromHoriz, ok, NULL);
         XtAddCallback(cancel, XtNcallback, cancel_callback, NULL);
     }
     Position x, y;
@@ -408,16 +565,18 @@ static void show_dialog(void)
         XtSetKeyboardFocus(dialog_shell, dialog_text[0]);
 }
 
+static void relabel(void);
+
 static void update_status(void)
 {
     char text[512], title[256];
     app_status(&app, text, sizeof text);
     if (strcmp(text, status_text)) {
         snprintf(status_text, sizeof status_text, "%s", text);
-        XtVaSetValues(status, XtNlabel, status_text, NULL);
+        XtVaSetValues(status, XtNlabel, lat(status_text), NULL);
     }
     app_title(&app, title, sizeof title);
-    XtVaSetValues(top, XtNtitle, title, XtNiconName, title, NULL);
+    XtVaSetValues(top, XtNtitle, lat(title), XtNiconName, lat(title), NULL);
 }
 
 static void refresh(void)
@@ -426,8 +585,14 @@ static void refresh(void)
         XtAppSetExitFlag(context);
         return;
     }
+    if (seen_language != l10n_generation()) {
+        seen_language = l10n_generation();
+        status_text[0] = 0;
+        relabel();
+    }
     layout();
     update_status();
+    update_cursor();
     paint_canvas();
     if (app.dialog.active && !dialog_shell)
         show_dialog();
@@ -443,16 +608,26 @@ static void menu_callback(Widget w, XtPointer client, XtPointer call)
     refresh();
 }
 
+static const char *menu_text(const MenuEntry *e, bool checked)
+{
+    static char out[160];
+    char left[96];
+    snprintf(left, sizeof left, "%c %s", checked ? '*' : ' ', lat(_(e->label)));
+    int pad = 30 - (int)strlen(left);
+    if (pad < 2)
+        pad = 2;
+    snprintf(out, sizeof out, "%s%*s%s", left, pad, "", e->shortcut);
+    return out;
+}
+
 static void menu_popup(Widget w, XtPointer client, XtPointer call)
 {
     (void)w;
     (void)call;
     int m = (int)(intptr_t)client;
     for (int i = 0; i < ui_menus[m].n; i++) {
-        char label[64];
         const MenuEntry *e = &ui_menus[m].entries[i];
-        snprintf(label, sizeof label, "%c %s", ui_menu_checked(&app, e) ? '*' : ' ', e->label);
-        XtVaSetValues(menu_entries[m][i], XtNlabel, label, NULL);
+        XtVaSetValues(menu_entries[m][i], XtNlabel, menu_text(e, ui_menu_checked(&app, e)), NULL);
     }
 }
 
@@ -498,8 +673,11 @@ static void canvas_event(Widget w, XtPointer client, XEvent *e, Boolean *cont)
         break;
     case MotionNotify: {
         bool held = e->xmotion.state & (Button1Mask | Button2Mask | Button3Mask);
+        pointer_x = e->xmotion.x;
+        pointer_y = e->xmotion.y;
         view_input(&app, held ? PTR_DRAG : PTR_MOVE, e->xmotion.x, e->xmotion.y, 0,
                    mods_of(e->xmotion.state));
+        update_cursor();
         if (!paint_queued) {
             paint_queued = true;
             XtAppAddWorkProc(context, paint_work, NULL);
@@ -569,26 +747,40 @@ static void resized(Widget w, XtPointer client, XEvent *e, Boolean *cont)
     }
 }
 
+static void relabel(void)
+{
+    int x = 0;
+    for (int m = 0; m < ui_menu_count; m++) {
+        const char *text = lat(_(ui_menus[m].title));
+        int width = (int)strlen(text) * 6 + 24;
+        XtVaSetValues(menu_buttons[m], XtNlabel, text, NULL);
+        place(menu_buttons[m], (Rect){x, 0, width, UI_MENU_H}, 1);
+        x += width;
+    }
+    for (int i = 0; i < PANEL_COUNT; i++) {
+        snprintf(panels[i].title_text, sizeof panels[i].title_text, "= %s =",
+                 lat(_(ui_panel_names[i])));
+        XtVaSetValues(panels[i].title, XtNlabel, panels[i].title_text, NULL);
+    }
+}
+
 static void build(void)
 {
     root = XtVaCreateManagedWidget("board", (WidgetClass)&board_class, top, XtNwidth, root_w,
                                    XtNheight, root_h, XtNbackground, pixel_of(0xffffffff), NULL);
-    int x = 0;
     for (int m = 0; m < ui_menu_count; m++) {
         char name[16];
         snprintf(name, sizeof name, "menu%d", m);
-        int width = draw_text_width(ui_menus[m].title, 1) + 24;
         menu_buttons[m] = XtVaCreateManagedWidget(
-            "menubutton", menuButtonWidgetClass, root, XtNlabel, ui_menus[m].title, XtNmenuName,
-            name, XtNresize, False, NULL);
-        place(menu_buttons[m], (Rect){x, 0, width, UI_MENU_H}, 1);
-        x += width;
+            "menubutton", menuButtonWidgetClass, root, XtNlabel, lat(_(ui_menus[m].title)),
+            XtNmenuName, name, XtNresize, False, NULL);
         Widget shell = XtVaCreatePopupShell(name, simpleMenuWidgetClass, menu_buttons[m], NULL);
+        menu_shells[m] = shell;
         XtAddCallback(shell, XtNpopupCallback, menu_popup, (XtPointer)(intptr_t)m);
         for (int i = 0; i < ui_menus[m].n && i < MENU_ENTRIES; i++) {
-            menu_entries[m][i] = XtVaCreateManagedWidget("entry", smeBSBObjectClass, shell,
-                                                         XtNlabel, ui_menus[m].entries[i].label,
-                                                         NULL);
+            menu_entries[m][i] = XtVaCreateManagedWidget(
+                "entry", smeBSBObjectClass, shell, XtNlabel,
+                menu_text(&ui_menus[m].entries[i], false), NULL);
             XtAddCallback(menu_entries[m][i], XtNcallback, menu_callback,
                           (XtPointer)(intptr_t)(m * MENU_ENTRIES + i));
         }
@@ -607,7 +799,7 @@ static void build(void)
         p->frame = XtVaCreateManagedWidget("frame", coreWidgetClass, root, XtNwidth, 10,
                                            XtNheight, 10, XtNbackground, pixel_of(0xffffffff),
                                            XtNborderColor, pixel_of(0xff0000aa), NULL);
-        snprintf(p->title_text, sizeof p->title_text, "= %s =", ui_panel_names[i]);
+        snprintf(p->title_text, sizeof p->title_text, "= %s =", lat(_(ui_panel_names[i])));
         p->title = XtVaCreateManagedWidget(
             "title", labelWidgetClass, root, XtNlabel, p->title_text, XtNresize, False,
             XtNborderWidth, 0, XtNbackground, pixel_of(0xff0000aa), XtNforeground,
@@ -615,6 +807,15 @@ static void build(void)
         XtAddEventHandler(p->title, ButtonPressMask | ButtonReleaseMask | Button1MotionMask,
                           False, title_event, (XtPointer)(intptr_t)i);
     }
+    for (int i = 0; i < 4; i++)
+        hint[i] = XtVaCreateManagedWidget("hint", coreWidgetClass, root, XtNwidth, 4, XtNheight, 4,
+                                          XtNborderWidth, 0, XtNbackground,
+                                          pixel_of(0xffffff55),
+                                          XtNmappedWhenManaged, False, NULL);
+    atom_clipboard = XInternAtom(display, "CLIPBOARD", False);
+    atom_png = XInternAtom(display, "image/png", False);
+    atom_targets = XInternAtom(display, "TARGETS", False);
+    app.clipboard = (Clipboard){NULL, clip_publish, clip_fetch};
     XtAddEventHandler(top, KeyPressMask, False, key_event, NULL);
     XtAddEventHandler(top, StructureNotifyMask, False, resized, NULL);
 }
@@ -696,6 +897,33 @@ static void send_key(KeySym sym, unsigned state)
 
 static int failures;
 
+static void send_title(int type, int panel, int x, int y)
+{
+    XEvent e = {0};
+    Window win = XtWindow(panels[panel].title);
+    if (type == MotionNotify) {
+        e.xmotion.type = MotionNotify;
+        e.xmotion.display = display;
+        e.xmotion.window = win;
+        e.xmotion.root = DefaultRootWindow(display);
+        e.xmotion.x_root = x;
+        e.xmotion.y_root = y;
+        e.xmotion.state = Button1Mask;
+        e.xmotion.same_screen = True;
+    } else {
+        e.xbutton.type = type;
+        e.xbutton.display = display;
+        e.xbutton.window = win;
+        e.xbutton.root = DefaultRootWindow(display);
+        e.xbutton.button = Button1;
+        e.xbutton.x_root = x;
+        e.xbutton.y_root = y;
+        e.xbutton.state = type == ButtonRelease ? Button1Mask : 0;
+        e.xbutton.same_screen = True;
+    }
+    XtDispatchEvent(&e);
+}
+
 static void expect(bool ok, const char *what)
 {
     if (!ok) {
@@ -724,10 +952,66 @@ static int selftest(void)
     expect(img_get(app.image, 10, 10) == app.bg, "menu undo works");
 
     Position px = 0;
-    app.docks[PANEL_TOOLS].side = DOCK_RIGHT;
+    Rect rects[PANEL_COUNT];
+    ui_layout(&app, work_area(), rects);
+    Rect lt = rects[PANEL_LAYERS];
+    send_title(ButtonPress, PANEL_LAYERS, lt.x + 10, lt.y + 6);
+    send_title(MotionNotify, PANEL_LAYERS, 20, 300);
+    pump();
+    expect(app.drag.moving && app.drag.hint_side == DOCK_LEFT && app.drag.hint.w > 0,
+           "dock hint is computed near an edge");
+    XWindowAttributes attr;
+    XGetWindowAttributes(display, XtWindow(hint[0]), &attr);
+    expect(attr.map_state == IsViewable, "dock hint is shown while dragging");
+    send_title(ButtonRelease, PANEL_LAYERS, 20, 300);
+    pump();
+    expect(app.docks[PANEL_LAYERS].side == DOCK_LEFT, "release near an edge docks the panel");
+    XGetWindowAttributes(display, XtWindow(hint[0]), &attr);
+    expect(attr.map_state != IsViewable, "dock hint disappears after the drop");
+    XtVaGetValues(panels[PANEL_LAYERS].title, XtNx, &px, NULL);
+    expect(px < root_w / 3, "layers panel moved to the left");
+    ui_layout(&app, work_area(), rects);
+    lt = rects[PANEL_LAYERS];
+    send_title(ButtonPress, PANEL_LAYERS, lt.x + 10, lt.y + 6);
+    send_title(MotionNotify, PANEL_LAYERS, 500, 300);
+    send_title(ButtonRelease, PANEL_LAYERS, 500, 300);
+    expect(app.docks[PANEL_LAYERS].side == DOCK_FLOAT, "release in the middle floats the panel");
+    app.docks[PANEL_LAYERS].side = DOCK_RIGHT;
     refresh();
-    XtVaGetValues(tools->title, XtNx, &px, NULL);
-    expect(px > root_w / 2, "panel docks right");
+
+    XtCallCallbacks(panels[PANEL_LAYERS].items[0], XtNcallback, NULL);
+    expect(doc_count(&app.doc, true) == 2, "layer button adds a layer");
+    XtCallCallbacks(menu_entries[1][0], XtNcallback, NULL);
+    expect(doc_count(&app.doc, true) == 1, "undo removes the layer again");
+    expect(panels[PANEL_HISTORY].n > 4, "history panel lists the nodes");
+
+    XEvent move = {0};
+    move.xmotion.type = MotionNotify;
+    move.xmotion.display = display;
+    move.xmotion.window = XtWindow(canvas);
+    move.xmotion.x = 100;
+    move.xmotion.y = 100;
+    XtDispatchEvent(&move);
+    expect(canvas_cursor == cursor_for_tool(app.tool), "canvas cursor follows the tool");
+
+    app_command(&app, CMD_TOOL, TOOL_SELECT);
+    img_set(app.image, 3, 3, 0xff123456u);
+    app_command(&app, CMD_SELECTALL, 0);
+    app_command(&app, CMD_COPY, 0);
+    img_free(app.clip);
+    app.clip = NULL;
+    app_command(&app, CMD_PASTE, 0);
+    expect(app.sel.active && app.sel.img && img_get(app.sel.img, 3, 3) == 0xff123456u,
+           "clipboard round trip through the X selection");
+    app_finish_pending(&app);
+
+    app_command(&app, CMD_LANG, 1);
+    refresh();
+    char *shown = NULL;
+    XtVaGetValues(menu_buttons[0], XtNlabel, &shown, NULL);
+    expect(shown && !strcmp(shown, "Fisier"), "language switch relabels the menus");
+    app_command(&app, CMD_LANG, 0);
+    refresh();
 
     send_key(XK_g, ControlMask);
     expect(app.pixel_grid, "keyboard shortcut works");
@@ -780,7 +1064,7 @@ int main(int argc, char **argv)
     top = XtVaAppInitialize(&context, "AthPaint", NULL, 0, &argc, argv, fallback,
                             XtNallowShellResize, False, XtNinput, True, NULL);
     display = XtDisplay(top);
-    const char *open_path = NULL, *script = NULL, *shot = NULL;
+    const char *open_path = NULL, *script = NULL, *shot = NULL, *lang = NULL;
     bool test = false;
     for (int i = 1; i < argc; i++) {
         if (!strcmp(argv[i], "--selftest"))
@@ -789,14 +1073,21 @@ int main(int argc, char **argv)
             shot = argv[++i];
         else if (!strcmp(argv[i], "--script") && i + 1 < argc)
             script = argv[++i];
+        else if (!strcmp(argv[i], "--lang") && i + 1 < argc)
+            lang = argv[++i];
         else if (argv[i][0] != '-' && !open_path)
             open_path = argv[i];
         else {
-            fprintf(stderr,
-                    "usage: athpaint-xaw [--script FILE.lua] [--screenshot OUT.png] [IMAGE]\n");
+            fprintf(stderr, "usage: athpaint-xaw [--lang CODE] [--script FILE.lua] "
+                            "[--screenshot OUT.png] [IMAGE]\n");
             return EXIT_FAILURE;
         }
     }
+    l10n_init_from_env();
+    if (test)
+        l10n_set("en");
+    if (lang && !l10n_set(lang))
+        fprintf(stderr, "athpaint-xaw: unknown language %s\n", lang);
     int depth = DefaultDepthOfScreen(XtScreen(top));
     Visual *visual = DefaultVisualOfScreen(XtScreen(top));
     if ((depth != 24 && depth != 32) || visual->red_mask != 0xff0000 ||
@@ -818,6 +1109,9 @@ int main(int argc, char **argv)
     XSetWMProtocols(display, XtWindow(top), &wm_delete, 1);
     XtOverrideTranslations(top, XtParseTranslationTable("<Message>WM_PROTOCOLS: quit()"));
     gc = XCreateGC(display, XtWindow(top), 0, NULL);
+    XDefineCursor(display, XtWindow(top), x_cursor(CUR_ARROW));
+    for (int i = 0; i < PANEL_COUNT; i++)
+        XDefineCursor(display, XtWindow(panels[i].title), x_cursor(CUR_MOVE));
     refresh();
 
     int result = EXIT_SUCCESS;
@@ -834,7 +1128,12 @@ int main(int argc, char **argv)
         }
     }
     img_free(frame);
+    free(clip_png);
+    img_free(fetch_state.img);
     app_free(&app);
+    for (int i = 0; i < CUR_COUNT; i++)
+        if (cursors[i])
+            XFreeCursor(display, cursors[i]);
     XFreeGC(display, gc);
     XtDestroyApplicationContext(context);
     return result;

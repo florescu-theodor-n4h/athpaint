@@ -15,13 +15,14 @@
 #include <time.h>
 #include <unistd.h>
 #include <wayland-client.h>
-#include <wayland-cursor.h>
 #include <xkbcommon/xkbcommon.h>
 
 #define TICK_MS 33
 #define BUTTON_LEFT 0x110
 #define BUTTON_RIGHT 0x111
 #define BUTTON_MIDDLE 0x112
+#define CLIP_LIMIT (64u << 20)
+#define CLIP_TIMEOUT_MS 1500
 
 typedef struct {
     struct wl_buffer *buffer;
@@ -38,7 +39,16 @@ typedef struct {
     struct wl_pointer *pointer;
     struct wl_keyboard *keyboard;
     struct wl_surface *surface, *cursor_surface;
-    struct wl_cursor_theme *theme;
+    struct wl_data_device_manager *data_manager;
+    struct wl_data_device *data_device;
+    struct wl_data_offer *offer;
+    struct wl_data_source *source;
+    unsigned char *clip_png;
+    size_t clip_len;
+    bool offer_png;
+    uint32_t last_serial;
+    Buffer cursors[CUR_COUNT];
+    CursorKind cursor_kind;
     struct xdg_wm_base *wm;
     struct xdg_surface *xdg_surface;
     struct xdg_toplevel *toplevel;
@@ -54,7 +64,7 @@ typedef struct {
     int width, height, next_w, next_h;
     int x, y, held;
     uint32_t enter_serial;
-    bool configured, dirty, closed, crosshair;
+    bool configured, dirty, closed;
     int repeat_rate, repeat_delay, repeat_key;
     unsigned repeat_mods;
     long long repeat_at;
@@ -84,7 +94,7 @@ static void buffer_destroy(Buffer *b)
     memset(b, 0, sizeof *b);
 }
 
-static bool buffer_create(Client *c, Buffer *b, int w, int h)
+static bool buffer_create(Client *c, Buffer *b, int w, int h, uint32_t format)
 {
     static unsigned serial;
     char name[64];
@@ -102,7 +112,7 @@ static bool buffer_create(Client *c, Buffer *b, int w, int h)
         return false;
     }
     struct wl_shm_pool *pool = wl_shm_create_pool(c->shm, fd, (int32_t)size);
-    b->buffer = wl_shm_pool_create_buffer(pool, 0, w, h, w * 4, WL_SHM_FORMAT_XRGB8888);
+    b->buffer = wl_shm_pool_create_buffer(pool, 0, w, h, w * 4, format);
     wl_shm_pool_destroy(pool);
     close(fd);
     b->data = data;
@@ -114,25 +124,23 @@ static bool buffer_create(Client *c, Buffer *b, int w, int h)
 
 static void update_cursor(Client *c, bool force)
 {
-    if (!c->pointer || !c->theme)
+    if (!c->pointer || !c->cursor_surface)
         return;
-    bool cross = rect_contains(shell_canvas_rect(&c->shell), c->x, c->y) &&
-                 !c->app.dialog.active && c->shell.open_menu < 0;
-    if (!force && cross == c->crosshair)
+    CursorKind kind = shell_cursor(&c->shell, c->x, c->y);
+    if (!force && kind == c->cursor_kind)
         return;
-    c->crosshair = cross;
-    struct wl_cursor *cursor = wl_cursor_theme_get_cursor(c->theme, cross ? "crosshair"
-                                                                          : "left_ptr");
-    if (!cursor)
-        cursor = wl_cursor_theme_get_cursor(c->theme, "left_ptr");
-    if (!cursor)
-        return;
-    struct wl_cursor_image *image = cursor->images[0];
-    wl_pointer_set_cursor(c->pointer, c->enter_serial, c->cursor_surface,
-                          (int32_t)image->hotspot_x, (int32_t)image->hotspot_y);
-    wl_surface_attach(c->cursor_surface, wl_cursor_image_get_buffer(image), 0, 0);
-    wl_surface_damage_buffer(c->cursor_surface, 0, 0, (int32_t)image->width,
-                             (int32_t)image->height);
+    Buffer *b = &c->cursors[kind];
+    if (!b->buffer) {
+        if (!buffer_create(c, b, CURSOR_SIZE, CURSOR_SIZE, WL_SHM_FORMAT_ARGB8888))
+            return;
+        cursor_render(kind, b->data);
+    }
+    c->cursor_kind = kind;
+    int hot_x, hot_y;
+    cursor_hotspot(kind, &hot_x, &hot_y);
+    wl_pointer_set_cursor(c->pointer, c->enter_serial, c->cursor_surface, hot_x, hot_y);
+    wl_surface_attach(c->cursor_surface, b->buffer, 0, 0);
+    wl_surface_damage_buffer(c->cursor_surface, 0, 0, CURSOR_SIZE, CURSOR_SIZE);
     wl_surface_commit(c->cursor_surface);
 }
 
@@ -144,7 +152,7 @@ static void draw(Client *c)
     int w = c->shell.w, h = c->shell.h;
     if (b->w != w || b->h != h) {
         buffer_destroy(b);
-        if (!buffer_create(c, b, w, h)) {
+        if (!buffer_create(c, b, w, h, WL_SHM_FORMAT_XRGB8888)) {
             fprintf(stderr, "athpaint-wl: cannot allocate a shared memory buffer\n");
             c->closed = true;
             return;
@@ -220,6 +228,7 @@ static void pointer_button(void *data, struct wl_pointer *p, uint32_t serial, ui
     (void)p;
     (void)time;
     Client *c = data;
+    c->last_serial = serial;
     int button = code == BUTTON_LEFT ? 1 : code == BUTTON_MIDDLE ? 2
                  : code == BUTTON_RIGHT ? 3 : 0;
     if (!button)
@@ -337,9 +346,9 @@ static void keyboard_key(void *data, struct wl_keyboard *k, uint32_t serial, uin
                          uint32_t key, uint32_t state)
 {
     (void)k;
-    (void)serial;
     (void)time;
     Client *c = data;
+    c->last_serial = serial;
     if (!c->state)
         return;
     int translated = translate(c, key + 8);
@@ -383,6 +392,196 @@ static const struct wl_keyboard_listener keyboard_listener = {
     .modifiers = keyboard_modifiers,
     .repeat_info = keyboard_repeat,
 };
+
+static void offer_mime(void *data, struct wl_data_offer *offer, const char *mime)
+{
+    (void)data;
+    if (!strcmp(mime, "image/png"))
+        wl_data_offer_set_user_data(offer, (void *)1);
+}
+
+static const struct wl_data_offer_listener offer_listener = {.offer = offer_mime};
+
+static void device_data_offer(void *data, struct wl_data_device *dev, struct wl_data_offer *offer)
+{
+    (void)data;
+    (void)dev;
+    wl_data_offer_set_user_data(offer, NULL);
+    wl_data_offer_add_listener(offer, &offer_listener, NULL);
+}
+
+static void device_enter(void *data, struct wl_data_device *dev, uint32_t serial,
+                         struct wl_surface *surface, wl_fixed_t x, wl_fixed_t y,
+                         struct wl_data_offer *offer)
+{
+    (void)data;
+    (void)dev;
+    (void)serial;
+    (void)surface;
+    (void)x;
+    (void)y;
+    (void)offer;
+}
+
+static void device_leave(void *data, struct wl_data_device *dev)
+{
+    (void)data;
+    (void)dev;
+}
+
+static void device_motion(void *data, struct wl_data_device *dev, uint32_t time, wl_fixed_t x,
+                          wl_fixed_t y)
+{
+    (void)data;
+    (void)dev;
+    (void)time;
+    (void)x;
+    (void)y;
+}
+
+static void device_drop(void *data, struct wl_data_device *dev)
+{
+    (void)data;
+    (void)dev;
+}
+
+static void device_selection(void *data, struct wl_data_device *dev, struct wl_data_offer *offer)
+{
+    (void)dev;
+    Client *c = data;
+    if (c->offer)
+        wl_data_offer_destroy(c->offer);
+    c->offer = offer;
+    c->offer_png = offer && wl_data_offer_get_user_data(offer) != NULL;
+}
+
+static const struct wl_data_device_listener device_listener = {
+    .data_offer = device_data_offer,
+    .enter = device_enter,
+    .leave = device_leave,
+    .motion = device_motion,
+    .drop = device_drop,
+    .selection = device_selection,
+};
+
+static void source_target(void *data, struct wl_data_source *src, const char *mime)
+{
+    (void)data;
+    (void)src;
+    (void)mime;
+}
+
+static void source_send(void *data, struct wl_data_source *src, const char *mime, int32_t fd)
+{
+    (void)src;
+    Client *c = data;
+    if (!strcmp(mime, "image/png") && c->clip_png) {
+        size_t done = 0;
+        long long deadline = now_ms() + CLIP_TIMEOUT_MS * 2;
+        while (done < c->clip_len && now_ms() < deadline) {
+            struct pollfd out = {.fd = fd, .events = POLLOUT};
+            if (poll(&out, 1, 200) <= 0)
+                continue;
+            ssize_t n = write(fd, c->clip_png + done, c->clip_len - done);
+            if (n < 0 && errno != EINTR && errno != EAGAIN)
+                break;
+            if (n > 0)
+                done += (size_t)n;
+        }
+    }
+    close(fd);
+}
+
+static void source_cancelled(void *data, struct wl_data_source *src)
+{
+    Client *c = data;
+    wl_data_source_destroy(src);
+    if (c->source == src)
+        c->source = NULL;
+}
+
+static const struct wl_data_source_listener source_listener = {
+    .target = source_target,
+    .send = source_send,
+    .cancelled = source_cancelled,
+};
+
+static bool clip_publish(void *ud, const Image *img)
+{
+    Client *c = ud;
+    if (!c->data_manager || !c->data_device)
+        return false;
+    unsigned char *png;
+    size_t len;
+    if (!io_encode_png(img, &png, &len))
+        return false;
+    free(c->clip_png);
+    c->clip_png = png;
+    c->clip_len = len;
+    if (c->source)
+        wl_data_source_destroy(c->source);
+    c->source = wl_data_device_manager_create_data_source(c->data_manager);
+    wl_data_source_add_listener(c->source, &source_listener, c);
+    wl_data_source_offer(c->source, "image/png");
+    wl_data_device_set_selection(c->data_device, c->source, c->last_serial);
+    return true;
+}
+
+static bool clip_fetch(void *ud, Image **out)
+{
+    Client *c = ud;
+    if (!c->offer || !c->offer_png || c->source)
+        return false;
+    int fds[2];
+    if (pipe(fds) != 0)
+        return false;
+    wl_data_offer_receive(c->offer, "image/png", fds[1]);
+    close(fds[1]);
+    wl_display_flush(c->display);
+    unsigned char *buf = NULL;
+    size_t len = 0, cap = 0;
+    long long deadline = now_ms() + CLIP_TIMEOUT_MS;
+    bool ok = true;
+    for (;;) {
+        long long left = deadline - now_ms();
+        struct pollfd in = {.fd = fds[0], .events = POLLIN};
+        if (left <= 0 || poll(&in, 1, (int)left) <= 0) {
+            ok = false;
+            break;
+        }
+        if (len == cap) {
+            size_t bigger = cap ? cap * 2 : 65536;
+            unsigned char *grown = bigger <= CLIP_LIMIT ? realloc(buf, bigger) : NULL;
+            if (!grown) {
+                ok = false;
+                break;
+            }
+            buf = grown;
+            cap = bigger;
+        }
+        ssize_t n = read(fds[0], buf + len, cap - len);
+        if (n < 0 && errno != EINTR) {
+            ok = false;
+            break;
+        }
+        if (n == 0)
+            break;
+        if (n > 0)
+            len += (size_t)n;
+    }
+    close(fds[0]);
+    *out = ok && len ? io_decode_png(buf, len) : NULL;
+    free(buf);
+    return *out != NULL;
+}
+
+static void maybe_data_device(Client *c)
+{
+    if (c->data_manager && c->seat && !c->data_device) {
+        c->data_device = wl_data_device_manager_get_data_device(c->data_manager, c->seat);
+        wl_data_device_add_listener(c->data_device, &device_listener, c);
+    }
+}
 
 static void seat_capabilities(void *data, struct wl_seat *seat, uint32_t caps)
 {
@@ -480,6 +679,8 @@ static void registry_global(void *data, struct wl_registry *reg, uint32_t name,
     } else if (!strcmp(iface, xdg_wm_base_interface.name)) {
         c->wm = wl_registry_bind(reg, name, &xdg_wm_base_interface, 1);
         xdg_wm_base_add_listener(c->wm, &wm_listener, c);
+    } else if (!strcmp(iface, wl_data_device_manager_interface.name)) {
+        c->data_manager = wl_registry_bind(reg, name, &wl_data_device_manager_interface, 1);
     } else if (!strcmp(iface, zxdg_decoration_manager_v1_interface.name)) {
         c->decorations =
             wl_registry_bind(reg, name, &zxdg_decoration_manager_v1_interface, 1);
@@ -515,7 +716,7 @@ static bool connect_window(Client *c)
     }
     c->surface = wl_compositor_create_surface(c->compositor);
     c->cursor_surface = wl_compositor_create_surface(c->compositor);
-    c->theme = wl_cursor_theme_load(NULL, 24, c->shm);
+    maybe_data_device(c);
     c->xdg_surface = xdg_wm_base_get_xdg_surface(c->wm, c->surface);
     xdg_surface_add_listener(c->xdg_surface, &surface_listener, c);
     c->toplevel = xdg_surface_get_toplevel(c->xdg_surface);
@@ -572,10 +773,12 @@ static void run(Client *c)
 
 static void disconnect(Client *c)
 {
+    for (int i = 0; i < CUR_COUNT; i++)
+        buffer_destroy(&c->cursors[i]);
+    free(c->clip_png);
+    c->clip_png = NULL;
     buffer_destroy(&c->buffers[0]);
     buffer_destroy(&c->buffers[1]);
-    if (c->theme)
-        wl_cursor_theme_destroy(c->theme);
     xkb_state_unref(c->state);
     xkb_keymap_unref(c->keymap);
     xkb_context_unref(c->xkb);
@@ -585,28 +788,36 @@ static void disconnect(Client *c)
 
 int main(int argc, char **argv)
 {
-    const char *open_path = NULL, *script = NULL, *shot = NULL;
+    const char *open_path = NULL, *script = NULL, *shot = NULL, *lang = NULL;
     for (int i = 1; i < argc; i++) {
         if (!strcmp(argv[i], "--snapshot") && i + 1 < argc)
             shot = argv[++i];
         else if (!strcmp(argv[i], "--script") && i + 1 < argc)
             script = argv[++i];
+        else if (!strcmp(argv[i], "--lang") && i + 1 < argc)
+            lang = argv[++i];
         else if (argv[i][0] != '-' && !open_path)
             open_path = argv[i];
         else {
-            fprintf(stderr, "usage: athpaint-wl [--script FILE.lua] [--snapshot OUT.png] [IMAGE]\n");
+            fprintf(stderr, "usage: athpaint-wl [--lang CODE] [--script FILE.lua] "
+                            "[--snapshot OUT.png] [IMAGE]\n");
             return EXIT_FAILURE;
         }
     }
+    l10n_init_from_env();
+    if (lang && !l10n_set(lang))
+        fprintf(stderr, "athpaint-wl: unknown language %s\n", lang);
     static Client c;
     if (!app_init(&c.app, 640, 480))
         return EXIT_FAILURE;
+    c.app.clipboard = (Clipboard){&c, clip_publish, clip_fetch};
+    c.cursor_kind = CUR_COUNT;
     if (open_path && !app_open(&c.app, open_path))
         fprintf(stderr, "athpaint-wl: %s\n", c.app.message);
     if (script && !script_run_file(&c.app, script))
         fprintf(stderr, "athpaint-wl: %s\n", c.app.message);
-    c.width = 1024;
-    c.height = 720;
+    c.width = 1100;
+    c.height = 760;
     c.repeat_rate = 25;
     c.repeat_delay = 500;
     shell_init(&c.shell, &c.app, c.width, c.height, true);

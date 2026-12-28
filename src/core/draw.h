@@ -27,6 +27,9 @@ void draw_ellipse(Image *img, Point a, Point b, ShapeMode mode, int size,
                   uint32_t line, uint32_t fill);
 void draw_rounded(Image *img, Point a, Point b, ShapeMode mode, int size,
                   uint32_t line, uint32_t fill);
+void draw_regular(Image *img, Point center, Point edge, int sides, double star_ratio,
+                  ShapeMode mode, int size, uint32_t line, uint32_t fill);
+void draw_gradient(Image *img, Point a, Point b, uint32_t from, uint32_t to, bool radial);
 void draw_flood(Image *img, int x, int y, Pattern pat, uint32_t fg, uint32_t bg);
 void draw_spray(Image *img, int x, int y, int radius, int dots, uint32_t *seed, uint32_t color);
 void draw_replace_color(Image *img, int x, int y, int size, uint32_t from, uint32_t to);

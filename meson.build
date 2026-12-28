@@ -24,20 +24,36 @@ scripts_h = custom_target('scripts_gen',
   output: 'scripts_gen.h',
   command: [lua_prog, files('tools/embed.lua'), '@OUTPUT@', '@INPUT@'])
 
+po_files = files('po/en.txt', 'po/ro.txt', 'po/de.txt', 'po/fr.txt', 'po/es.txt')
+catalogs_h = custom_target('catalogs_gen',
+  input: po_files,
+  output: 'catalogs_gen.h',
+  command: [lua_prog, files('tools/embed_po.lua'), '@OUTPUT@', '@INPUT@'])
+
 core_inc = include_directories('src/core')
 core = static_library('athcore',
   files(
     'src/core/app.c',
+    'src/core/appgraph.c',
+    'src/core/appmesh.c',
+    'src/core/cursor.c',
     'src/core/dock.c',
     'src/core/draw.c',
     'src/core/font.c',
+    'src/core/gif.c',
+    'src/core/graph.c',
+    'src/core/hist.c',
     'src/core/image.c',
     'src/core/io.c',
+    'src/core/l10n.c',
+    'src/core/layers.c',
+    'src/core/mesh.c',
+    'src/core/pixgraph.c',
     'src/core/script.c',
     'src/core/ui.c',
     'src/core/units.c',
     'src/core/view.c',
-  ) + [scripts_h],
+  ) + [scripts_h, catalogs_h],
   dependencies: [m_dep, png_dep, lua_dep])
 core_dep = declare_dependency(link_with: core, include_directories: core_inc,
   dependencies: [m_dep])

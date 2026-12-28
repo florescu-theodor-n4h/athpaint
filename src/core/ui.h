@@ -3,7 +3,7 @@
 
 #include "app.h"
 
-#define UI_ITEMS 48
+#define UI_ITEMS 96
 #define UI_TITLE_H 16
 #define UI_MENU_H 20
 #define UI_STATUS_H 18
@@ -12,16 +12,18 @@ typedef enum { ITEM_BUTTON, ITEM_SWATCH, ITEM_LABEL } ItemKind;
 
 typedef struct {
     ItemKind kind;
-    char label[32];
+    char label[48];
     Command cmd;
     int arg;
     bool active;
     uint32_t color;
+    int span;
     Rect rect;
 } Item;
 
 typedef struct {
     const char *label;
+    const char *shortcut;
     Command cmd;
     int arg;
 } MenuEntry;
@@ -39,6 +41,9 @@ extern const char *const ui_panel_names[PANEL_COUNT];
 bool ui_menu_checked(const App *app, const MenuEntry *entry);
 int ui_panel_items(const App *app, Panel panel, bool horizontal, Item *items, int *w, int *h);
 Rect ui_layout(const App *app, Rect area, Rect panels[PANEL_COUNT]);
-void ui_drop_panel(App *app, Panel panel, Rect area, int px, int py, int grab_x, int grab_y);
+void ui_drag_begin(App *app, Panel panel, int px, int py, Rect panel_rect);
+void ui_drag_move(App *app, Rect area, int px, int py);
+bool ui_drag_end(App *app, Rect area, int px, int py);
+void ui_drag_cancel(App *app);
 
 #endif

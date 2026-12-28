@@ -1,6 +1,7 @@
 #ifndef ATH_SHELL_H
 #define ATH_SHELL_H
 
+#include "cursor.h"
 #include "ui.h"
 
 enum { SHELL_KEY_BACKSPACE = 8, SHELL_KEY_TAB = 9 };
@@ -18,8 +19,6 @@ typedef struct {
     int open_menu;
     int hover_x, hover_y;
     int field;
-    int drag_panel, grab_x, grab_y;
-    bool panel_moved;
     bool drag_view;
     Image *view;
 } Shell;
@@ -38,5 +37,6 @@ Rect shell_menu_entry_rect(const Shell *s, int menu, int entry);
 Rect shell_panel_rect(const Shell *s, Panel panel);
 Rect shell_dialog_field_rect(const Shell *s, int field);
 Rect shell_dialog_button_rect(const Shell *s, bool cancel);
+CursorKind shell_cursor(const Shell *s, int x, int y);
 
 #endif

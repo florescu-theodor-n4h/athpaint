@@ -1,13 +1,15 @@
 #include "shell.h"
 #include "view.h"
+#include "font.h"
 
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 
 #define MENU_ROW 16
-#define MENU_W 180
-#define DIALOG_W 420
+#define MENU_W 236
+#define DIALOG_W 460
+#define DIALOG_COLS 70
 #define ROW_H 24
 
 #define BLUE 0xff0000aa
@@ -34,7 +36,6 @@ void shell_init(Shell *s, App *app, int w, int h, bool decorate)
     s->app = app;
     s->decorate = decorate;
     s->open_menu = -1;
-    s->drag_panel = -1;
     shell_resize(s, w, h);
 }
 
@@ -74,12 +75,17 @@ void shell_resize(Shell *s, int w, int h)
     sync_view(s);
 }
 
+static const char *menu_title(int i)
+{
+    return _(ui_menus[i].title);
+}
+
 Rect shell_menu_title_rect(const Shell *s, int menu)
 {
     int x = 0;
     for (int i = 0; i < menu; i++)
-        x += draw_text_width(ui_menus[i].title, 1) + 24;
-    return (Rect){x, menu_top(s), draw_text_width(ui_menus[menu].title, 1) + 24, UI_MENU_H};
+        x += draw_text_width(menu_title(i), 1) + 24;
+    return (Rect){x, menu_top(s), draw_text_width(menu_title(menu), 1) + 24, UI_MENU_H};
 }
 
 Rect shell_menu_entry_rect(const Shell *s, int menu, int entry)
@@ -88,13 +94,49 @@ Rect shell_menu_entry_rect(const Shell *s, int menu, int entry)
     return (Rect){t.x + 2, t.y + t.h + 2 + entry * MENU_ROW, MENU_W, MENU_ROW};
 }
 
+static bool next_line(const char **p, char *out, size_t n)
+{
+    if (!**p)
+        return false;
+    const char *start = *p, *q = start, *space = NULL, *end;
+    int count = 0;
+    for (;;) {
+        const char *next = q;
+        int cp = utf8_next(&next);
+        if (cp == 0 || cp == '\n') {
+            end = q;
+            *p = cp == '\n' ? next : q;
+            break;
+        }
+        if (count == DIALOG_COLS) {
+            end = space && space > start ? space : q;
+            *p = end;
+            while (**p == ' ')
+                (*p)++;
+            break;
+        }
+        if (cp == ' ')
+            space = q;
+        q = next;
+        count++;
+    }
+    size_t len = (size_t)(end - start);
+    if (len >= n)
+        len = n - 1;
+    memcpy(out, start, len);
+    out[len] = 0;
+    return true;
+}
+
 static Rect dialog_rect(const Shell *s)
 {
     const Dialog *d = &s->app->dialog;
-    int lines = 1;
-    for (const char *p = d->message; *p; p++)
-        if (*p == '\n')
-            lines++;
+    int lines = 0;
+    char line[256];
+    for (const char *p = d->message; next_line(&p, line, sizeof line);)
+        lines++;
+    if (!lines)
+        lines = 1;
     int h = SHELL_TITLE_H + 16 + lines * 12 + d->nfields * ROW_H + 40;
     return (Rect){(s->w - DIALOG_W) / 2, (s->h - h) / 2, DIALOG_W, h};
 }
@@ -124,11 +166,21 @@ static void bevel(Image *out, Rect r, uint32_t face, bool sunken)
 
 static void label(Image *out, Rect r, const char *text, uint32_t color, bool centred)
 {
-    char cut[96];
-    int fit = (r.w - 4) / 6;
-    if (fit < 0)
-        fit = 0;
-    snprintf(cut, sizeof cut, "%.*s", fit, text);
+    char cut[160];
+    int fit = (r.w - 4) / 6, count = 0;
+    const char *p = text, *end = text;
+    while (count < fit) {
+        const char *next = p;
+        if (utf8_next(&next) == 0)
+            break;
+        p = end = next;
+        count++;
+    }
+    size_t len = (size_t)(end - text);
+    if (len >= sizeof cut)
+        len = sizeof cut - 1;
+    memcpy(cut, text, len);
+    cut[len] = 0;
     int x = centred ? r.x + (r.w - draw_text_width(cut, 1)) / 2 : r.x + 3;
     draw_text(out, x, r.y + (r.h - 7) / 2, cut, 1, color);
 }
@@ -149,7 +201,7 @@ static void render_panel(Shell *s, Image *out, Panel panel, Rect r)
     int n = ui_panel_items(s->app, panel, side == DOCK_TOP || side == DOCK_BOTTOM, items, &w, &h);
     img_fill_rect(out, r, BLUE);
     img_fill_rect(out, (Rect){r.x + 1, r.y + 1, r.w - 2, r.h - 2}, WHITE);
-    title_bar(out, (Rect){r.x + 1, r.y + 1, r.w - 2, UI_TITLE_H}, ui_panel_names[panel], false);
+    title_bar(out, (Rect){r.x + 1, r.y + 1, r.w - 2, UI_TITLE_H}, _(ui_panel_names[panel]), false);
     for (int i = 0; i < n; i++) {
         const Item *it = &items[i];
         Rect c = {r.x + it->rect.x, r.y + it->rect.y, it->rect.w, it->rect.h};
@@ -179,10 +231,13 @@ static void render_menu(Shell *s, Image *out)
         bool hot = rect_contains(r, s->hover_x, s->hover_y);
         if (hot)
             img_fill_rect(out, r, BLUE);
-        char text[64];
+        char text[96];
         snprintf(text, sizeof text, "%c %s",
-                 ui_menu_checked(s->app, &m->entries[i]) ? '*' : ' ', m->entries[i].label);
+                 ui_menu_checked(s->app, &m->entries[i]) ? '*' : ' ', _(m->entries[i].label));
         label(out, r, text, hot ? YELLOW : BLACK, false);
+        if (m->entries[i].shortcut[0])
+            draw_text(out, r.x + r.w - draw_text_width(m->entries[i].shortcut, 1) - 6,
+                      r.y + (r.h - 7) / 2, m->entries[i].shortcut, 1, hot ? YELLOW : DARK);
     }
 }
 
@@ -195,13 +250,10 @@ static void render_dialog(Shell *s, Image *out)
     img_fill_rect(out, (Rect){r.x + 2, r.y + 2, r.w - 4, r.h - 4}, WHITE);
     title_bar(out, (Rect){r.x + 2, r.y + 2, r.w - 4, SHELL_TITLE_H}, d->title, false);
     int y = r.y + SHELL_TITLE_H + 10;
-    for (const char *p = d->message; *p;) {
-        int len = (int)strcspn(p, "\n");
-        char line[96];
-        snprintf(line, sizeof line, "%.*s", len, p);
+    char line[256];
+    for (const char *p = d->message; next_line(&p, line, sizeof line);) {
         draw_text(out, r.x + 12, y, line, 1, BLACK);
         y += 12;
-        p += len + (p[len] == '\n');
     }
     for (int i = 0; i < d->nfields; i++) {
         Rect f = shell_dialog_field_rect(s, i);
@@ -215,12 +267,22 @@ static void render_dialog(Shell *s, Image *out)
     }
     Rect ok = shell_dialog_button_rect(s, false);
     bevel(out, ok, GREY, false);
-    label(out, ok, "OK", BLACK, true);
+    label(out, ok, _("OK"), BLACK, true);
     if (d->command != CMD_NONE) {
         Rect cancel = shell_dialog_button_rect(s, true);
         bevel(out, cancel, GREY, false);
-        label(out, cancel, "Cancel", BLACK, true);
+        label(out, cancel, _("Cancel"), BLACK, true);
     }
+}
+
+static void render_hint(Image *out, Rect r)
+{
+    for (int y = r.y; y < r.y + r.h; y++)
+        for (int x = r.x; x < r.x + r.w; x++) {
+            bool edge = x < r.x + 3 || y < r.y + 3 || x >= r.x + r.w - 3 || y >= r.y + r.h - 3;
+            if (edge || ((x & 1) == 0 && (y & 1) == 0))
+                img_set(out, x, y, edge && ((x + y) / 4) % 2 ? BLUE : YELLOW);
+        }
 }
 
 void shell_render(Shell *s, Image *out)
@@ -237,6 +299,8 @@ void shell_render(Shell *s, Image *out)
         for (int i = 0; i < PANEL_COUNT; i++)
             if (s->app->docks[i].visible && (s->app->docks[i].side == DOCK_FLOAT) == pass)
                 render_panel(s, out, (Panel)i, panels[i]);
+    if (s->app->drag.moving && s->app->drag.hint.w > 0)
+        render_hint(out, s->app->drag.hint);
     if (s->decorate) {
         char title[256];
         app_title(s->app, title, sizeof title);
@@ -246,7 +310,7 @@ void shell_render(Shell *s, Image *out)
     for (int i = 0; i < ui_menu_count; i++) {
         Rect t = shell_menu_title_rect(s, i);
         bevel(out, t, s->open_menu == i ? BLUE : GREY, s->open_menu == i);
-        label(out, t, ui_menus[i].title, s->open_menu == i ? YELLOW : BLACK, true);
+        label(out, t, menu_title(i), s->open_menu == i ? YELLOW : BLACK, true);
     }
     char status[512];
     app_status(s->app, status, sizeof status);
@@ -294,12 +358,8 @@ static bool panel_click(Shell *s, int x, int y, int button)
                 continue;
             int lx = x - panels[i].x, ly = y - panels[i].y;
             if (ly <= UI_TITLE_H) {
-                if (button == 1) {
-                    s->drag_panel = i;
-                    s->panel_moved = false;
-                    s->grab_x = lx;
-                    s->grab_y = ly;
-                }
+                if (button == 1)
+                    ui_drag_begin(s->app, (Panel)i, x, y, panels[i]);
                 return true;
             }
             Item items[UI_ITEMS];
@@ -348,7 +408,7 @@ ShellAction shell_pointer(Shell *s, PointerPhase phase, int x, int y, int button
     s->hover_y = y;
     Rect c = shell_canvas_rect(s);
     if (phase == PTR_DOWN) {
-        if (s->drag_view || s->drag_panel >= 0)
+        if (s->drag_view || app->drag.active)
             return SHELL_NONE;
         if (s->decorate && y < SHELL_TITLE_H) {
             if (x >= s->w - 24) {
@@ -373,21 +433,11 @@ ShellAction shell_pointer(Shell *s, PointerPhase phase, int x, int y, int button
         }
         return SHELL_NONE;
     }
-    if (s->drag_panel >= 0) {
-        Dock *d = &app->docks[s->drag_panel];
-        Rect r = shell_panel_rect(s, (Panel)s->drag_panel);
-        if (abs(x - r.x - s->grab_x) > 3 || abs(y - r.y - s->grab_y) > 3)
-            s->panel_moved = true;
-        if (phase == PTR_UP) {
-            if (s->panel_moved)
-                ui_drop_panel(app, (Panel)s->drag_panel, work_area(s), x, y, s->grab_x,
-                              s->grab_y);
-            s->drag_panel = -1;
-        } else if (s->panel_moved) {
-            d->side = DOCK_FLOAT;
-            d->x = x - s->grab_x;
-            d->y = y - s->grab_y;
-        }
+    if (app->drag.active) {
+        if (phase == PTR_UP)
+            ui_drag_end(app, work_area(s), x, y);
+        else
+            ui_drag_move(app, work_area(s), x, y);
         sync_view(s);
         return SHELL_NONE;
     }
@@ -407,6 +457,27 @@ ShellAction shell_pointer(Shell *s, PointerPhase phase, int x, int y, int button
         view_input(app, PTR_MOVE, x - c.x, y - c.y, 0, mods);
     }
     return SHELL_NONE;
+}
+
+CursorKind shell_cursor(const Shell *s, int x, int y)
+{
+    const App *app = s->app;
+    if (app->dialog.active || s->open_menu >= 0)
+        return CUR_ARROW;
+    if (app->drag.moving)
+        return CUR_MOVE;
+    Rect panels[PANEL_COUNT];
+    Rect c = ui_layout(app, work_area(s), panels);
+    for (int i = 0; i < PANEL_COUNT; i++)
+        if (app->docks[i].visible && rect_contains(panels[i], x, y))
+            return y - panels[i].y <= UI_TITLE_H ? CUR_MOVE : CUR_ARROW;
+    if (!rect_contains(c, x, y))
+        return CUR_ARROW;
+    int ruler = app->rulers ? RULER_SIZE : 0, vx = x - c.x, vy = y - c.y;
+    if (vx < ruler || vy < ruler || vx >= app->view_w - SCROLL_SIZE ||
+        vy >= app->view_h - SCROLL_SIZE)
+        return CUR_ARROW;
+    return cursor_for_tool(app->tool);
 }
 
 void shell_wheel(Shell *s, int x, int y, int dx, int dy, unsigned mods)

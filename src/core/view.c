@@ -21,8 +21,8 @@ static int ruler_size(const App *app)
 
 static void extent(const App *app, double *w, double *h, double *vw, double *vh)
 {
-    *w = (double)app->image->w * app->zoom + MARGIN;
-    *h = (double)app->image->h * app->zoom + MARGIN;
+    *w = (double)app->doc.w * app->zoom + MARGIN;
+    *h = (double)app->doc.h * app->zoom + MARGIN;
     *vw = app->view_w - ruler_size(app) - SCROLL_SIZE;
     *vh = app->view_h - ruler_size(app) - SCROLL_SIZE;
 }
@@ -157,33 +157,54 @@ static Rect scroll_thumb(const App *app, bool vertical)
     return (Rect){r + off, app->view_h - SCROLL_SIZE, len, SCROLL_SIZE};
 }
 
-void view_render(const App *app, Image *out)
+static uint32_t over_checker(uint32_t c, int x, int y)
+{
+    unsigned a = c >> 24;
+    if (a == 255)
+        return c;
+    uint32_t back = ((x >> 3) + (y >> 3)) & 1 ? 0xffaaaaaau : 0xffffffffu;
+    uint32_t out = 0xff000000u;
+    for (int sh = 16; sh >= 0; sh -= 8)
+        out |= (uint32_t)(((c >> sh & 255) * a + (back >> sh & 255) * (255 - a)) / 255) << sh;
+    return out;
+}
+
+void view_render(App *app, Image *out)
 {
     int r = ruler_size(app), z = app->zoom;
     int ox, oy;
     view_from_image(app, 0, 0, &ox, &oy);
     img_clear(out, 0xffaaaaaa);
-    img_fill_rect(out, (Rect){ox + 4, oy + 4, app->image->w * z, app->image->h * z}, 0xff555555);
+    const Image *flat = app_flat(app);
+    if (app->tool == TOOL_MESH)
+        app_mesh_refresh(app);
+    const Image *mesh = app->tool == TOOL_MESH && app->ms.mesh ? app->ms.render : NULL;
+    img_fill_rect(out, (Rect){ox + 4, oy + 4, flat->w * z, flat->h * z}, 0xff555555);
 
     int x0 = ox > r ? ox : r, y0 = oy > r ? oy : r;
-    int x1 = ox + app->image->w * z, y1 = oy + app->image->h * z;
+    int x1 = ox + flat->w * z, y1 = oy + flat->h * z;
     x1 = x1 < out->w ? x1 : out->w;
     y1 = y1 < out->h ? y1 : out->h;
     const Selection *s = &app->sel;
     for (int y = y0; y < y1; y++)
         for (int x = x0; x < x1; x++) {
             int ix = (x - ox) / z, iy = (y - oy) / z;
-            uint32_t c = img_get(app->image, ix, iy);
+            uint32_t c = img_get(flat, ix, iy);
             if (s->active && s->lifted) {
                 int sx = ix - s->x, sy = iy - s->y;
                 if (sx >= 0 && sy >= 0 && sx < s->img->w && sy < s->img->h &&
                     (!s->mask || img_get(s->mask, sx, sy))) {
                     uint32_t sc = img_get(s->img, sx, sy);
-                    if (app->opaque || sc != app->bg)
+                    if (app->opaque || ((sc >> 24) && sc != app->bg))
                         c = sc;
                 }
             }
-            out->px[(size_t)y * (size_t)out->w + (size_t)x] = c;
+            if (mesh) {
+                uint32_t mc = img_get(mesh, ix, iy);
+                if (mc >> 24)
+                    c = mc;
+            }
+            out->px[(size_t)y * (size_t)out->w + (size_t)x] = over_checker(c, x, y);
         }
 
     Rect vis = {x0, y0, x1 - x0, y1 - y0};
@@ -193,6 +214,18 @@ void view_render(const App *app, Image *out)
         if (app->unit_grid) {
             double spacing = app->unit == UNIT_PX ? 16 : units_px(app->unit, app->dpi);
             draw_grid(app, out, vis, ox, oy, spacing, 0xff55aaff);
+        }
+    }
+
+    if (app->gs.g.n > 0) {
+        graph_draw(&app->gs, out, ox + z / 2, oy + z / 2, z, true);
+        if (app->gs.edge_from >= 0 && app->down) {
+            int fx, fy, tx, ty;
+            view_from_image(app, app->gs.g.pos[app->gs.edge_from].x,
+                            app->gs.g.pos[app->gs.edge_from].y, &fx, &fy);
+            view_from_image(app, app->last.x, app->last.y, &tx, &ty);
+            draw_line(out, (Point){fx + z / 2, fy + z / 2}, (Point){tx + z / 2, ty + z / 2}, 1,
+                      BRUSH_SQUARE, 0xff0000aa);
         }
     }
 
@@ -232,12 +265,12 @@ void view_render(const App *app, Image *out)
     }
 
     if (app->thumbnail) {
-        int tw = 128, th = (int)((long long)128 * app->image->h / app->image->w);
+        int tw = 128, th = (int)((long long)128 * flat->h / flat->w);
         if (th > 128) {
             th = 128;
-            tw = (int)((long long)128 * app->image->w / app->image->h);
+            tw = (int)((long long)128 * flat->w / flat->h);
         }
-        Image *t = img_scaled(app->image, tw > 0 ? tw : 1, th > 0 ? th : 1);
+        Image *t = img_scaled(flat, tw > 0 ? tw : 1, th > 0 ? th : 1);
         if (t) {
             int tx = out->w - SCROLL_SIZE - t->w - 4, ty = r + 4;
             img_fill_rect(out, (Rect){tx - 2, ty - 2, t->w + 4, t->h + 4}, 0xff0000aa);
@@ -338,8 +371,11 @@ void view_wheel(App *app, int vx, int vy, int dx, int dy, unsigned mods)
         app_zoom_to(app, dy < 0 ? app->zoom * 2 : app->zoom / 2, vx, vy);
         return;
     }
+    if (app->tool == TOOL_MESH && app->ms.mesh && dy != 0 && !(mods & MOD_SHIFT)) {
+        app_command(app, CMD_MESH_OP, dy < 0 ? MOP_BIGGER : MOP_SMALLER);
+        return;
+    }
     if (mods & MOD_SHIFT) {
-        dx = dy;
         dy = 0;
     }
     app->vel_x += dx * 12;

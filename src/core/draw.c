@@ -180,6 +180,48 @@ static int mod(int a, int m)
     return r < 0 ? r + m : r;
 }
 
+void draw_regular(Image *img, Point center, Point edge, int sides, double star_ratio,
+                  ShapeMode mode, int size, uint32_t line, uint32_t fill)
+{
+    if (sides < 3)
+        sides = 3;
+    if (sides > 24)
+        sides = 24;
+    double radius = hypot(edge.x - center.x, edge.y - center.y);
+    double angle = atan2(edge.y - center.y, edge.x - center.x);
+    int count = star_ratio > 0 ? sides * 2 : sides;
+    Point pts[48];
+    for (int i = 0; i < count; i++) {
+        double r = radius * (star_ratio > 0 && i % 2 ? star_ratio : 1.0);
+        double a = angle + 2 * acos(-1.0) * i / count;
+        pts[i] = (Point){center.x + (int)lround(r * cos(a)), center.y + (int)lround(r * sin(a))};
+    }
+    draw_polygon(img, pts, count, true, mode, size, line, fill);
+}
+
+void draw_gradient(Image *img, Point a, Point b, uint32_t from, uint32_t to, bool radial)
+{
+    double dx = b.x - a.x, dy = b.y - a.y, len2 = dx * dx + dy * dy;
+    double len = sqrt(len2);
+    for (int y = 0; y < img->h; y++)
+        for (int x = 0; x < img->w; x++) {
+            double t;
+            if (len2 <= 0)
+                t = 0;
+            else if (radial)
+                t = hypot(x - a.x, y - a.y) / len;
+            else
+                t = ((x - a.x) * dx + (y - a.y) * dy) / len2;
+            t = t < 0 ? 0 : t > 1 ? 1 : t;
+            uint32_t c = 0xff000000u;
+            for (int sh = 16; sh >= 0; sh -= 8) {
+                double ca = (double)(from >> sh & 255), cb = (double)(to >> sh & 255);
+                c |= (uint32_t)lround(ca + (cb - ca) * t) << sh;
+            }
+            img->px[(size_t)y * (size_t)img->w + (size_t)x] = c;
+        }
+}
+
 bool pattern_at(Pattern pat, int x, int y)
 {
     switch (pat) {
@@ -286,13 +328,16 @@ void draw_replace_color(Image *img, int x, int y, int size, uint32_t from, uint3
 void draw_text(Image *img, int x, int y, const char *text, int scale, uint32_t color)
 {
     int cx = x;
-    for (const unsigned char *p = (const unsigned char *)text; *p; p++) {
-        if (*p == '\n') {
+    const char *p = text;
+    int cp;
+    while ((cp = utf8_next(&p)) != 0) {
+        if (cp == '\n') {
             cx = x;
             y += 8 * scale;
             continue;
         }
-        const unsigned char *g = font_glyph(*p);
+        unsigned char g[5];
+        font_glyph_cp(cp, g);
         for (int i = 0; i < 5; i++)
             for (int j = 0; j < 8; j++)
                 if (g[i] >> j & 1)
@@ -303,7 +348,7 @@ void draw_text(Image *img, int x, int y, const char *text, int scale, uint32_t c
 
 int draw_text_width(const char *text, int scale)
 {
-    return (int)strlen(text) * 6 * scale;
+    return utf8_count(text) * 6 * scale;
 }
 
 Image *polygon_mask(const Point *pts, int n, Rect *bounds)

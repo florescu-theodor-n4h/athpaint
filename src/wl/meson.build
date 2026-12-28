@@ -5,7 +5,6 @@ shell_dep = declare_dependency(link_with: shell_lib, include_directories: includ
 wl_opt = get_option('wayland')
 wl_deps = [
   dependency('wayland-client', required: wl_opt),
-  dependency('wayland-cursor', required: wl_opt),
   dependency('xkbcommon', required: wl_opt),
 ]
 protocols = dependency('wayland-protocols', required: wl_opt)

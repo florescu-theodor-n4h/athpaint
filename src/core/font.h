@@ -1,6 +1,8 @@
 #ifndef ATH_FONT_H
 #define ATH_FONT_H
 
-const unsigned char *font_glyph(unsigned char c);
+int utf8_next(const char **p);
+int utf8_count(const char *s);
+void font_glyph_cp(int cp, unsigned char out[5]);
 
 #endif

@@ -1,0 +1,309 @@
+@name	Română
+%d bridges	%d punți
+%d colors used	%d culori folosite
+%d components	%d componente
+%d cut vertices	%d vârfuri de articulație
+%d parts, %s	%d părți, %s
+%d strong components	%d componente tari
++Group	+Grup
++Layer	+Strat
+3D	3D
+About	Despre
+About AthPaint	Despre AthPaint
+Add	Adună
+Add vertices first	Adăugați mai întâi vârfuri
+All	Tot
+Angle %.1f	Unghi %.1f
+Area too small for a maze	Zonă prea mică pentru un labirint
+AthPaint 2.0\nA small paint program for X11 and Wayland.\nC11, Athena, wl, Lua. Layers, history tree, graphs, 3D.	AthPaint 2.0\nUn program mic de desen pentru X11 și Wayland.\nC11, Athena, wl, Lua. Straturi, arbore de istoric, grafuri, 3D.
+Attributes	Atribute
+Attributes...	Atribute...
+BFS	BFS
+BFS from %d: %d reached	BFS din %d: %d atinse
+BVH %d nodes, depth %d	BVH %d noduri, adâncime %d
+Background color	Culoarea de fundal
+Bigger	Mai mare
+Bipartite	Bipartit
+Blend	Mod
+Both	Ambele
+Bricks	Cărămizi
+Bridges	Punți
+Brush	Pensulă
+Bslash	Bară inv.
+Cancel	Anulare
+Cannot color regions	Nu se pot colora regiunile
+Cannot import: %.80s	Import imposibil: %.80s
+Cannot open %.120s	Nu se poate deschide %.120s
+Cannot save (png, bmp, ppm, athl)	Nu se poate salva (png, bmp, ppm, athl)
+Cannot write %.120s	Nu se poate scrie %.120s
+Cannot write GIF: %.80s	Nu se poate scrie GIF: %.80s
+Canvas size and print resolution.	Dimensiunea pânzei și rezoluția de tipărire.
+Carpet	Covor
+Checker	Șah
+Clear	Șterge
+Clear Sel	Șterge sel.
+Clear graph	Șterge graful
+Clear image	Șterge imaginea
+Clear mesh	Șterge plasa
+Clear picks	Șterge alegerile
+Click: vertex. Drag: edge. Right click: delete.	Clic: vârf. Tragere: muchie. Clic dreapta: șterge.
+Color	Culoare
+Color panel	Panou culori
+Color regions	Colorează regiuni
+Colors	Culori
+Components	Componente
+Copy	Copiază
+Copy To...	Copiază în...
+Copy to	Copiază în
+Ctrl+N O S P Q : new open save print quit\nCtrl+Z Y : undo redo   Ctrl+X C V A : clipboard\nCtrl+I : invert   Ctrl+G : pixel grid\nCtrl+R : rulers   Ctrl+U : units\n+ - 0 : zoom   x : swap colors\nMiddle drag or Pan tool : move canvas	Ctrl+N O S P Q : nou deschide salvează tipărește ieșire\nCtrl+Z Y : anulează refă   Ctrl+X C V A : clipboard\nCtrl+I : inversează   Ctrl+G : grilă de pixeli\nCtrl+R : rigle   Ctrl+U : unități\n+ - 0 : zoom   x : schimbă culorile\nTragere cu butonul din mijloc sau Mută : deplasează pânza
+Cube	Cub
+Cumulative 0/1	Cumulativ 0/1
+Curve	Curbă
+Cut	Taie
+Cuts	Tăieturi
+Cycle blend mode	Schimbă modul de amestec
+Cycle found, no topological order	Ciclu găsit, fără ordine topologică
+Cycle style	Schimbă stilul
+Cylinder	Cilindru
+DFS	DFS
+DFS from %d: %d reached	DFS din %d: %d atinse
+DPI	DPI
+DPI: %g	DPI: %g
+Delay ms	Întârziere ms
+Delete	Șterge
+Delete layer	Șterge stratul
+Dijkstra	Dijkstra
+Directed	Orientat
+Directed edges	Muchii orientate
+Discard unsaved changes and quit?	Renunțați la modificările nesalvate și ieșiți?
+Dist %s	Dist %s
+Doodle	Mâzgălit
+Dots per inch for rulers and printing.	Puncte pe inch pentru rigle și tipărire.
+Down	Jos
+Drag: rotate. Click: pick vertex.	Tragere: rotește. Clic: alege vârf.
+Draw	Desenează
+Draw opaque	Desen opac
+Draw to layer	Desenează în strat
+Dup	Dublu
+Duplicate	Duplică
+Each top level layer becomes one frame.	Fiecare strat de nivel superior devine un cadru.
+Edge path: %d edges, length %.3f	Drum pe muchii: %d muchii, lungime %.3f
+Edit	Editare
+Edit background...	Editează fundalul...
+Edit foreground...	Editează prim-planul...
+Ellipse	Elipsă
+Enter #rrggbb.	Introduceți #rrggbb.
+Eraser	Radieră
+Euler %d, genus %s	Euler %d, gen %s
+Exit	Ieșire
+Export GIF	Exportă GIF
+Export GIF...	Exportă GIF...
+Face colors	Culori fețe
+Faces	Fețe
+Faces need %d colors	Fețele cer %d culori
+File	Fișier
+File exists. Press OK again to overwrite.	Fișierul există. Apăsați OK din nou pentru a suprascrie.
+Fill	Umplere
+Filled	Plin
+Flat	Plat
+Flatten	Aplatizează
+Flip	Oglindă
+Flip horizontal	Oglindire orizontală
+Flip normals	Inversează normalele
+Flip vertical	Oglindire verticală
+Foreground color	Culoarea din prim-plan
+FreeSel	SelLib
+Gradient	Gradient
+Graph	Graf
+Graph panel	Panou graf
+Hatch	Hașură
+Height	Înălțime
+Height %	Înălțime %
+Help	Ajutor
+History	Istoric
+History panel	Panou istoric
+Icosa	Icosa
+Image	Imagine
+Import mesh	Importă plasă
+Import...	Importă...
+Imported %.60s	Importat %.60s
+In	În
+Into group above	În grupul de deasupra
+Invalid value, nothing changed	Valoare nevalidă, nimic nu s-a schimbat
+Invert	Inversează
+Keys	Taste
+Kruskal	Kruskal
+Last change:	Ultima schimbare:
+Layer	Strat
+Layer is locked	Stratul este blocat
+Layer properties	Proprietățile stratului
+Layers	Straturi
+Layers panel	Panou straturi
+Line	Linie
+Linear	Liniar
+Lock	Blochează
+Lock layer	Blochează stratul
+MST weight %.1f, %d edges	Greutate AAM %.1f, %d muchii
+Mandel	Mandel
+Maze	Labirint
+Maze fill	Umplere cu labirint
+Measure	Măsoară
+Measure panel	Panou măsurare
+Merge	Unește
+Merge down	Unește în jos
+Mesh	Plasă
+Mesh panel	Panou plasă
+Mesh too large	Plasă prea mare
+Move down	Mută în jos
+Move up	Mută în sus
+Multiply	Înmulțire
+Name	Nume
+Name and opacity (0 to 100).	Nume și opacitate (0 până la 100).
+Need 1 to 256 visible top layers	Trebuie 1 până la 256 straturi superioare vizibile
+New group	Grup nou
+New image	Imagine nouă
+New layer	Strat nou
+New...	Nou...
+Ngon	N-gon
+No mesh loaded	Nicio plasă încărcată
+No mesh. Pick a shape or import OBJ or STL.	Nicio plasă. Alegeți o formă sau importați OBJ ori STL.
+No path from %d to %d	Niciun drum de la %d la %d
+Nodes %d, leaves %d	Noduri %d, frunze %d
+Normal	Normal
+Normalize	Normalizează
+Not bipartite	Nu este bipartit
+Not possible here	Imposibil aici
+OBJ or STL file.	Fișier OBJ sau STL.
+OK	OK
+Octa	Octa
+Opacity	Opacitate
+Opaque	Opac
+Open	Deschide
+Open...	Deschide...
+Opened %.120s	Deschis %.120s
+Options	Opțiuni
+Options panel	Panou opțiuni
+Orientable	Orientabil
+Ortho	Ortogonal
+Out	Afară
+Out of group	Din grup
+Out of memory	Memorie insuficientă
+Outline	Contur
+PNG or BMP file.	Fișier PNG sau BMP.
+PNG, BMP or ATHL file.	Fișier PNG, BMP sau ATHL.
+PNG, BMP, PPM or ATHL (layers) file.	Fișier PNG, BMP, PPM sau ATHL (straturi).
+Pan	Mută
+Paste	Lipește
+Paste From...	Lipește din...
+Paste from	Lipește din
+Path	Traseu
+Path: %d edges	Drum: %d muchii
+Pencil	Creion
+Percent stretches the selection or image. Skew applies to the image.	Procentul întinde selecția sau imaginea. Înclinarea se aplică imaginii.
+Perspective	Perspectivă
+Pick	Pipetă
+Pixel grid	Grilă pixeli
+Polygon	Poligon
+PostScript at true size: %.2f x %.2f cm at %g DPI.	PostScript la dimensiune reală: %.2f x %.2f cm la %g DPI.
+Prim	Prim
+Print to PS...	Tipărește PS...
+Print to file	Tipărește în fișier
+Projection	Proiecție
+Properties...	Proprietăți...
+Props	Propr.
+Quit	Ieșire
+RRect	RDrept
+Radial	Radial
+Rect	Drept.
+Redo	Refă
+Regions	Regiuni
+Regions colored with %d colors	Regiuni colorate cu %d culori
+Remove	Elimină
+Repeat	Repetă
+Resolution	Rezoluție
+Rotate	Rotește
+Rotate 180	Rotește 180
+Rotate 270	Rotește 270
+Rotate 90	Rotește 90
+Round	Rotund
+Rulers	Rigle
+Run Lua script	Rulează script Lua
+Run Lua...	Rulează Lua...
+Run file...	Rulează fișier...
+Save	Salvează
+Save As...	Salvează ca...
+Save as	Salvează ca
+Save selection as.	Salvează selecția ca.
+Saved %.120s	Salvat %.120s
+Scale	Scară
+Screen	Ecran
+Scripts run in a sandbox.	Scripturile rulează într-un spațiu izolat.
+Select	Selectare
+Select All	Selectează tot
+Shortest %d to %d: %.1f	Cel mai scurt %d la %d: %.1f
+Shortest path tree (Shift+click sets target)	Arborele drumurilor minime (Shift+clic alege ținta)
+Size in pixels.	Dimensiune în pixeli.
+Size out of range	Dimensiune în afara limitelor
+Skew	Înclinare
+Skew X deg	Înclinare X grade
+Skew Y deg	Înclinare Y grade
+Slash	Bară
+Smaller	Mai mic
+Solid	Plin
+Source %d, target %d	Sursă %d, țintă %d
+Sphere	Sferă
+Spray	Spray
+Square	Pătrat
+Stamp	Ștampilă
+Stamp to layer	Ștampilă în strat
+Star	Stea
+Stretch	Întinde
+Stretch and skew	Întindere și înclinare
+Stretch/Skew...	Întinde/Înclină...
+Strong	Tari
+Style	Stil
+Subdivide	Subdivide
+Swap	Schimbă
+Tetra	Tetra
+Text	Text
+Text is drawn at the clicked point.	Textul se desenează în punctul ales.
+Thumbnail	Miniatură
+Too many regions	Prea multe regiuni
+Too many vertices	Prea multe vârfuri
+Tools	Unelte
+Tools panel	Panou unelte
+Topo	Topo
+Topological order found	Ordine topologică găsită
+Torus	Tor
+Triangle	Triunghi
+Turtle	Țestoasă
+Turtle panel	Panou țestoasă
+Undo	Anulează
+Unit grid	Grilă unități
+Unit: %s	Unitate: %s
+Unsaved changes will be lost.	Modificările nesalvate se vor pierde.
+Up	Sus
+V=%d E=%d	V=%d E=%d
+Vertices are not connected	Vârfurile nu sunt conectate
+View	Vizualizare
+Width	Lățime
+Width %	Lățime %
+Window	Fereastră
+Wire	Sârmă
+Wrote %.120s	Scris %.120s
+Xor	Xor
+Zoom	Zoom
+Zoom +	Zoom +
+Zoom -	Zoom -
+Zoom 100%	Zoom 100%
+Zoom in	Mărire
+Zoom out	Micșorare
+closed	închisă
+image	imagine
+no	nu
+open	deschisă
+sel	sel
+shape	formă
+sides	laturi
+untitled	fără titlu
+yes	da

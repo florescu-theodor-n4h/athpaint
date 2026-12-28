@@ -1,5 +1,8 @@
 #include "font.h"
 
+#include <stdbool.h>
+#include <string.h>
+
 static const unsigned char glyphs[95][5] = {
     {0x00,0x00,0x00,0x00,0x00}, {0x00,0x00,0x5f,0x00,0x00}, {0x00,0x07,0x00,0x07,0x00},
     {0x14,0x7f,0x14,0x7f,0x14}, {0x24,0x2a,0x7f,0x2a,0x12}, {0x23,0x13,0x08,0x64,0x62},
@@ -35,9 +38,104 @@ static const unsigned char glyphs[95][5] = {
     {0x00,0x41,0x36,0x08,0x00}, {0x08,0x04,0x08,0x10,0x08},
 };
 
-const unsigned char *font_glyph(unsigned char c)
+typedef enum { A_ACUTE, A_GRAVE, A_CIRC, A_DIAER, A_TILDE, A_RING, A_BREVE, A_CEDIL } Accent;
+
+typedef struct {
+    int cp;
+    char base;
+    Accent accent;
+} Composed;
+
+static const Composed composed[] = {
+    {0xc0, 'A', A_GRAVE}, {0xc1, 'A', A_ACUTE}, {0xc2, 'A', A_CIRC},  {0xc3, 'A', A_TILDE},
+    {0xc4, 'A', A_DIAER}, {0xc5, 'A', A_RING},  {0xc7, 'C', A_CEDIL}, {0xc8, 'E', A_GRAVE},
+    {0xc9, 'E', A_ACUTE}, {0xca, 'E', A_CIRC},  {0xcb, 'E', A_DIAER}, {0xcc, 'I', A_GRAVE},
+    {0xcd, 'I', A_ACUTE}, {0xce, 'I', A_CIRC},  {0xcf, 'I', A_DIAER}, {0xd1, 'N', A_TILDE},
+    {0xd2, 'O', A_GRAVE}, {0xd3, 'O', A_ACUTE}, {0xd4, 'O', A_CIRC},  {0xd5, 'O', A_TILDE},
+    {0xd6, 'O', A_DIAER}, {0xd9, 'U', A_GRAVE}, {0xda, 'U', A_ACUTE}, {0xdb, 'U', A_CIRC},
+    {0xdc, 'U', A_DIAER}, {0xe0, 'a', A_GRAVE}, {0xe1, 'a', A_ACUTE}, {0xe2, 'a', A_CIRC},
+    {0xe3, 'a', A_TILDE}, {0xe4, 'a', A_DIAER}, {0xe5, 'a', A_RING},  {0xe7, 'c', A_CEDIL},
+    {0xe8, 'e', A_GRAVE}, {0xe9, 'e', A_ACUTE}, {0xea, 'e', A_CIRC},  {0xeb, 'e', A_DIAER},
+    {0xec, 'i', A_GRAVE}, {0xed, 'i', A_ACUTE}, {0xee, 'i', A_CIRC},  {0xef, 'i', A_DIAER},
+    {0xf1, 'n', A_TILDE}, {0xf2, 'o', A_GRAVE}, {0xf3, 'o', A_ACUTE}, {0xf4, 'o', A_CIRC},
+    {0xf5, 'o', A_TILDE}, {0xf6, 'o', A_DIAER}, {0xf9, 'u', A_GRAVE}, {0xfa, 'u', A_ACUTE},
+    {0xfb, 'u', A_CIRC},  {0xfc, 'u', A_DIAER}, {0x102, 'A', A_BREVE}, {0x103, 'a', A_BREVE},
+    {0x15e, 'S', A_CEDIL}, {0x15f, 's', A_CEDIL}, {0x162, 'T', A_CEDIL}, {0x163, 't', A_CEDIL},
+    {0x218, 'S', A_CEDIL}, {0x219, 's', A_CEDIL}, {0x21a, 'T', A_CEDIL}, {0x21b, 't', A_CEDIL},
+};
+
+static const unsigned char lower_marks[8][5] = {
+    {0, 0, 2, 1, 0}, {0, 1, 2, 0, 0}, {0, 2, 1, 2, 0}, {0, 2, 0, 2, 0},
+    {2, 1, 2, 1, 0}, {0, 3, 1, 3, 0}, {0, 1, 2, 1, 0}, {0, 0, 0, 0, 0},
+};
+
+static const unsigned char upper_marks[8][5] = {
+    {0, 0, 0, 1, 0}, {0, 1, 0, 0, 0}, {0, 0, 1, 0, 0}, {0, 1, 0, 1, 0},
+    {1, 1, 0, 0, 0}, {0, 1, 1, 0, 0}, {0, 1, 1, 1, 0}, {0, 0, 0, 0, 0},
+};
+
+static const unsigned char sharp_s[5] = {0x7e, 0x41, 0x49, 0x49, 0x36};
+
+int utf8_next(const char **p)
 {
-    if (c < 32 || c > 126)
-        c = '?';
-    return glyphs[c - 32];
+    const unsigned char *s = (const unsigned char *)*p;
+    if (!*s)
+        return 0;
+    int len = *s >= 0xf0 ? 4 : *s >= 0xe0 ? 3 : *s >= 0xc0 ? 2 : 1;
+    if (*s >= 0x80 && *s < 0xc0)
+        len = 0;
+    int cp = len == 4 ? *s & 7 : len == 3 ? *s & 15 : len == 2 ? *s & 31 : *s;
+    if (len == 0) {
+        (*p)++;
+        return 0xfffd;
+    }
+    for (int i = 1; i < len; i++) {
+        if ((s[i] & 0xc0) != 0x80) {
+            (*p)++;
+            return 0xfffd;
+        }
+        cp = cp << 6 | (s[i] & 63);
+    }
+    *p += len;
+    return cp;
+}
+
+int utf8_count(const char *s)
+{
+    int n = 0;
+    while (utf8_next(&s))
+        n++;
+    return n;
+}
+
+void font_glyph_cp(int cp, unsigned char out[5])
+{
+    if (cp >= 32 && cp <= 126) {
+        memcpy(out, glyphs[cp - 32], 5);
+        return;
+    }
+    if (cp == 0xdf) {
+        memcpy(out, sharp_s, 5);
+        return;
+    }
+    for (size_t i = 0; i < sizeof composed / sizeof composed[0]; i++) {
+        if (composed[i].cp != cp)
+            continue;
+        const unsigned char *base = glyphs[composed[i].base - 32];
+        bool lower = composed[i].base >= 'a' && composed[i].base <= 'z';
+        for (int c = 0; c < 5; c++)
+            out[c] = base[c];
+        if (composed[i].accent == A_CEDIL) {
+            out[2] |= 0x80;
+            return;
+        }
+        for (int c = 0; c < 5; c++) {
+            if (lower)
+                out[c] = (unsigned char)((out[c] & ~3u) | lower_marks[composed[i].accent][c]);
+            else
+                out[c] = (unsigned char)((out[c] << 1) | upper_marks[composed[i].accent][c]);
+        }
+        return;
+    }
+    memcpy(out, glyphs['?' - 32], 5);
 }
