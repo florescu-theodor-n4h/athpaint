@@ -44,3 +44,4 @@ core_dep = declare_dependency(link_with: core, include_directories: core_inc,
 
 subdir('src/xaw')
 subdir('src/wl')
+subdir('tests')
