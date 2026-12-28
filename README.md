@@ -1,10 +1,15 @@
 # AthPaint
 
-A small pixel paint editor with TempleOS colours, Windows 95 bevels and classic
-UNIX widgets. One C11 core, two frontends:
+A pixel paint editor with TempleOS colours, Windows 95 bevels and classic UNIX
+widgets. One C11 core, two frontends:
 
 - `athpaint-xaw`: X11 with Athena (Xaw) widgets.
 - `athpaint-wl`: native Wayland, with its own small widget layer and no libdecor.
+
+Highlights: all the jspaint tools, layer trees with groups and blend modes, a
+history tree, system clipboard, rulers in px/in/cm, dockable panels with a drop
+hint, a graph-theory tool, a simple 3D mesh mode, layer-to-GIF export, Lua
+drawings, and five languages.
 
 ## Build
 
@@ -25,12 +30,16 @@ Either frontend can be turned off with `-Dxaw=disabled` or `-Dwayland=disabled`.
 ## Run
 
 ```sh
-build/src/xaw/athpaint-xaw [--script FILE.lua] [--screenshot OUT.png] [IMAGE]
-build/src/wl/athpaint-wl   [--script FILE.lua] [--snapshot OUT.png]   [IMAGE]
+build/src/xaw/athpaint-xaw [--lang CODE] [--script FILE.lua] [--screenshot OUT.png] [IMAGE]
+build/src/wl/athpaint-wl   [--lang CODE] [--script FILE.lua] [--snapshot OUT.png]   [IMAGE]
 ```
 
-`--snapshot` needs no compositor. Images load from PNG and 24-bit BMP, and save
-to PNG, BMP or PPM.
+`--snapshot` needs no compositor. The language comes from `LC_ALL`, `LC_MESSAGES`
+or `LANG` unless `--lang` or the Help menu says otherwise (`en`, `ro`, `de`, `fr`,
+`es`).
+
+Files: PNG (with transparency), 24-bit BMP and PPM for flat images; `.athl` keeps
+all layers. Meshes: OBJ and STL (ASCII and binary).
 
 ## Using it
 
@@ -46,13 +55,63 @@ to PNG, BMP or PPM.
 | Pan | Middle drag or the Pan tool; release to glide |
 | Scroll, scroll sideways, zoom | Wheel, Shift+wheel, Ctrl+wheel |
 | Change units (px, in, cm) | Click the ruler corner, or Ctrl+U |
-| Dock or float a panel | Drag its title to an edge, or elsewhere |
-| Hide a panel | View menu |
+| Dock or float a panel | Drag its title; a yellow frame shows the target edge |
+| Hide or show a panel | Window menu |
 
-The Help menu lists the keyboard shortcuts.
+The Help menu lists the keyboard shortcuts and switches the language.
 
-For printing, set the DPI (Measure panel), then use File > Print to PS. The page
-has the true physical size. Send the file to your printer with `lp print.ps`.
+### Clipboard
+
+Copy and cut publish the selection as `image/png`; paste reads an image from
+another program first and falls back to the internal clip. On X11 this is the
+CLIPBOARD selection, on Wayland `wl_data_device`.
+
+### Layers and history
+
+The Layers panel shows a tree. `o` toggles visibility, `+` and `-` fold a group,
+a click selects. Drawing goes to the starred layer. Groups hold layers; In and
+Out move a layer into or out of the group above. Blend modes: normal, multiply,
+screen, add, xor. Locked layers refuse drawing.
+
+History is a tree. Undo and redo walk one branch. Drawing after an undo starts a
+new branch; click any row in the History panel to jump there (`>` current, `*`
+on the path to it). Old branches are dropped, least recently used first, when the
+history grows past 96 MiB.
+
+### More shapes
+
+Star and Ngon (centre to edge, 3 to 12 sides), linear or radial Gradient from
+foreground to background, and Path, which follows image edges between two points
+(Dijkstra over pixels).
+
+### Graph tool
+
+Click to add a vertex, drag from one vertex to another to add an edge, right click
+a vertex to delete it, click a vertex to make it the source and Shift+click for the
+target. The Graph panel (or Graph menu) runs BFS, DFS, Dijkstra, Prim, Kruskal,
+components, strong components, colouring, bipartite test, topological order,
+bridges and cut vertices, and shows the result on the canvas. Draw puts it into the
+layer. Regions colours enclosed areas using graph colouring of the region
+adjacency graph. Maze fills the image or selection with a random spanning tree.
+
+### 3D mode
+
+Pick a shape in the Mesh panel or import an OBJ or STL file. Drag to rotate, wheel
+to zoom, click to pick vertices (two picks show the shortest path along edges).
+The panel shows vertices, edges, faces, Euler characteristic, genus, orientability
+and BVH size. Normalize, flip normals, subdivide, face colouring (graph colouring
+of the dual graph), wire, flat or both, orthographic or perspective. Stamp renders
+into the active layer.
+
+### GIF
+
+File > Export GIF writes each visible top level layer as a frame (or cumulative
+frames). Colours are reduced with an octree quantiser; transparency is kept.
+
+### Printing
+
+Set the DPI (Measure panel), then File > Print to PS. The page has the true
+physical size. Send the file to your printer with `lp print.ps`.
 
 ## Lua turtle
 
@@ -69,7 +128,7 @@ The turtle starts in the centre, heading up, with the foreground colour.
 | `size()`, `colors()` | Canvas size; foreground and background |
 
 Scripts have no file, process or module access, and are stopped if they run too
-long, use more than 32 MiB or draw too much. One run is one undo step.
+long, use more than 32 MiB or draw too much. One run is one history node.
 
 ## Test
 
@@ -82,11 +141,11 @@ are not installed.
 
 ## Known limits
 
-- No system clipboard. Cut, copy and paste stay inside the program; use Copy To
-  and Paste From to exchange files.
-- Text uses one built-in ASCII font.
-- Not included from jspaint: history tree, animation, localisation, themes and
-  wallpaper.
+- Clipboard carries images only.
+- Text uses one built-in font with composed accents; Athena labels are Latin-1,
+  so Romanian letters outside Latin-1 show as their base letter there.
+- Not included from jspaint: animation (only the GIF export), themes, wallpaper.
 - Floating panels stay inside the main window.
 - The Wayland frontend does not scale for HiDPI.
 - The Athena frontend needs a 24 or 32 bit TrueColor display.
+- Shapes are pixels once drawn; there are no re-editable vector objects.
