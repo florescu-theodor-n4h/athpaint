@@ -1,0 +1,46 @@
+project('athpaint', 'c',
+  version: '1.0.0',
+  meson_version: '>=1.3.0',
+  default_options: ['c_std=c11', 'warning_level=3', 'buildtype=debugoptimized'])
+
+cc = meson.get_compiler('c')
+add_project_arguments('-D_POSIX_C_SOURCE=200809L', language: 'c')
+
+m_dep = cc.find_library('m', required: false)
+png_dep = dependency('libpng')
+lua_dep = dependency('lua5.4', 'lua-5.4', 'lua54')
+
+lua_prog = find_program('lua5.4', 'lua')
+scripts = files(
+  'scripts/koch.lua',
+  'scripts/dragon.lua',
+  'scripts/tree.lua',
+  'scripts/sierpinski.lua',
+  'scripts/checkers.lua',
+  'scripts/doodle.lua',
+)
+scripts_h = custom_target('scripts_gen',
+  input: scripts,
+  output: 'scripts_gen.h',
+  command: [lua_prog, files('tools/embed.lua'), '@OUTPUT@', '@INPUT@'])
+
+core_inc = include_directories('src/core')
+core = static_library('athcore',
+  files(
+    'src/core/app.c',
+    'src/core/dock.c',
+    'src/core/draw.c',
+    'src/core/font.c',
+    'src/core/image.c',
+    'src/core/io.c',
+    'src/core/script.c',
+    'src/core/ui.c',
+    'src/core/units.c',
+    'src/core/view.c',
+  ) + [scripts_h],
+  dependencies: [m_dep, png_dep, lua_dep])
+core_dep = declare_dependency(link_with: core, include_directories: core_inc,
+  dependencies: [m_dep])
+
+subdir('src/xaw')
+subdir('src/wl')

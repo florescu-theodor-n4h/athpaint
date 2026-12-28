@@ -1,0 +1,632 @@
+#include "io.h"
+#include "script.h"
+#include "shell.h"
+#include "view.h"
+#include "xdg-decoration-client-protocol.h"
+#include "xdg-shell-client-protocol.h"
+
+#include <errno.h>
+#include <fcntl.h>
+#include <poll.h>
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+#include <sys/mman.h>
+#include <time.h>
+#include <unistd.h>
+#include <wayland-client.h>
+#include <wayland-cursor.h>
+#include <xkbcommon/xkbcommon.h>
+
+#define TICK_MS 33
+#define BUTTON_LEFT 0x110
+#define BUTTON_RIGHT 0x111
+#define BUTTON_MIDDLE 0x112
+
+typedef struct {
+    struct wl_buffer *buffer;
+    uint32_t *data;
+    int w, h;
+    bool busy;
+} Buffer;
+
+typedef struct {
+    struct wl_display *display;
+    struct wl_compositor *compositor;
+    struct wl_shm *shm;
+    struct wl_seat *seat;
+    struct wl_pointer *pointer;
+    struct wl_keyboard *keyboard;
+    struct wl_surface *surface, *cursor_surface;
+    struct wl_cursor_theme *theme;
+    struct xdg_wm_base *wm;
+    struct xdg_surface *xdg_surface;
+    struct xdg_toplevel *toplevel;
+    struct zxdg_decoration_manager_v1 *decorations;
+    struct zxdg_toplevel_decoration_v1 *decoration;
+    struct xkb_context *xkb;
+    struct xkb_keymap *keymap;
+    struct xkb_state *state;
+    Buffer buffers[2];
+    Image *image;
+    Shell shell;
+    App app;
+    int width, height, next_w, next_h;
+    int x, y, held;
+    uint32_t enter_serial;
+    bool configured, dirty, closed, crosshair;
+    int repeat_rate, repeat_delay, repeat_key;
+    unsigned repeat_mods;
+    long long repeat_at;
+} Client;
+
+static long long now_ms(void)
+{
+    struct timespec ts;
+    clock_gettime(CLOCK_MONOTONIC, &ts);
+    return ts.tv_sec * 1000LL + ts.tv_nsec / 1000000;
+}
+
+static void buffer_release(void *data, struct wl_buffer *buffer)
+{
+    (void)buffer;
+    ((Buffer *)data)->busy = false;
+}
+
+static const struct wl_buffer_listener buffer_listener = {.release = buffer_release};
+
+static void buffer_destroy(Buffer *b)
+{
+    if (b->buffer)
+        wl_buffer_destroy(b->buffer);
+    if (b->data)
+        munmap(b->data, (size_t)b->w * (size_t)b->h * 4);
+    memset(b, 0, sizeof *b);
+}
+
+static bool buffer_create(Client *c, Buffer *b, int w, int h)
+{
+    static unsigned serial;
+    char name[64];
+    snprintf(name, sizeof name, "/athpaint-%ld-%u", (long)getpid(), serial++);
+    int fd = shm_open(name, O_RDWR | O_CREAT | O_EXCL, 0600);
+    if (fd < 0)
+        return false;
+    shm_unlink(name);
+    size_t size = (size_t)w * (size_t)h * 4;
+    void *data = MAP_FAILED;
+    if (ftruncate(fd, (off_t)size) == 0)
+        data = mmap(NULL, size, PROT_READ | PROT_WRITE, MAP_SHARED, fd, 0);
+    if (data == MAP_FAILED) {
+        close(fd);
+        return false;
+    }
+    struct wl_shm_pool *pool = wl_shm_create_pool(c->shm, fd, (int32_t)size);
+    b->buffer = wl_shm_pool_create_buffer(pool, 0, w, h, w * 4, WL_SHM_FORMAT_XRGB8888);
+    wl_shm_pool_destroy(pool);
+    close(fd);
+    b->data = data;
+    b->w = w;
+    b->h = h;
+    wl_buffer_add_listener(b->buffer, &buffer_listener, b);
+    return true;
+}
+
+static void update_cursor(Client *c, bool force)
+{
+    if (!c->pointer || !c->theme)
+        return;
+    bool cross = rect_contains(shell_canvas_rect(&c->shell), c->x, c->y) &&
+                 !c->app.dialog.active && c->shell.open_menu < 0;
+    if (!force && cross == c->crosshair)
+        return;
+    c->crosshair = cross;
+    struct wl_cursor *cursor = wl_cursor_theme_get_cursor(c->theme, cross ? "crosshair"
+                                                                          : "left_ptr");
+    if (!cursor)
+        cursor = wl_cursor_theme_get_cursor(c->theme, "left_ptr");
+    if (!cursor)
+        return;
+    struct wl_cursor_image *image = cursor->images[0];
+    wl_pointer_set_cursor(c->pointer, c->enter_serial, c->cursor_surface,
+                          (int32_t)image->hotspot_x, (int32_t)image->hotspot_y);
+    wl_surface_attach(c->cursor_surface, wl_cursor_image_get_buffer(image), 0, 0);
+    wl_surface_damage_buffer(c->cursor_surface, 0, 0, (int32_t)image->width,
+                             (int32_t)image->height);
+    wl_surface_commit(c->cursor_surface);
+}
+
+static void draw(Client *c)
+{
+    Buffer *b = !c->buffers[0].busy ? &c->buffers[0] : &c->buffers[1];
+    if (b->busy)
+        return;
+    int w = c->shell.w, h = c->shell.h;
+    if (b->w != w || b->h != h) {
+        buffer_destroy(b);
+        if (!buffer_create(c, b, w, h)) {
+            fprintf(stderr, "athpaint-wl: cannot allocate a shared memory buffer\n");
+            c->closed = true;
+            return;
+        }
+    }
+    if (!c->image || c->image->w != w || c->image->h != h) {
+        img_free(c->image);
+        c->image = img_new(w, h, 0);
+        if (!c->image)
+            return;
+    }
+    shell_render(&c->shell, c->image);
+    memcpy(b->data, c->image->px, (size_t)w * (size_t)h * 4);
+    char title[256];
+    app_title(&c->app, title, sizeof title);
+    xdg_toplevel_set_title(c->toplevel, title);
+    wl_surface_attach(c->surface, b->buffer, 0, 0);
+    wl_surface_damage_buffer(c->surface, 0, 0, w, h);
+    wl_surface_commit(c->surface);
+    b->busy = true;
+    c->dirty = false;
+}
+
+static unsigned modifiers(const Client *c)
+{
+    unsigned mods = 0;
+    if (c->state) {
+        if (xkb_state_mod_name_is_active(c->state, XKB_MOD_NAME_SHIFT, XKB_STATE_MODS_EFFECTIVE) > 0)
+            mods |= MOD_SHIFT;
+        if (xkb_state_mod_name_is_active(c->state, XKB_MOD_NAME_CTRL, XKB_STATE_MODS_EFFECTIVE) > 0)
+            mods |= MOD_CTRL;
+    }
+    return mods;
+}
+
+static void pointer_enter(void *data, struct wl_pointer *p, uint32_t serial,
+                          struct wl_surface *surface, wl_fixed_t x, wl_fixed_t y)
+{
+    (void)p;
+    (void)surface;
+    Client *c = data;
+    c->enter_serial = serial;
+    c->x = wl_fixed_to_int(x);
+    c->y = wl_fixed_to_int(y);
+    update_cursor(c, true);
+}
+
+static void pointer_leave(void *data, struct wl_pointer *p, uint32_t serial,
+                          struct wl_surface *surface)
+{
+    (void)data;
+    (void)p;
+    (void)serial;
+    (void)surface;
+}
+
+static void pointer_motion(void *data, struct wl_pointer *p, uint32_t time, wl_fixed_t x,
+                           wl_fixed_t y)
+{
+    (void)p;
+    (void)time;
+    Client *c = data;
+    c->x = wl_fixed_to_int(x);
+    c->y = wl_fixed_to_int(y);
+    shell_pointer(&c->shell, c->held ? PTR_DRAG : PTR_MOVE, c->x, c->y, c->held, modifiers(c));
+    update_cursor(c, false);
+    c->dirty = true;
+}
+
+static void pointer_button(void *data, struct wl_pointer *p, uint32_t serial, uint32_t time,
+                           uint32_t code, uint32_t state)
+{
+    (void)p;
+    (void)time;
+    Client *c = data;
+    int button = code == BUTTON_LEFT ? 1 : code == BUTTON_MIDDLE ? 2
+                 : code == BUTTON_RIGHT ? 3 : 0;
+    if (!button)
+        return;
+    if (state == WL_POINTER_BUTTON_STATE_PRESSED) {
+        if (c->held)
+            return;
+        c->held = button;
+        ShellAction action = shell_pointer(&c->shell, PTR_DOWN, c->x, c->y, button, modifiers(c));
+        if (action == SHELL_MOVE)
+            xdg_toplevel_move(c->toplevel, c->seat, serial);
+        else if (action == SHELL_RESIZE)
+            xdg_toplevel_resize(c->toplevel, c->seat, serial,
+                                XDG_TOPLEVEL_RESIZE_EDGE_BOTTOM_RIGHT);
+        if (action != SHELL_NONE)
+            c->held = 0;
+    } else if (button == c->held) {
+        shell_pointer(&c->shell, PTR_UP, c->x, c->y, button, modifiers(c));
+        c->held = 0;
+    }
+    update_cursor(c, false);
+    c->dirty = true;
+}
+
+static void pointer_axis(void *data, struct wl_pointer *p, uint32_t time, uint32_t axis,
+                         wl_fixed_t value)
+{
+    (void)p;
+    (void)time;
+    Client *c = data;
+    int step = wl_fixed_to_double(value) > 0 ? 1 : -1;
+    bool horizontal = axis == WL_POINTER_AXIS_HORIZONTAL_SCROLL;
+    shell_wheel(&c->shell, c->x, c->y, horizontal ? step : 0, horizontal ? 0 : step, modifiers(c));
+    c->dirty = true;
+}
+
+static const struct wl_pointer_listener pointer_listener = {
+    .enter = pointer_enter,
+    .leave = pointer_leave,
+    .motion = pointer_motion,
+    .button = pointer_button,
+    .axis = pointer_axis,
+};
+
+static void keyboard_keymap(void *data, struct wl_keyboard *k, uint32_t format, int32_t fd,
+                            uint32_t size)
+{
+    (void)k;
+    Client *c = data;
+    if (format == WL_KEYBOARD_KEYMAP_FORMAT_XKB_V1) {
+        char *map = mmap(NULL, size, PROT_READ, MAP_PRIVATE, fd, 0);
+        if (map != MAP_FAILED) {
+            xkb_state_unref(c->state);
+            xkb_keymap_unref(c->keymap);
+            c->keymap = xkb_keymap_new_from_buffer(c->xkb, map, strnlen(map, size),
+                                                   XKB_KEYMAP_FORMAT_TEXT_V1,
+                                                   XKB_KEYMAP_COMPILE_NO_FLAGS);
+            c->state = c->keymap ? xkb_state_new(c->keymap) : NULL;
+            munmap(map, size);
+        }
+    }
+    close(fd);
+}
+
+static void keyboard_enter(void *data, struct wl_keyboard *k, uint32_t serial,
+                           struct wl_surface *surface, struct wl_array *keys)
+{
+    (void)data;
+    (void)k;
+    (void)serial;
+    (void)surface;
+    (void)keys;
+}
+
+static void keyboard_leave(void *data, struct wl_keyboard *k, uint32_t serial,
+                           struct wl_surface *surface)
+{
+    (void)k;
+    (void)serial;
+    (void)surface;
+    ((Client *)data)->repeat_key = 0;
+}
+
+static int translate(const Client *c, uint32_t code)
+{
+    xkb_keysym_t sym = xkb_state_key_get_one_sym(c->state, code);
+    switch (sym) {
+    case XKB_KEY_Escape:
+        return KEY_ESCAPE;
+    case XKB_KEY_Return:
+    case XKB_KEY_KP_Enter:
+        return KEY_ENTER;
+    case XKB_KEY_Delete:
+        return KEY_DELETE;
+    case XKB_KEY_Left:
+        return KEY_LEFT;
+    case XKB_KEY_Right:
+        return KEY_RIGHT;
+    case XKB_KEY_Up:
+        return KEY_UP;
+    case XKB_KEY_Down:
+        return KEY_DOWN;
+    case XKB_KEY_BackSpace:
+        return SHELL_KEY_BACKSPACE;
+    case XKB_KEY_Tab:
+        return SHELL_KEY_TAB;
+    default: {
+        uint32_t u = xkb_keysym_to_utf32(sym);
+        return u >= 32 && u < 127 ? (int)u : 0;
+    }
+    }
+}
+
+static void keyboard_key(void *data, struct wl_keyboard *k, uint32_t serial, uint32_t time,
+                         uint32_t key, uint32_t state)
+{
+    (void)k;
+    (void)serial;
+    (void)time;
+    Client *c = data;
+    if (!c->state)
+        return;
+    int translated = translate(c, key + 8);
+    if (state != WL_KEYBOARD_KEY_STATE_PRESSED) {
+        c->repeat_key = 0;
+        return;
+    }
+    if (!translated)
+        return;
+    c->repeat_mods = modifiers(c);
+    shell_key(&c->shell, translated, c->repeat_mods);
+    c->repeat_key = (c->repeat_mods & MOD_CTRL) ? 0 : translated;
+    c->repeat_at = now_ms() + c->repeat_delay;
+    c->dirty = true;
+}
+
+static void keyboard_modifiers(void *data, struct wl_keyboard *k, uint32_t serial,
+                               uint32_t depressed, uint32_t latched, uint32_t locked,
+                               uint32_t group)
+{
+    (void)k;
+    (void)serial;
+    Client *c = data;
+    if (c->state)
+        xkb_state_update_mask(c->state, depressed, latched, locked, 0, 0, group);
+}
+
+static void keyboard_repeat(void *data, struct wl_keyboard *k, int32_t rate, int32_t delay)
+{
+    (void)k;
+    Client *c = data;
+    c->repeat_rate = rate;
+    c->repeat_delay = delay;
+}
+
+static const struct wl_keyboard_listener keyboard_listener = {
+    .keymap = keyboard_keymap,
+    .enter = keyboard_enter,
+    .leave = keyboard_leave,
+    .key = keyboard_key,
+    .modifiers = keyboard_modifiers,
+    .repeat_info = keyboard_repeat,
+};
+
+static void seat_capabilities(void *data, struct wl_seat *seat, uint32_t caps)
+{
+    Client *c = data;
+    if ((caps & WL_SEAT_CAPABILITY_POINTER) && !c->pointer) {
+        c->pointer = wl_seat_get_pointer(seat);
+        wl_pointer_add_listener(c->pointer, &pointer_listener, c);
+    }
+    if ((caps & WL_SEAT_CAPABILITY_KEYBOARD) && !c->keyboard) {
+        c->keyboard = wl_seat_get_keyboard(seat);
+        wl_keyboard_add_listener(c->keyboard, &keyboard_listener, c);
+    }
+}
+
+static void seat_name(void *data, struct wl_seat *seat, const char *name)
+{
+    (void)data;
+    (void)seat;
+    (void)name;
+}
+
+static const struct wl_seat_listener seat_listener = {
+    .capabilities = seat_capabilities,
+    .name = seat_name,
+};
+
+static void wm_ping(void *data, struct xdg_wm_base *wm, uint32_t serial)
+{
+    (void)data;
+    xdg_wm_base_pong(wm, serial);
+}
+
+static const struct xdg_wm_base_listener wm_listener = {.ping = wm_ping};
+
+static void surface_configure(void *data, struct xdg_surface *surface, uint32_t serial)
+{
+    Client *c = data;
+    xdg_surface_ack_configure(surface, serial);
+    shell_resize(&c->shell, c->next_w ? c->next_w : c->width, c->next_h ? c->next_h : c->height);
+    c->configured = true;
+    c->dirty = true;
+}
+
+static const struct xdg_surface_listener surface_listener = {.configure = surface_configure};
+
+static void toplevel_configure(void *data, struct xdg_toplevel *t, int32_t w, int32_t h,
+                               struct wl_array *states)
+{
+    (void)t;
+    (void)states;
+    Client *c = data;
+    c->next_w = w;
+    c->next_h = h;
+}
+
+static void toplevel_close(void *data, struct xdg_toplevel *t)
+{
+    (void)t;
+    Client *c = data;
+    if (c->app.dialog.active)
+        app_dialog_cancel(&c->app);
+    app_command(&c->app, CMD_QUIT, 0);
+    c->dirty = true;
+}
+
+static const struct xdg_toplevel_listener toplevel_listener = {
+    .configure = toplevel_configure,
+    .close = toplevel_close,
+};
+
+static void decoration_configure(void *data, struct zxdg_toplevel_decoration_v1 *d,
+                                 uint32_t mode)
+{
+    (void)d;
+    Client *c = data;
+    c->shell.decorate = mode != ZXDG_TOPLEVEL_DECORATION_V1_MODE_SERVER_SIDE;
+    c->dirty = true;
+}
+
+static const struct zxdg_toplevel_decoration_v1_listener decoration_listener = {
+    .configure = decoration_configure,
+};
+
+static void registry_global(void *data, struct wl_registry *reg, uint32_t name,
+                            const char *iface, uint32_t version)
+{
+    Client *c = data;
+    if (!strcmp(iface, wl_compositor_interface.name) && version >= 4) {
+        c->compositor = wl_registry_bind(reg, name, &wl_compositor_interface, 4);
+    } else if (!strcmp(iface, wl_shm_interface.name)) {
+        c->shm = wl_registry_bind(reg, name, &wl_shm_interface, 1);
+    } else if (!strcmp(iface, wl_seat_interface.name) && !c->seat) {
+        c->seat = wl_registry_bind(reg, name, &wl_seat_interface, version < 4 ? version : 4);
+        wl_seat_add_listener(c->seat, &seat_listener, c);
+    } else if (!strcmp(iface, xdg_wm_base_interface.name)) {
+        c->wm = wl_registry_bind(reg, name, &xdg_wm_base_interface, 1);
+        xdg_wm_base_add_listener(c->wm, &wm_listener, c);
+    } else if (!strcmp(iface, zxdg_decoration_manager_v1_interface.name)) {
+        c->decorations =
+            wl_registry_bind(reg, name, &zxdg_decoration_manager_v1_interface, 1);
+    }
+}
+
+static void registry_remove(void *data, struct wl_registry *reg, uint32_t name)
+{
+    (void)data;
+    (void)reg;
+    (void)name;
+}
+
+static const struct wl_registry_listener registry_listener = {
+    .global = registry_global,
+    .global_remove = registry_remove,
+};
+
+static bool connect_window(Client *c)
+{
+    c->display = wl_display_connect(NULL);
+    if (!c->display) {
+        fprintf(stderr, "athpaint-wl: cannot connect to a Wayland compositor\n");
+        return false;
+    }
+    c->xkb = xkb_context_new(XKB_CONTEXT_NO_FLAGS);
+    struct wl_registry *registry = wl_display_get_registry(c->display);
+    wl_registry_add_listener(registry, &registry_listener, c);
+    wl_display_roundtrip(c->display);
+    if (!c->compositor || !c->shm || !c->wm || !c->xkb) {
+        fprintf(stderr, "athpaint-wl: compositor lacks required interfaces\n");
+        return false;
+    }
+    c->surface = wl_compositor_create_surface(c->compositor);
+    c->cursor_surface = wl_compositor_create_surface(c->compositor);
+    c->theme = wl_cursor_theme_load(NULL, 24, c->shm);
+    c->xdg_surface = xdg_wm_base_get_xdg_surface(c->wm, c->surface);
+    xdg_surface_add_listener(c->xdg_surface, &surface_listener, c);
+    c->toplevel = xdg_surface_get_toplevel(c->xdg_surface);
+    xdg_toplevel_add_listener(c->toplevel, &toplevel_listener, c);
+    xdg_toplevel_set_app_id(c->toplevel, "athpaint");
+    xdg_toplevel_set_min_size(c->toplevel, SHELL_MIN_W, SHELL_MIN_H);
+    if (c->decorations) {
+        c->decoration = zxdg_decoration_manager_v1_get_toplevel_decoration(c->decorations,
+                                                                           c->toplevel);
+        zxdg_toplevel_decoration_v1_add_listener(c->decoration, &decoration_listener, c);
+        zxdg_toplevel_decoration_v1_set_mode(c->decoration,
+                                             ZXDG_TOPLEVEL_DECORATION_V1_MODE_SERVER_SIDE);
+    }
+    wl_surface_commit(c->surface);
+    return true;
+}
+
+static void run(Client *c)
+{
+    long long tick_at = now_ms();
+    while (!c->closed && !c->app.quit) {
+        while (wl_display_prepare_read(c->display) != 0)
+            wl_display_dispatch_pending(c->display);
+        if (c->configured && c->dirty)
+            draw(c);
+        if (wl_display_flush(c->display) < 0 && errno != EAGAIN) {
+            wl_display_cancel_read(c->display);
+            break;
+        }
+        struct pollfd fd = {.fd = wl_display_get_fd(c->display), .events = POLLIN};
+        if (poll(&fd, 1, TICK_MS) > 0) {
+            if (wl_display_read_events(c->display) < 0)
+                break;
+        } else {
+            wl_display_cancel_read(c->display);
+        }
+        if (wl_display_dispatch_pending(c->display) < 0)
+            break;
+        long long now = now_ms();
+        if (c->repeat_key && c->repeat_rate > 0 && now >= c->repeat_at) {
+            shell_key(&c->shell, c->repeat_key, c->repeat_mods);
+            c->repeat_at = now + 1000 / c->repeat_rate;
+            c->dirty = true;
+        }
+        if (now - tick_at >= TICK_MS) {
+            tick_at = now;
+            bool spraying = c->app.down && c->app.tool == TOOL_AIRBRUSH;
+            app_tick(&c->app);
+            if (view_tick(&c->app) || spraying)
+                c->dirty = true;
+        }
+    }
+}
+
+static void disconnect(Client *c)
+{
+    buffer_destroy(&c->buffers[0]);
+    buffer_destroy(&c->buffers[1]);
+    if (c->theme)
+        wl_cursor_theme_destroy(c->theme);
+    xkb_state_unref(c->state);
+    xkb_keymap_unref(c->keymap);
+    xkb_context_unref(c->xkb);
+    if (c->display)
+        wl_display_disconnect(c->display);
+}
+
+int main(int argc, char **argv)
+{
+    const char *open_path = NULL, *script = NULL, *shot = NULL;
+    for (int i = 1; i < argc; i++) {
+        if (!strcmp(argv[i], "--snapshot") && i + 1 < argc)
+            shot = argv[++i];
+        else if (!strcmp(argv[i], "--script") && i + 1 < argc)
+            script = argv[++i];
+        else if (argv[i][0] != '-' && !open_path)
+            open_path = argv[i];
+        else {
+            fprintf(stderr, "usage: athpaint-wl [--script FILE.lua] [--snapshot OUT.png] [IMAGE]\n");
+            return EXIT_FAILURE;
+        }
+    }
+    static Client c;
+    if (!app_init(&c.app, 640, 480))
+        return EXIT_FAILURE;
+    if (open_path && !app_open(&c.app, open_path))
+        fprintf(stderr, "athpaint-wl: %s\n", c.app.message);
+    if (script && !script_run_file(&c.app, script))
+        fprintf(stderr, "athpaint-wl: %s\n", c.app.message);
+    c.width = 1024;
+    c.height = 720;
+    c.repeat_rate = 25;
+    c.repeat_delay = 500;
+    shell_init(&c.shell, &c.app, c.width, c.height, true);
+
+    int result = EXIT_SUCCESS;
+    if (shot) {
+        Image *img = img_new(c.shell.w, c.shell.h, 0);
+        if (img)
+            shell_render(&c.shell, img);
+        if (!img || !io_save(img, shot))
+            result = EXIT_FAILURE;
+        img_free(img);
+    } else if (connect_window(&c)) {
+        run(&c);
+    } else {
+        result = EXIT_FAILURE;
+    }
+    disconnect(&c);
+    img_free(c.image);
+    shell_free(&c.shell);
+    app_free(&c.app);
+    return result;
+}
