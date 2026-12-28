@@ -1,4 +1,5 @@
 #include "check.h"
+#include "io.h"
 #include "shell.h"
 #include "view.h"
 
@@ -62,8 +63,77 @@ int main(void)
     drag_panel(&s, PANEL_TOOLS, 400, 300);
     CHECK(app.docks[PANEL_TOOLS].side == DOCK_FLOAT);
     CHECK(shell_panel_rect(&s, PANEL_TOOLS).x == 390);
-    choose(&s, 2, 0);
+    choose(&s, 3, 0);
     CHECK(!app.docks[PANEL_TOOLS].visible);
+    choose(&s, 3, 0);
+    CHECK(app.docks[PANEL_TOOLS].visible);
+
+    Rect lay = shell_panel_rect(&s, PANEL_LAYERS);
+    shell_pointer(&s, PTR_DOWN, lay.x + 10, lay.y + 6, 1, 0);
+    shell_pointer(&s, PTR_DRAG, 15, 300, 1, 0);
+    CHECK(app.drag.moving && app.drag.hint_side == DOCK_LEFT && app.drag.hint.w > 0);
+    shell_render(&s, out);
+    Rect hint = app.drag.hint;
+    uint32_t edge = img_get(out, hint.x + 1, hint.y + hint.h / 2);
+    CHECK(edge == 0xffffff55u || edge == 0xff0000aau);
+    CHECK(io_save(out, "dock_hint.png"));
+    CHECK(shell_cursor(&s, 15, 300) == CUR_MOVE);
+    shell_pointer(&s, PTR_UP, 15, 300, 1, 0);
+    CHECK(!app.drag.active && app.docks[PANEL_LAYERS].side == DOCK_LEFT);
+    drag_panel(&s, PANEL_LAYERS, 1018, 400);
+    CHECK(app.docks[PANEL_LAYERS].side == DOCK_RIGHT);
+
+    app_command(&app, CMD_TOOL, TOOL_PENCIL);
+    Rect cv = shell_canvas_rect(&s);
+    CHECK(shell_cursor(&s, cv.x + 100, cv.y + 100) == CUR_PENCIL);
+    CHECK(shell_cursor(&s, cv.x + 2, cv.y + 2) == CUR_ARROW);
+    CHECK(shell_cursor(&s, 5, 30) == CUR_ARROW);
+    app_command(&app, CMD_TOOL, TOOL_FILL);
+    CHECK(shell_cursor(&s, cv.x + 100, cv.y + 100) == CUR_FILL);
+
+    app_command(&app, CMD_MESH_PRIM, MESH_ICOSA);
+    CHECK(app.tool == TOOL_MESH && app.docks[PANEL_MESH].visible);
+    shell_render(&s, out);
+    CHECK(io_save(out, "ui_mesh.png"));
+    app_command(&app, CMD_MESH_OP, MOP_CLEAR);
+    app_command(&app, CMD_TOOL, TOOL_GRAPH);
+    static const Point gp[4] = {{40, 40}, {150, 50}, {120, 140}, {40, 120}};
+    for (int i = 0; i < 4; i++) {
+        app_pointer(&app, PTR_DOWN, gp[i].x, gp[i].y, 1, 0);
+        app_pointer(&app, PTR_UP, gp[i].x, gp[i].y, 1, 0);
+    }
+    for (int i = 0; i < 4; i++) {
+        app_pointer(&app, PTR_DOWN, gp[i].x, gp[i].y, 1, 0);
+        app_pointer(&app, PTR_UP, gp[(i + 1) % 4].x, gp[(i + 1) % 4].y, 1, 0);
+    }
+    app_command(&app, CMD_GRAPH_ALGO, GA_KRUSKAL);
+    shell_render(&s, out);
+    CHECK(io_save(out, "ui_graph.png"));
+    app_command(&app, CMD_GRAPH_CLEAR, 0);
+    app_command(&app, CMD_TOOL, TOOL_PENCIL);
+
+    Rect layers = shell_panel_rect(&s, PANEL_LAYERS);
+    Item layer_items[UI_ITEMS];
+    int lw, lh;
+    int ln = ui_panel_items(&app, PANEL_LAYERS, false, layer_items, &lw, &lh);
+    CHECK(ln > 12 && layer_items[0].cmd == CMD_LAYER_ADD);
+    click(&s, (Rect){layers.x + layer_items[0].rect.x, layers.y + layer_items[0].rect.y,
+                     layer_items[0].rect.w, layer_items[0].rect.h});
+    CHECK(doc_count(&app.doc, true) == 2);
+    Rect history = shell_panel_rect(&s, PANEL_HISTORY);
+    Item hist_items[UI_ITEMS];
+    int hn = ui_panel_items(&app, PANEL_HISTORY, false, hist_items, &lw, &lh);
+    int first_row = -1;
+    for (int i = 0; i < hn; i++)
+        if (hist_items[i].cmd == CMD_HIST_GOTO) {
+            first_row = i;
+            break;
+        }
+    CHECK(first_row >= 0);
+    click(&s, (Rect){history.x + hist_items[first_row].rect.x,
+                     history.y + hist_items[first_row].rect.y, hist_items[first_row].rect.w,
+                     hist_items[first_row].rect.h});
+    CHECK(doc_count(&app.doc, true) == 1);
 
     choose(&s, 0, 0);
     CHECK(app.dialog.active);

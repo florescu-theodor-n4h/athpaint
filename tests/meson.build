@@ -1,9 +1,16 @@
-foreach name : ['core', 'script', 'shell']
+unit_tests = ['core', 'graph', 'mesh', 'gif', 'layers', 'hist', 'l10n', 'features']
+integration_tests = ['script', 'shell']
+
+foreach name : unit_tests + integration_tests
   deps = name == 'shell' ? [shell_dep] : [core_dep]
   test(name, executable('test_' + name, 'test_' + name + '.c', dependencies: deps),
-    suite: name == 'core' ? 'unit' : 'integration',
+    suite: unit_tests.contains(name) ? 'unit' : 'integration',
     workdir: meson.current_build_dir())
 endforeach
+
+test('catalogs', lua_prog,
+  args: [files('../tools/catalog.lua'), 'check', meson.project_source_root(), po_files],
+  suite: 'unit')
 
 xvfb = find_program('xvfb-run', required: false)
 if build_xaw and xvfb.found()

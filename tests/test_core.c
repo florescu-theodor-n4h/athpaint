@@ -129,7 +129,7 @@ static void test_cancel_keeps_history(void)
     app_pointer(&app, PTR_DOWN, 2, 2, 1, 0);
     app_pointer(&app, PTR_DRAG, 20, 20, 1, 0);
     app_key(&app, KEY_ESCAPE, 0);
-    CHECK(app.nundo == 1 && img_get(app.image, 5, 1) == BLACK);
+    CHECK(app.hist.count == 2 && img_get(app.image, 5, 1) == BLACK);
     app_free(&app);
 }
 
