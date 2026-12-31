@@ -126,6 +126,16 @@ static const MenuEntry graph_menu[] = {
     {"Bridges", "", CMD_GRAPH_ALGO, GA_BRIDGES},
     {"Cuts", "", CMD_GRAPH_ALGO, GA_CUTS},
     {"Draw to layer", "", CMD_GRAPH_STAMP, 0},
+    {"Report", "", CMD_GRAPH_REPORT, 0},
+    {"Tree to new layer", "", CMD_GRAPH_TREE, 0},
+    {"From picture regions", "", CMD_GRAPH_SOURCE, SRC_REGIONS},
+    {"From 3D struts", "", CMD_GRAPH_SOURCE, SRC_STRUTS},
+};
+static const MenuEntry demo_menu[] = {
+    {"Directory tree...", "", CMD_GRAPH_SOURCE, SRC_FILES},
+    {"Process tree", "", CMD_GRAPH_SOURCE, SRC_PROCESSES},
+    {"Network routes", "", CMD_GRAPH_SOURCE, SRC_ROUTES},
+    {"Device tree", "", CMD_GRAPH_SOURCE, SRC_DEVICES},
 };
 static const MenuEntry mesh_menu[] = {
     {"Cube", "", CMD_SCENE_ADD, MESH_CUBE},
@@ -182,7 +192,8 @@ const Menu ui_menus[] = {
     {"Layer", layer_menu, COUNT(layer_menu)},  {"Image", image_menu, COUNT(image_menu)},
     {"Effects", effect_menu, COUNT(effect_menu)},
     {"Graph", graph_menu, COUNT(graph_menu)},  {"3D", mesh_menu, COUNT(mesh_menu)},
-    {"Colors", color_menu, COUNT(color_menu)}, {"Help", help_menu, COUNT(help_menu)},
+    {"Colors", color_menu, COUNT(color_menu)}, {"Demos", demo_menu, COUNT(demo_menu)},
+    {"Help", help_menu, COUNT(help_menu)},
     {"Settings", settings_menu, COUNT(settings_menu)},
 };
 const int ui_menu_count = COUNT(ui_menus);
@@ -395,6 +406,8 @@ static void graph_items(const App *app, Item *items, int *n)
     add(items, n, ITEM_BUTTON, _("Directed"), CMD_GRAPH_DIRECTED, 0, gs->g.directed);
     add(items, n, ITEM_BUTTON, _("Clear"), CMD_GRAPH_CLEAR, 0, false);
     add(items, n, ITEM_BUTTON, _("Draw"), CMD_GRAPH_STAMP, 0, false);
+    add(items, n, ITEM_BUTTON, _("Report"), CMD_GRAPH_REPORT, 0, false);
+    add(items, n, ITEM_BUTTON, _("Tree"), CMD_GRAPH_TREE, 0, false);
     add(items, n, ITEM_BUTTON, _("Regions"), CMD_REGIONS, 0, false);
     add(items, n, ITEM_BUTTON, _("Maze"), CMD_TOOL, TOOL_MAZE, app->tool == TOOL_MAZE);
     char label[48];

@@ -10,7 +10,7 @@ local sources = {
     "src/core/ribbon.c",
     "src/core/appscene.c", "src/core/scene.c", "src/core/scene_io.c", "src/core/scene_pick.c",
     "src/core/scene_render.c", "src/core/scene_rig.c", "src/core/scene_sim.c",
-    "src/core/scene_view.c", "src/core/scene_link.c", "src/core/pick.c", "src/core/script_none.c",
+    "src/core/scene_view.c", "src/core/scene_link.c", "src/core/pick.c", "src/core/report.c", "src/core/script_none.c",
     "src/wl/shell.c", "src/wl/main.c", "src/xaw/main.c",
 }
 

@@ -12,6 +12,7 @@
 #include "l10n.h"
 #include "layers.h"
 #include "mesh.h"
+#include "sysgraph.h"
 #include "tools.h"
 #include "units.h"
 
@@ -59,6 +60,10 @@ typedef enum {
     CMD_CUSTOM_COLOR, CMD_COLOR_ADD, CMD_SCREEN_PICK, CMD_GRID, CMD_EFFECT, CMD_GRAPH_REPORT,
     CMD_GRAPH_TREE, CMD_GRAPH_SOURCE, CMD_TOLERANCE, CMD_FRACTAL
 } Command;
+
+typedef enum {
+    SRC_REGIONS, SRC_STRUTS, SRC_FILES, SRC_PROCESSES, SRC_ROUTES, SRC_DEVICES
+} GraphSource;
 
 typedef enum {
     SOP_RUN, SOP_STEP, SOP_RESET, SOP_AXIS, SOP_SNAP, SOP_GRAVITY, SOP_GROUND, SOP_GRID,
@@ -128,6 +133,8 @@ typedef struct {
     int *vcolor;
     bool *ehi;
     int *vlabel;
+    char (*names)[GRAPH_NAME];
+    bool structure;
     GraphAlgo algo;
     char info[96];
 } GraphState;

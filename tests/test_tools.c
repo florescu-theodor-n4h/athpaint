@@ -6,9 +6,13 @@
 #include "help.h"
 #include "io.h"
 #include "png_mini.h"
+#include "report.h"
+#include "scene.h"
+#include "view.h"
 
 #include <stdlib.h>
 #include <string.h>
+#include <sys/stat.h>
 
 static unsigned char *slurp(const char *path, size_t *len)
 {
@@ -163,11 +167,145 @@ static void test_app_tools(void)
     app_free(&app);
 }
 
+static void put_file(const char *path, const char *text)
+{
+    FILE *f = fopen(path, "w");
+    CHECK(f && fputs(text, f) >= 0);
+    if (f)
+        fclose(f);
+}
+
+static void test_system_graphs(void)
+{
+    mkdir("tree_demo", 0700);
+    mkdir("tree_demo/sub", 0700);
+    put_file("tree_demo/a.txt", "a");
+    put_file("tree_demo/sub/b$\".txt", "b");
+    mkdir("proc_demo", 0700);
+    mkdir("proc_demo/1", 0700);
+    mkdir("proc_demo/7", 0700);
+    put_file("proc_demo/1/stat", "1 (init) S 0 1 1\n");
+    put_file("proc_demo/7/stat", "7 (odd ) name) S 1 7 7\n");
+    put_file("route_demo",
+             "Iface\tDestination\tGateway\tFlags\tRefCnt\tUse\tMetric\tMask\n"
+             "eth0\t00000000\t0101A8C0\t0003\t0\t0\t0\t00000000\n"
+             "eth0\t0001A8C0\t00000000\t0001\t0\t0\t0\t00FFFFFF\n");
+
+    static const struct {
+        SysKind kind;
+        const char *path;
+        int n, m;
+    } cases[] = {
+        {SYS_FILES, "tree_demo", 4, 3},
+        {SYS_PROCESSES, "proc_demo", 2, 1},
+        {SYS_ROUTES, "route_demo", 5, 4},
+    };
+    for (size_t i = 0; i < sizeof cases / sizeof cases[0]; i++) {
+        Graph g;
+        char(*names)[GRAPH_NAME] = NULL;
+        graph_init(&g, false);
+        CHECK(sys_graph(cases[i].kind, cases[i].path, &g, &names));
+        CHECK(g.n == cases[i].n && g.m == cases[i].m && g.directed);
+        graph_free(&g);
+        free(names);
+    }
+    Graph g;
+    char(*names)[GRAPH_NAME] = NULL;
+    graph_init(&g, false);
+    CHECK(!sys_graph(SYS_FILES, "no_such_place", &g, &names) && !names);
+    graph_free(&g);
+}
+
+static void follow(App *app, const char *target)
+{
+    Image *out = img_new(app->view_w, app->view_h, 0);
+    view_render(app, out);
+    Rect r = {0};
+    CHECK(help_link_rect(app, target, &r));
+    view_input(app, PTR_DOWN, r.x + r.w / 2, r.y + r.h / 2, 1, 0);
+    view_input(app, PTR_UP, r.x + r.w / 2, r.y + r.h / 2, 1, 0);
+    img_free(out);
+}
+
+static void test_reports(void)
+{
+    App app;
+    CHECK(app_init(&app, 320, 240));
+    app.view_w = 640;
+    app.view_h = 900;
+
+    app_command(&app, CMD_GRAPH_REPORT, 0);
+    CHECK(!app.help);
+    app_command(&app, CMD_GRAPH_SOURCE, SRC_FILES);
+    snprintf(app.dialog.values[0], sizeof app.dialog.values[0], "tree_demo");
+    app_dialog_submit(&app);
+    CHECK(app.gs.g.n == 4 && app.tool == TOOL_GRAPH);
+    CHECK(app.help && !strcmp(help_page(&app), REPORT_PAGE));
+    CHECK(app.gs.g.pos[0].y < app.gs.g.pos[1].y);
+
+    size_t len = 0;
+    char *text = report_text(&app, &len);
+    CHECK(text && strstr(text, "a.txt") && strstr(text, "b$$'.txt"));
+    free(text);
+
+    char target[32];
+    snprintf(target, sizeof target, "cmd:algo:%d", GA_DFS);
+    follow(&app, target);
+    CHECK(app.gs.algo == GA_DFS && app.help);
+    follow(&app, "cmd:report");
+    CHECK(app.dialog.active);
+    snprintf(app.dialog.values[0], sizeof app.dialog.values[0], "graph.DD");
+    app_dialog_submit(&app);
+    FILE *saved = fopen("graph.DD", "r");
+    CHECK(saved != NULL);
+    if (saved)
+        fclose(saved);
+
+    int layers = doc_count(&app.doc, true);
+    follow(&app, "cmd:tree");
+    CHECK(!app.help && doc_count(&app.doc, true) == layers + 1);
+    Image *blank = img_new(320, 240, 0);
+    CHECK(!same(blank, app.image));
+    img_free(blank);
+
+    app_command(&app, CMD_GRAPH_CLEAR, 0);
+    CHECK(!app.gs.names);
+    app_command(&app, CMD_LAYER_DEL, 0);
+    img_fill_rect(app.image, (Rect){0, 0, 320, 240}, 0xffffffffu);
+    img_fill_rect(app.image, (Rect){160, 0, 1, 240}, 0xff000000u);
+    app.bg = 0xffffffffu;
+    app_command(&app, CMD_GRAPH_SOURCE, SRC_REGIONS);
+    CHECK(app.gs.g.n == 2 && app.gs.g.m == 1);
+    help_close(&app);
+
+    app_command(&app, CMD_GRAPH_SOURCE, SRC_STRUTS);
+    CHECK(app.gs.g.n == 2);
+    app_command(&app, CMD_SCENE_ADD, MESH_CUBE);
+    Scene *s = app.ms.scene;
+    CHECK(s != NULL);
+    if (s) {
+        int a = scene_add_node(s, (V3){0, 0, 0}), b = scene_add_node(s, (V3){2, 0, 0});
+        int c = scene_add_node(s, (V3){1, 2, 0}), d = scene_add_node(s, (V3){4, 2, 0});
+        scene_add_link(s, a, b, LINK_STRUT, 0);
+        scene_add_link(s, b, c, LINK_STRUT, 0);
+        scene_add_link(s, c, a, LINK_STRUT, 0);
+        scene_add_link(s, c, d, LINK_CONNECTOR, 0);
+        app_command(&app, CMD_GRAPH_SOURCE, SRC_STRUTS);
+        CHECK(app.gs.g.n == 4 && app.gs.g.m == 4 && app.gs.structure);
+        text = report_text(&app, &len);
+        CHECK(text && strstr(text, "Maxwell count: 2") && strstr(text, "Weak joint:"));
+        free(text);
+    }
+    app_free(&app);
+}
+
 int main(void)
 {
     test_png();
     test_maze();
     test_app_tools();
+    test_system_graphs();
+    test_reports();
     CHECK(help_about_picture() && help_about_picture()->w == ABOUT_W);
     return CHECK_RESULT();
 }

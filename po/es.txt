@@ -97,6 +97,40 @@ Edit foreground...	Editar primer plano...
 Ellipse	Elipse
 Enter #rrggbb or #rrggbbaa. Alpha 0 is clear, 255 is solid.	Introduzca #rrggbb o #rrggbbaa. Alfa 0 es transparente, 255 opaco.
 Alpha	Alfa
+%d more not shown	%d más sin mostrar
+%d vertices, %d edges, %d pieces	%d vértices, %d aristas, %d piezas
+A DolDoc page.	Una página DolDoc.
+Back to painting	Volver a pintar
+Demos	Demos
+Device tree	Árbol de dispositivos
+Directory to read.	Directorio a leer.
+Directory tree	Árbol de directorios
+Directory tree...	Árbol de directorios...
+Draw graph on new layer	Grafo en capa nueva
+Draw tree on new layer	Árbol en capa nueva
+Edges go both ways.	Las aristas van en ambos sentidos.
+Edges have a direction.	Las aristas tienen dirección.
+From 3D struts	Desde las vigas 3D
+From picture regions	Desde regiones de la imagen
+Graph report	Informe del grafo
+Independent cycles: %d	Ciclos independientes: %d
+Joint %d	Nudo %d
+Links	Enlaces
+Maxwell count: %d (above 0 it can flex)	Número de Maxwell: %d (sobre 0 puede ceder)
+Network routes	Rutas de red
+No graph found there	No se encontró ningún grafo ahí
+None: no single edge or vertex splits it.	Ninguno: ninguna arista o vértice lo parte.
+Only link: %s - %s	Único enlace: %s - %s
+Pin %d	Fijo %d
+Process tree	Árbol de procesos
+Report	Informe
+Save report	Guardar informe
+Tree	Árbol
+Tree to new layer	Árbol a capa nueva
+Value	Valor
+Vertices	Vértices
+Weak joint: %s	Nudo débil: %s
+Weak spots	Puntos débiles
 Blur	Desenfocar
 Brighter	Más claro
 Click inside a shape or selection.	Clic dentro de una forma o selección.

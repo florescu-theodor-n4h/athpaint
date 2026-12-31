@@ -6,6 +6,7 @@
 #include "doldoc_sprite.h"
 #include "font.h"
 #include "io.h"
+#include "report.h"
 #include "ribbon.h"
 #include "script.h"
 
@@ -285,6 +286,11 @@ static DolDoc *parse_page(App *app, const char *page)
         if (text)
             doc = doldoc_parse(text, len);
         free(text);
+    } else if (!strcmp(page, REPORT_PAGE)) {
+        char *text = report_text(app, &len);
+        if (text)
+            doc = doldoc_parse(text, len);
+        free(text);
     } else if (find_doc(page)) {
         const HelpDoc *d = find_doc(page);
         doc = doldoc_parse(d->text, d->len);
@@ -417,6 +423,19 @@ static void run_link(App *app, const char *what)
     if (!strncmp(what, "tool:", 5)) {
         app_command(app, CMD_TOOL, atoi(what + 5));
         help_close(app);
+        return;
+    }
+    if (!strncmp(what, "algo:", 5)) {
+        app_command(app, CMD_GRAPH_ALGO, atoi(what + 5));
+        app_command(app, CMD_GRAPH_REPORT, 0);
+        return;
+    }
+    if (!strcmp(what, "tree") || !strcmp(what, "draw")) {
+        app_command(app, CMD_GRAPH_TREE, what[0] == 'd');
+        return;
+    }
+    if (!strcmp(what, "report")) {
+        app_command(app, CMD_GRAPH_REPORT, 1);
         return;
     }
     for (int i = 0; i < COUNT(commands); i++)
@@ -615,7 +634,7 @@ static bool form_key(App *app, int key)
 bool help_save(App *app)
 {
     Help *h = app->help;
-    if (!h || find_doc(h->page) || !strcmp(h->page, HOME))
+    if (!h || find_doc(h->page) || !strcmp(h->page, HOME) || !strcmp(h->page, REPORT_PAGE))
         return false;
     char temp[600];
     bool ok = snprintf(temp, sizeof temp, "%s.tmp%ld", h->page, (long)getpid()) <

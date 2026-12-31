@@ -10,6 +10,7 @@
 #define PIX_MAX_AREA 16000000
 
 int img_components(const Image *img, int *label);
+int img_region_graph(const Image *img, uint32_t target, int gap, Graph *g, int *vertex);
 int img_regions_color(Image *img, uint32_t target, int gap, const uint32_t *palette, int npalette);
 int pixel_path(const Image *img, Point a, Point b, Point *out, int max);
 

@@ -34,7 +34,7 @@
 
 #define TICK_MS 33
 #define MENU_ENTRIES 24
-#define MENU_MAX 12
+#define MENU_MAX 16
 #define CLIP_TIMEOUT_MS 1500
 
 typedef struct {

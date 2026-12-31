@@ -97,6 +97,40 @@ Edit foreground...	Vordergrund ändern...
 Ellipse	Ellipse
 Enter #rrggbb or #rrggbbaa. Alpha 0 is clear, 255 is solid.	#rrggbb oder #rrggbbaa eingeben. Alpha 0 ist klar, 255 ist deckend.
 Alpha	Alpha
+%d more not shown	%d weitere nicht gezeigt
+%d vertices, %d edges, %d pieces	%d Knoten, %d Kanten, %d Teile
+A DolDoc page.	Eine DolDoc-Seite.
+Back to painting	Zurück zum Malen
+Demos	Demos
+Device tree	Gerätebaum
+Directory to read.	Zu lesendes Verzeichnis.
+Directory tree	Verzeichnisbaum
+Directory tree...	Verzeichnisbaum...
+Draw graph on new layer	Graph auf neue Ebene
+Draw tree on new layer	Baum auf neue Ebene
+Edges go both ways.	Kanten gehen in beide Richtungen.
+Edges have a direction.	Kanten haben eine Richtung.
+From 3D struts	Aus 3D-Streben
+From picture regions	Aus Bildregionen
+Graph report	Graphbericht
+Independent cycles: %d	Unabhängige Zyklen: %d
+Joint %d	Gelenk %d
+Links	Kanten
+Maxwell count: %d (above 0 it can flex)	Maxwell-Zahl: %d (über 0 kann es nachgeben)
+Network routes	Netzwerkrouten
+No graph found there	Dort kein Graph gefunden
+None: no single edge or vertex splits it.	Keine: keine einzelne Kante, kein Knoten trennt es.
+Only link: %s - %s	Einzige Verbindung: %s - %s
+Pin %d	Fixpunkt %d
+Process tree	Prozessbaum
+Report	Bericht
+Save report	Bericht speichern
+Tree	Baum
+Tree to new layer	Baum auf neue Ebene
+Value	Wert
+Vertices	Knoten
+Weak joint: %s	Schwaches Gelenk: %s
+Weak spots	Schwachstellen
 Blur	Weichzeichnen
 Brighter	Heller
 Click inside a shape or selection.	In Form oder Auswahl klicken.

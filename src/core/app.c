@@ -10,6 +10,7 @@
 #include "io.h"
 #include "pick.h"
 #include "pixgraph.h"
+#include "report.h"
 #include "script.h"
 #include "view.h"
 
@@ -1239,6 +1240,82 @@ static const char print_presets[DIALOG_CHOICES][24] = {
     "lp", "lpr", "lp -o fit-to-page", "lp -d PDF", "lpr -P PDF",
 };
 
+static void open_report(App *app)
+{
+    if (!app->gs.g.n) {
+        snprintf(app->message, sizeof app->message, "%s", _("Add vertices first"));
+        return;
+    }
+    help_open_manual(app, REPORT_PAGE);
+}
+
+static void graph_source(App *app, GraphSource source, const char *path)
+{
+    Graph g;
+    char(*names)[GRAPH_NAME] = NULL;
+    graph_init(&g, false);
+    app_finish_pending(app);
+    bool ok = false;
+    if (source == SRC_REGIONS) {
+        size_t n = (size_t)app->image->w * (size_t)app->image->h;
+        int *vertex = malloc(n * sizeof *vertex);
+        ok = vertex && img_region_graph(app->image, app->bg, 2, &g, vertex) > 0;
+        free(vertex);
+    } else if (source == SRC_STRUTS) {
+        ok = report_scene(app->ms.scene, app->doc.w, app->doc.h, &g, &names);
+    } else {
+        ok = sys_graph((SysKind)(source - SRC_FILES), path, &g, &names);
+    }
+    if (!ok) {
+        graph_free(&g);
+        free(names);
+        snprintf(app->message, sizeof app->message, "%s", _("No graph found there"));
+        return;
+    }
+    gs_free(&app->gs);
+    gs_init(&app->gs);
+    app->gs.g = g;
+    app->gs.names = names;
+    app->gs.structure = source == SRC_STRUTS;
+    if (source >= SRC_FILES)
+        report_layout(&app->gs, app->doc.w, app->doc.h, app->gs.g.pos);
+    app_command(app, CMD_TOOL, TOOL_GRAPH);
+    open_report(app);
+}
+
+static void graph_on_layer(App *app, bool tree)
+{
+    if (!app->gs.g.n) {
+        snprintf(app->message, sizeof app->message, "%s", _("Add vertices first"));
+        return;
+    }
+    help_close(app);
+    Layer *before = app->doc.leaf;
+    layer_op(app, CMD_LAYER_ADD);
+    if (app->doc.leaf == before)
+        return;
+    app_checkpoint(app);
+    app_set_label(app, tree ? "Tree" : "Graph");
+    if (tree)
+        report_draw_tree(&app->gs, app->image);
+    else
+        graph_draw(&app->gs, app->image, 0, 0, 1, false);
+    app_touch(app);
+}
+
+static void save_report(App *app, const char *path)
+{
+    size_t len = 0;
+    char *text = report_text(app, &len);
+    FILE *f = text ? fopen(path, "wb") : NULL;
+    bool ok = f && fwrite(text, 1, len, f) == len;
+    if (f && fclose(f) != 0)
+        ok = false;
+    free(text);
+    snprintf(app->message, sizeof app->message, ok ? _("Wrote %.120s") : _("Cannot write %.120s"),
+             path);
+}
+
 static void print_dialog(App *app)
 {
     char msg[200];
@@ -1762,6 +1839,21 @@ void app_command(App *app, Command cmd, int arg)
     case CMD_GRAPH_DIRECTED:
         graph_toggle_directed(app);
         break;
+    case CMD_GRAPH_REPORT:
+        if (arg == 1)
+            path_dialog(app, CMD_GRAPH_REPORT, _("Save report"), _("A DolDoc page."), "graph.DD");
+        else
+            open_report(app);
+        break;
+    case CMD_GRAPH_TREE:
+        graph_on_layer(app, arg == 0);
+        break;
+    case CMD_GRAPH_SOURCE:
+        if (arg == SRC_FILES)
+            path_dialog(app, CMD_GRAPH_SOURCE, _("Directory tree"), _("Directory to read."), ".");
+        else
+            graph_source(app, (GraphSource)arg, NULL);
+        break;
     case CMD_GRAPH_STAMP:
         graph_stamp(app);
         break;
@@ -2050,6 +2142,12 @@ void app_dialog_submit(App *app)
         img_free(img);
         break;
     }
+    case CMD_GRAPH_REPORT:
+        save_report(app, path);
+        break;
+    case CMD_GRAPH_SOURCE:
+        graph_source(app, SRC_FILES, path);
+        break;
     case CMD_SCENE_OP:
         scene_file(app, app->ms.file_op, path);
         break;
