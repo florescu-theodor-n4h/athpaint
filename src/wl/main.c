@@ -262,6 +262,31 @@ static void rescale(Client *c)
     update_cursor(c, true);
 }
 
+static void present(Client *c, Buffer *b, int factor, int width)
+{
+    const Image *now = c->image;
+    if (b->shown && (b->shown->w != now->w || b->shown->h != now->h)) {
+        img_free(b->shown);
+        b->shown = NULL;
+    }
+    if (!b->shown) {
+        upscale(now, (Rect){0, 0, now->w, now->h}, factor, b->data, width);
+        wl_surface_damage_buffer(c->surface, 0, 0, now->w * factor, now->h * factor);
+        b->shown = img_clone(now);
+        return;
+    }
+    Rect r;
+    for (int from = 0; img_diff_band(b->shown, now, &from, &r);) {
+        upscale(now, r, factor, b->data, width);
+        wl_surface_damage_buffer(c->surface, r.x * factor, r.y * factor, r.w * factor,
+                                 r.h * factor);
+        for (int y = r.y; y < r.y + r.h; y++) {
+            size_t at = (size_t)y * (size_t)now->w + (size_t)r.x;
+            memcpy(b->shown->px + at, now->px + at, (size_t)r.w * sizeof *now->px);
+        }
+    }
+}
+
 static void draw(Client *c)
 {
     Buffer *b = !c->buffers[0].busy ? &c->buffers[0] : &c->buffers[1];
@@ -289,29 +314,15 @@ static void draw(Client *c)
     double t1 = now_us();
     shell_render(&c->shell, c->image);
     double t2 = now_us();
-    Rect changed = {0, 0, c->image->w, c->image->h};
-    bool any = !b->shown || img_diff_bounds(b->shown, c->image, &changed);
-    if (any) {
-        upscale(c->image, changed, factor, b->data, w);
-        if (!b->shown)
-            b->shown = img_clone(c->image);
-        else
-            for (int y = changed.y; y < changed.y + changed.h; y++)
-                memcpy(b->shown->px + (size_t)y * (size_t)b->shown->w + (size_t)changed.x,
-                       c->image->px + (size_t)y * (size_t)c->image->w + (size_t)changed.x,
-                       (size_t)changed.w * sizeof(uint32_t));
-    }
+    wl_surface_set_buffer_scale(c->surface, c->out_scale);
+    wl_surface_attach(c->surface, b->buffer, 0, 0);
+    present(c, b, factor, w);
     char title[256];
     app_title(&c->app, title, sizeof title);
     if (strcmp(title, c->title)) {
         snprintf(c->title, sizeof c->title, "%s", title);
         xdg_toplevel_set_title(c->toplevel, title);
     }
-    wl_surface_set_buffer_scale(c->surface, c->out_scale);
-    wl_surface_attach(c->surface, b->buffer, 0, 0);
-    if (any)
-        wl_surface_damage_buffer(c->surface, changed.x * factor, changed.y * factor,
-                                 changed.w * factor, changed.h * factor);
     wl_surface_commit(c->surface);
     b->busy = true;
     c->dirty = false;

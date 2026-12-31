@@ -199,6 +199,7 @@ typedef struct App {
     Command repeat;
     Command pending;
     Theme theme;
+    int ribbon_open;
     char config_path[512];
     char print_command[256];
     bool gtk_dialogs;

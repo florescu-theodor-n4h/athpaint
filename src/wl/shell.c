@@ -367,6 +367,9 @@ void shell_render(Shell *s, Image *out)
     bevel(out, bar, GREY, true);
     label(out, bar, status, BLACK, false);
     label(out, (Rect){s->w - 18, bar.y, 18, bar.h}, "//", BLUE, true);
+    Rect drop = ribbon_drop_rect(s->app, s->w);
+    drop.y += ribbon.y;
+    ribbon_drop_render(s->app, out, drop);
     if (s->open_menu >= 0)
         render_menu(s, out);
     if (s->app->dialog.active)
@@ -484,11 +487,20 @@ ShellAction shell_pointer(Shell *s, PointerPhase phase, int x, int y, int button
         if (menu_click(s, x, y))
             return SHELL_NONE;
         Rect ribbon = ribbon_area(s);
+        Rect drop = ribbon_drop_rect(app, s->w);
+        drop.y += ribbon.y;
+        if (rect_contains(drop, x, y)) {
+            ribbon_drop_click(app, s->w, x, y - ribbon.y);
+            after_command(s, false);
+            return SHELL_NONE;
+        }
         if (rect_contains(ribbon, x, y)) {
-            if (button == 1) {
-                ribbon_click(app, ribbon_hit(app, s->w, x, y - ribbon.y));
-                after_command(s, false);
-            }
+            ribbon_click(app, ribbon_hit(app, s->w, x, y - ribbon.y), button);
+            after_command(s, false);
+            return SHELL_NONE;
+        }
+        if (app->ribbon_open) {
+            app->ribbon_open = 0;
             return SHELL_NONE;
         }
         if (panel_click(s, x, y, button))
@@ -533,6 +545,10 @@ CursorKind shell_cursor(const Shell *s, int x, int y)
         return CUR_ARROW;
     if (app->drag.moving)
         return CUR_MOVE;
+    Rect drop = ribbon_drop_rect(app, s->w);
+    drop.y += ribbon_area(s).y;
+    if (rect_contains(drop, x, y))
+        return CUR_ARROW;
     Rect panels[PANEL_COUNT];
     Rect c = ui_layout(app, work_area(s), panels);
     for (int i = 0; i < PANEL_COUNT; i++)

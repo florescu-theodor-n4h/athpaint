@@ -39,6 +39,10 @@ struct Help {
     DolDoc *doc;
     char page[512];
     int scroll, width;
+    Image *cache;
+    int cached_scroll;
+    unsigned cached_language;
+    bool stale;
     unsigned long long signature;
     struct {
         char page[512];
@@ -266,6 +270,7 @@ static void refresh_layout(App *app)
     if (h->width != app->view_w) {
         h->width = app->view_w;
         doldoc_layout(h->doc, h->width);
+        h->stale = true;
     }
     clamp_scroll(app);
 }
@@ -325,6 +330,7 @@ void help_close(App *app)
     if (!app->help)
         return;
     doldoc_free(app->help->doc);
+    img_free(app->help->cache);
     free(app->help);
     app->help = NULL;
 }
@@ -422,6 +428,11 @@ void help_render(App *app, Image *out)
         return;
     refresh_layout(app);
     Help *h = app->help;
+    if (h->cache && !h->stale && h->cache->w == out->w && h->cache->h == out->h &&
+        h->cached_scroll == h->scroll && h->cached_language == l10n_generation()) {
+        img_blit(out, h->cache, 0, 0);
+        return;
+    }
     DolDocImage surface = {out->w, out->h, out->px};
     img_clear(out, 0xffffffff);
     doldoc_render(h->doc, &surface, 0, HELP_BAR, out->w, out->h - HELP_BAR, h->scroll);
@@ -431,6 +442,11 @@ void help_render(App *app, Image *out)
         img_fill_rect(out, r, 0xffaaaaaa);
         draw_text(out, r.x + 6, r.y + 4, _(bar_names[i]), 1, 0xff000000);
     }
+    img_free(h->cache);
+    h->cache = img_clone(out);
+    h->cached_scroll = h->scroll;
+    h->cached_language = l10n_generation();
+    h->stale = false;
 }
 
 void help_input(App *app, PointerPhase phase, int x, int y)
@@ -458,6 +474,7 @@ void help_input(App *app, PointerPhase phase, int x, int y)
     DolDocHit hit = doldoc_click(h->doc, x, y - HELP_BAR + h->scroll, &target);
     if (hit == DOLDOC_HIT_TREE) {
         doldoc_layout(h->doc, h->width);
+        h->stale = true;
         clamp_scroll(app);
     } else if (hit == DOLDOC_HIT_LINK && target) {
         char copy[256];

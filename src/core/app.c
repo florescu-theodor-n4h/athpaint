@@ -527,6 +527,7 @@ static void select_pointer(App *app, PointerPhase phase, Point p, unsigned mods)
 static void open_dialog(App *app, Command cmd, const char *title, const char *message)
 {
     memset(&app->dialog, 0, sizeof app->dialog);
+    app->ribbon_open = 0;
     app->down = false;
     app->dialog.active = true;
     app->dialog.command = cmd;
@@ -1858,6 +1859,10 @@ void app_key(App *app, int key, unsigned mods)
             app_dialog_cancel(app);
         else if (key == KEY_ENTER)
             app_dialog_submit(app);
+        return;
+    }
+    if (key == KEY_ESCAPE && app->ribbon_open) {
+        app->ribbon_open = 0;
         return;
     }
     if (!(mods & MOD_CTRL) && help_key(app, key))

@@ -308,6 +308,11 @@ shape	formă
 sides	laturi
 untitled	fără titlu
 yes	da
+Brushes	Pensule
+Clipboard	Clipboard
+More	Altele
+Shapes	Forme
+Size	Mărime
 %d x %d px, %d layers	%d x %d px, %d straturi
 Add note...	Adaugă notă...
 Another job is still running	Altă sarcină încă rulează

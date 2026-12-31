@@ -308,6 +308,11 @@ shape	forma
 sides	lados
 untitled	sin título
 yes	sí
+Brushes	Pinceles
+Clipboard	Portapapeles
+More	Más
+Shapes	Formas
+Size	Tamaño
 %d x %d px, %d layers	%d x %d px, %d capas
 Add note...	Añadir nota...
 Another job is still running	Otra tarea sigue en marcha

@@ -7,6 +7,7 @@ assert(mode == "keys" or mode == "check", "usage: catalog.lua keys|check ROOT [C
 local sources = {
     "src/core/app.c", "src/core/appgraph.c", "src/core/appmesh.c", "src/core/ui.c",
     "src/core/draw.c", "src/core/layers.c", "src/core/mesh.c", "src/core/help.c",
+    "src/core/ribbon.c",
     "src/wl/shell.c", "src/wl/main.c", "src/xaw/main.c",
 }
 

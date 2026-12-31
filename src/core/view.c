@@ -240,7 +240,7 @@ void view_render(App *app, Image *out)
     for (int y = y0; y < y1; y++)
         for (int x = x0; x < x1; x++) {
             int ix = (x - ox) / z, iy = (y - oy) / z;
-            uint32_t c = img_get(flat, ix, iy);
+            uint32_t c = flat->px[(size_t)iy * (size_t)flat->w + (size_t)ix];
             if (s->active && s->lifted) {
                 int sx = ix - s->x, sy = iy - s->y;
                 if (sx >= 0 && sy >= 0 && sx < s->img->w && sy < s->img->h &&

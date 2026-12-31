@@ -159,10 +159,26 @@ int main(void)
     choose(&s, settings, THEME_RIBBON);
     CHECK(app.theme == THEME_RIBBON && !ui_panel_visible(&app, PANEL_TOOLS));
     CHECK(shell_canvas_rect(&s).y > classic_top);
-    Rect icon = ribbon_item_rect(s.w, RIBBON_ACTIONS + TOOL_BRUSH);
+    Rect icon = ribbon_item_rect(s.w, RIBBON_DROP + 1);
     icon.y += SHELL_TITLE_H + UI_MENU_H;
     click(&s, icon);
-    CHECK(app.tool == TOOL_BRUSH);
+    CHECK(app.ribbon_open == 2);
+    Rect gallery = ribbon_drop_rect(&app, s.w);
+    gallery.y += SHELL_TITLE_H + UI_MENU_H;
+    CHECK(shell_cursor(&s, gallery.x + 5, gallery.y + 5) == CUR_ARROW);
+    shell_render(&s, out);
+    CHECK(io_save(out, "ui_ribbon_drop.png"));
+    click(&s, (Rect){gallery.x, gallery.y + 2, gallery.w, 20});
+    CHECK(app.tool == TOOL_BRUSH && !app.ribbon_open);
+    click(&s, icon);
+    shell_key(&s, KEY_ESCAPE, 0);
+    CHECK(!app.ribbon_open);
+    Rect swatch = ribbon_item_rect(s.w, RIBBON_COLOR + 2);
+    swatch.y += SHELL_TITLE_H + UI_MENU_H;
+    shell_pointer(&s, PTR_DOWN, swatch.x + 2, swatch.y + 2, 3, 0);
+    CHECK(app.bg == app.palette[2]);
+    app.bg = 0xffffffff;
+    CHECK(!ui_panel_visible(&app, PANEL_COLORS));
     shell_render(&s, out);
     CHECK(io_save(out, "ui_ribbon.png"));
 

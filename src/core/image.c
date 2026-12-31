@@ -66,16 +66,24 @@ void img_fill_rect(Image *img, Rect r, uint32_t color)
     int x0 = r.x < 0 ? 0 : r.x, y0 = r.y < 0 ? 0 : r.y;
     int x1 = r.x + r.w > img->w ? img->w : r.x + r.w;
     int y1 = r.y + r.h > img->h ? img->h : r.y + r.h;
-    for (int y = y0; y < y1; y++)
+    for (int y = y0; y < y1; y++) {
+        uint32_t *row = img->px + (size_t)y * (size_t)img->w;
         for (int x = x0; x < x1; x++)
-            img->px[(size_t)y * (size_t)img->w + (size_t)x] = color;
+            row[x] = color;
+    }
 }
 
 void img_blit(Image *dst, const Image *src, int x, int y)
 {
-    for (int j = 0; j < src->h; j++)
-        for (int i = 0; i < src->w; i++)
-            img_set(dst, x + i, y + j, src->px[(size_t)j * (size_t)src->w + (size_t)i]);
+    int i0 = x < 0 ? -x : 0, j0 = y < 0 ? -y : 0;
+    int i1 = x + src->w > dst->w ? dst->w - x : src->w;
+    int j1 = y + src->h > dst->h ? dst->h - y : src->h;
+    if (i1 <= i0)
+        return;
+    for (int j = j0; j < j1; j++)
+        memcpy(dst->px + (size_t)(y + j) * (size_t)dst->w + (size_t)(x + i0),
+               src->px + (size_t)j * (size_t)src->w + (size_t)i0,
+               (size_t)(i1 - i0) * sizeof *src->px);
 }
 
 bool img_replace(Image *img, Image *with)
@@ -205,6 +213,35 @@ bool img_diff_bounds(const Image *a, const Image *b, Rect *out)
     if (x1 < 0)
         return false;
     *out = (Rect){x0, y0, x1 - x0 + 1, y1 - y0 + 1};
+    return true;
+}
+
+bool img_diff_band(const Image *a, const Image *b, int *from, Rect *out)
+{
+    if (a->w != b->w || a->h != b->h)
+        return false;
+    size_t row = (size_t)a->w;
+    int y = *from, x0 = a->w, x1 = -1;
+    while (y < a->h && !memcmp(a->px + (size_t)y * row, b->px + (size_t)y * row,
+                               row * sizeof *a->px))
+        y++;
+    int top = y;
+    for (; y < a->h; y++) {
+        const uint32_t *pa = a->px + (size_t)y * row, *pb = b->px + (size_t)y * row;
+        if (!memcmp(pa, pb, row * sizeof *pa))
+            break;
+        int first = 0, last = a->w - 1;
+        while (pa[first] == pb[first])
+            first++;
+        while (pa[last] == pb[last])
+            last--;
+        x0 = first < x0 ? first : x0;
+        x1 = last > x1 ? last : x1;
+    }
+    *from = y;
+    if (x1 < 0)
+        return false;
+    *out = (Rect){x0, top, x1 - x0 + 1, y - top};
     return true;
 }
 

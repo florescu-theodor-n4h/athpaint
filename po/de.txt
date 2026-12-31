@@ -308,6 +308,11 @@ shape	Form
 sides	Seiten
 untitled	unbenannt
 yes	ja
+Brushes	Pinsel
+Clipboard	Ablage
+More	Mehr
+Shapes	Formen
+Size	Größe
 %d x %d px, %d layers	%d x %d px, %d Ebenen
 Add note...	Notiz hinzufügen...
 Another job is still running	Ein anderer Auftrag läuft noch

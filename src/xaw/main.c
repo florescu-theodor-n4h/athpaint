@@ -47,7 +47,7 @@ typedef struct {
 
 static App app;
 static XtAppContext context;
-static Widget top, root, canvas, status, ribbon;
+static Widget top, root, canvas, status, ribbon, dropdown;
 static int ribbon_hover = -1;
 static Widget menu_buttons[MENU_MAX];
 static Widget menu_shells[MENU_MAX];
@@ -285,6 +285,19 @@ static void paint_ribbon(void)
     img_free(img);
 }
 
+static void paint_dropdown(void)
+{
+    Rect r = ribbon_drop_rect(&app, root_w);
+    if (!r.w || !XtIsRealized(dropdown))
+        return;
+    Image *img = img_new(r.w, r.h, 0);
+    if (!img)
+        return;
+    ribbon_drop_render(&app, img, (Rect){0, 0, r.w, r.h});
+    put_image(XtWindow(dropdown), img);
+    img_free(img);
+}
+
 static void paint_canvas(void)
 {
     if (!XtIsRealized(canvas) || !frame)
@@ -456,6 +469,15 @@ static void layout(void)
     place(status, (Rect){0, root_h - UI_STATUS_H, root_w, UI_STATUS_H}, 0);
     for (int i = 0; i < PANEL_COUNT; i++)
         update_panel(i, rects[i], ui_panel_visible(&app, (Panel)i));
+    Rect drop = ribbon_drop_rect(&app, root_w);
+    if (drop.w) {
+        drop.y += UI_MENU_H;
+        place(dropdown, drop, 0);
+        XtMapWidget(dropdown);
+        XRaiseWindow(display, XtWindow(dropdown));
+    } else {
+        XtUnmapWidget(dropdown);
+    }
     if (app.drag.moving && app.drag.hint.w > 0) {
         Rect h = app.drag.hint;
         Rect strips[4] = {{h.x, h.y, h.w, 3}, {h.x, h.y + h.h - 3, h.w, 3},
@@ -670,6 +692,7 @@ static void refresh(void)
     update_cursor();
     paint_canvas();
     paint_ribbon();
+    paint_dropdown();
     if (app.dialog.active && !dialog_shell)
         show_dialog();
 }
@@ -732,6 +755,10 @@ static void canvas_event(Widget w, XtPointer client, XEvent *e, Boolean *cont)
             paint_canvas();
         return;
     case ButtonPress:
+        if (app.ribbon_open && e->xbutton.button < 4) {
+            app.ribbon_open = 0;
+            break;
+        }
         if (e->xbutton.button >= 4) {
             int b = (int)e->xbutton.button;
             view_wheel(&app, e->xbutton.x, e->xbutton.y, b == 6 ? -1 : b == 7 ? 1 : 0,
@@ -774,8 +801,9 @@ static void ribbon_event(Widget w, XtPointer client, XEvent *e, Boolean *cont)
     if (e->type == Expose) {
         if (!e->xexpose.count)
             paint_ribbon();
-    } else if (e->type == ButtonPress && e->xbutton.button == Button1) {
-        ribbon_click(&app, ribbon_hit(&app, root_w, e->xbutton.x, e->xbutton.y));
+    } else if (e->type == ButtonPress && e->xbutton.button < 4) {
+        ribbon_click(&app, ribbon_hit(&app, root_w, e->xbutton.x, e->xbutton.y),
+                     (int)e->xbutton.button);
         refresh();
     } else if (e->type == MotionNotify) {
         int hover = ribbon_hit(&app, root_w, e->xmotion.x, e->xmotion.y);
@@ -788,6 +816,20 @@ static void ribbon_event(Widget w, XtPointer client, XEvent *e, Boolean *cont)
         ribbon_hover = -1;
         status_text[0] = 0;
         update_status();
+    }
+}
+
+static void dropdown_event(Widget w, XtPointer client, XEvent *e, Boolean *cont)
+{
+    (void)w;
+    (void)client;
+    (void)cont;
+    if (e->type == Expose && !e->xexpose.count) {
+        paint_dropdown();
+    } else if (e->type == ButtonPress && e->xbutton.button == Button1) {
+        Rect r = ribbon_drop_rect(&app, root_w);
+        ribbon_drop_click(&app, root_w, r.x + e->xbutton.x, r.y + e->xbutton.y);
+        refresh();
     }
 }
 
@@ -921,6 +963,10 @@ static void build(void)
                                           XtNborderWidth, 0, XtNbackground,
                                           pixel_of(0xffffff55),
                                           XtNmappedWhenManaged, False, NULL);
+    dropdown = XtVaCreateManagedWidget("dropdown", coreWidgetClass, root, XtNwidth, 10,
+                                       XtNheight, 10, XtNborderWidth, 0, XtNbackgroundPixmap,
+                                       None, XtNmappedWhenManaged, False, NULL);
+    XtAddEventHandler(dropdown, ExposureMask | ButtonPressMask, False, dropdown_event, NULL);
     atom_clipboard = XInternAtom(display, "CLIPBOARD", False);
     atom_png = XInternAtom(display, "image/png", False);
     atom_targets = XInternAtom(display, "TARGETS", False);
@@ -1155,7 +1201,8 @@ static int selftest(void)
     pump();
     XGetWindowAttributes(display, XtWindow(ribbon), &attr);
     expect(attr.map_state == IsViewable, "ribbon is shown");
-    Rect item = ribbon_item_rect(root_w, RIBBON_ACTIONS + TOOL_BRUSH);
+    Rect item = ribbon_item_rect(root_w, RIBBON_ACTIONS + TOOL_PENCIL);
+    app_command(&app, CMD_TOOL, TOOL_FILL);
     XEvent press = {0};
     press.xbutton.type = ButtonPress;
     press.xbutton.display = display;
@@ -1164,7 +1211,19 @@ static int selftest(void)
     press.xbutton.x = item.x + 4;
     press.xbutton.y = item.y + 4;
     XtDispatchEvent(&press);
-    expect(app.tool == TOOL_BRUSH, "ribbon icon selects tool");
+    expect(app.tool == TOOL_PENCIL, "ribbon icon selects tool");
+    item = ribbon_item_rect(root_w, RIBBON_DROP + 1);
+    press.xbutton.x = item.x + 4;
+    press.xbutton.y = item.y + 4;
+    XtDispatchEvent(&press);
+    pump();
+    XGetWindowAttributes(display, XtWindow(dropdown), &attr);
+    expect(attr.map_state == IsViewable, "ribbon gallery opens");
+    press.xbutton.window = XtWindow(dropdown);
+    press.xbutton.x = 10;
+    press.xbutton.y = 10;
+    XtDispatchEvent(&press);
+    expect(app.tool == TOOL_BRUSH && !app.ribbon_open, "gallery row selects tool");
     app_command(&app, CMD_ABOUT, 0);
     refresh();
     pump();

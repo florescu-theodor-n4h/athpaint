@@ -308,6 +308,11 @@ shape	forme
 sides	côtés
 untitled	sans titre
 yes	oui
+Brushes	Pinceaux
+Clipboard	Presse-papiers
+More	Plus
+Shapes	Formes
+Size	Taille
 %d x %d px, %d layers	%d x %d px, %d calques
 Add note...	Ajouter une note...
 Another job is still running	Une autre tâche est en cours

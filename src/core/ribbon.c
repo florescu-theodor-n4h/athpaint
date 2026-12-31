@@ -3,9 +3,18 @@
 
 #include "ribbon.h"
 
-#define CELL 28
+#include <stdio.h>
+
+#define CELL 26
+#define SWATCH 14
+#define CAPTION 12
+#define BAND (2 * CELL + CAPTION + 3)
+#define DROP_H 20
 
 typedef const char *const Art[ICON_SIZE];
+
+enum { RIBBON_NEW, RIBBON_OPEN, RIBBON_SAVE, RIBBON_CUT, RIBBON_COPY, RIBBON_PASTE,
+       RIBBON_UNDO, RIBBON_REDO };
 
 static const struct {
     const char *label;
@@ -219,66 +228,290 @@ void icon_temple(Image *out, int x, int y, int scale)
     paint(out, temple, x, y, scale);
 }
 
-static int columns(int width)
+enum { GROUP_CLIPBOARD, GROUP_FILE, GROUP_TOOLS, GROUP_SELECT, GROUP_BRUSHES, GROUP_SHAPES,
+       GROUP_SIZE, GROUP_MORE, GROUP_COLORS, GROUP_COUNT };
+
+static const char *const captions[GROUP_COUNT] = {
+    "Clipboard", "File", "Tools", "Select", "Brushes", "Shapes", "Size", "More", "Colors",
+};
+
+static const int sizes[] = {1, 2, 4, 8, 16, 32};
+
+typedef struct {
+    int group, first, count;
+} Drop;
+
+static const Drop drops[RIBBON_DROPS] = {
+    {GROUP_SELECT, TOOL_FREESELECT, 2},
+    {GROUP_BRUSHES, TOOL_BRUSH, 2},
+    {GROUP_SHAPES, TOOL_LINE, TOOL_PATH - TOOL_LINE + 1},
+    {GROUP_SIZE, 0, (int)(sizeof sizes / sizeof sizes[0])},
+    {GROUP_MORE, TOOL_GRAPH, TOOL_PAN - TOOL_GRAPH + 1},
+};
+
+typedef struct {
+    Rect items[RIBBON_IDS];
+    Rect groups[GROUP_COUNT];
+    int height;
+} Layout;
+
+static int group_width(int group)
 {
-    int cols = (width - 4) / CELL;
-    return cols < 1 ? 1 : cols;
+    static const int content[GROUP_COUNT] = {52, 78, 78, 44, 44, 44, 40, 40,
+                                             58 + PALETTE_SIZE / 2 * SWATCH};
+    int text = draw_text_width(_(captions[group]), 1) + 8;
+    return content[group] > text ? content[group] : text;
+}
+
+static void arrange(int width, Layout *l)
+{
+    *l = (Layout){0};
+    int x = 2, y = 0;
+    for (int g = 0; g < GROUP_COUNT; g++) {
+        int w = group_width(g);
+        if (x > 2 && x + w + 4 > width) {
+            x = 2;
+            y += BAND;
+        }
+        l->groups[g] = (Rect){x, y, w + 4, BAND};
+        x += w + 7;
+    }
+    l->height = y + BAND + 2;
+
+    Rect r = l->groups[GROUP_CLIPBOARD];
+    int left = r.x + (r.w - 2 * CELL) / 2;
+    l->items[RIBBON_PASTE] = (Rect){left, r.y + 2, CELL, 2 * CELL};
+    l->items[RIBBON_CUT] = (Rect){left + CELL, r.y + 2, CELL, CELL};
+    l->items[RIBBON_COPY] = (Rect){left + CELL, r.y + 2 + CELL, CELL, CELL};
+
+    static const int file_items[] = {RIBBON_NEW, RIBBON_OPEN, RIBBON_SAVE, RIBBON_UNDO,
+                                     RIBBON_REDO};
+    static const int tool_items[] = {TOOL_PENCIL, TOOL_FILL, TOOL_TEXT, TOOL_ERASER, TOOL_PICK,
+                                     TOOL_ZOOM};
+    r = l->groups[GROUP_FILE];
+    left = r.x + (r.w - 3 * CELL) / 2;
+    for (int i = 0; i < 5; i++)
+        l->items[file_items[i]] =
+            (Rect){left + i % 3 * CELL, r.y + 2 + i / 3 * CELL, CELL, CELL};
+    r = l->groups[GROUP_TOOLS];
+    left = r.x + (r.w - 3 * CELL) / 2;
+    for (int i = 0; i < 6; i++)
+        l->items[RIBBON_ACTIONS + tool_items[i]] =
+            (Rect){left + i % 3 * CELL, r.y + 2 + i / 3 * CELL, CELL, CELL};
+
+    for (int d = 0; d < RIBBON_DROPS; d++) {
+        r = l->groups[drops[d].group];
+        l->items[RIBBON_DROP + d] = (Rect){r.x + 2, r.y + 2, r.w - 4, 2 * CELL};
+    }
+
+    r = l->groups[GROUP_COLORS];
+    l->items[RIBBON_FG] = (Rect){r.x + 4, r.y + 2, 26, 2 * CELL};
+    l->items[RIBBON_BG] = (Rect){r.x + 32, r.y + 2, 26, 2 * CELL};
+    for (int i = 0; i < PALETTE_SIZE; i++)
+        l->items[RIBBON_COLOR + i] = (Rect){r.x + 62 + i % (PALETTE_SIZE / 2) * SWATCH,
+                                            r.y + 2 + i / (PALETTE_SIZE / 2) * CELL,
+                                            SWATCH, CELL};
 }
 
 int ribbon_height(const App *app, int width)
 {
     if (app->theme != THEME_RIBBON)
         return 0;
-    int cols = columns(width);
-    return (RIBBON_COUNT + cols - 1) / cols * CELL + 4;
+    Layout l;
+    arrange(width, &l);
+    return l.height;
 }
 
 Rect ribbon_item_rect(int width, int item)
 {
-    int cols = columns(width);
-    return (Rect){2 + item % cols * CELL, 2 + item / cols * CELL, CELL, CELL};
+    Layout l;
+    arrange(width, &l);
+    return item >= 0 && item < RIBBON_IDS ? l.items[item] : (Rect){0, 0, 0, 0};
 }
 
 int ribbon_hit(const App *app, int width, int x, int y)
 {
     if (app->theme != THEME_RIBBON)
         return -1;
-    for (int i = 0; i < RIBBON_COUNT; i++)
-        if (rect_contains(ribbon_item_rect(width, i), x, y))
+    Layout l;
+    arrange(width, &l);
+    for (int i = 0; i < RIBBON_IDS; i++)
+        if (rect_contains(l.items[i], x, y))
             return i;
     return -1;
 }
 
 const char *ribbon_label(int item)
 {
-    return item < RIBBON_ACTIONS ? actions[item].label : tool_names[item - RIBBON_ACTIONS];
+    if (item < 0 || item >= RIBBON_IDS)
+        return "";
+    if (item < RIBBON_ACTIONS)
+        return actions[item].label;
+    if (item < RIBBON_DROP)
+        return tool_names[item - RIBBON_ACTIONS];
+    if (item < RIBBON_FG)
+        return captions[drops[item - RIBBON_DROP].group];
+    return item == RIBBON_FG   ? "Foreground color"
+           : item == RIBBON_BG ? "Background color"
+                               : "Color";
 }
 
-void ribbon_click(App *app, int item)
+void ribbon_click(App *app, int item, int button)
 {
-    if (item < 0 || item >= RIBBON_COUNT || app->dialog.active)
+    if (item < 0 || item >= RIBBON_IDS || app->dialog.active)
         return;
-    if (item < RIBBON_ACTIONS)
+    int open = app->ribbon_open;
+    app->ribbon_open = 0;
+    if (item >= RIBBON_COLOR) {
+        if (button == 3)
+            app->bg = app->palette[item - RIBBON_COLOR];
+        else
+            app_command(app, CMD_FG, item - RIBBON_COLOR);
+    } else if (button != 1) {
+        return;
+    } else if (item < RIBBON_ACTIONS) {
         app_command(app, actions[item].cmd, 0);
-    else
+    } else if (item < RIBBON_DROP) {
         app_command(app, CMD_TOOL, item - RIBBON_ACTIONS);
+    } else if (item < RIBBON_FG) {
+        int drop = item - RIBBON_DROP + 1;
+        app->ribbon_open = open == drop ? 0 : drop;
+    } else {
+        app_command(app, item == RIBBON_FG ? CMD_EDITFG : CMD_EDITBG, 0);
+    }
+}
+
+Rect ribbon_drop_rect(const App *app, int width)
+{
+    int d = app->ribbon_open - 1;
+    if (app->theme != THEME_RIBBON || d < 0 || d >= RIBBON_DROPS)
+        return (Rect){0, 0, 0, 0};
+    Layout l;
+    arrange(width, &l);
+    Rect from = l.items[RIBBON_DROP + d];
+    int w = 60;
+    for (int i = 0; drops[d].group != GROUP_SIZE && i < drops[d].count; i++) {
+        int text = draw_text_width(_(tool_names[drops[d].first + i]), 1) + DROP_H + 16;
+        w = text > w ? text : w;
+    }
+    int x = from.x + w + 4 > width ? width - w - 4 : from.x;
+    return (Rect){x < 0 ? 0 : x, from.y + from.h, w + 4, drops[d].count * DROP_H + 4};
+}
+
+void ribbon_drop_click(App *app, int width, int x, int y)
+{
+    Rect r = ribbon_drop_rect(app, width);
+    if (!rect_contains(r, x, y) || app->dialog.active)
+        return;
+    const Drop *d = &drops[app->ribbon_open - 1];
+    int row = (y - r.y - 2) / DROP_H;
+    if (row < 0 || row >= d->count)
+        return;
+    app->ribbon_open = 0;
+    if (d->group == GROUP_SIZE)
+        app_command(app, CMD_SIZE, sizes[row]);
+    else
+        app_command(app, CMD_TOOL, d->first + row);
+}
+
+static void bevel(Image *out, Rect r, uint32_t face, bool sunken)
+{
+    uint32_t hi = sunken ? 0xff555555 : 0xffffffff, lo = sunken ? 0xffffffff : 0xff555555;
+    img_fill_rect(out, r, face);
+    img_fill_rect(out, (Rect){r.x, r.y, r.w, 1}, hi);
+    img_fill_rect(out, (Rect){r.x, r.y, 1, r.h}, hi);
+    img_fill_rect(out, (Rect){r.x, r.y + r.h - 1, r.w, 1}, lo);
+    img_fill_rect(out, (Rect){r.x + r.w - 1, r.y, 1, r.h}, lo);
+}
+
+static void centred(Image *out, Rect r, int y, const char *text, uint32_t color)
+{
+    draw_text(out, r.x + (r.w - draw_text_width(text, 1)) / 2, y, text, 1, color);
+}
+
+void ribbon_drop_render(const App *app, Image *out, Rect r)
+{
+    if (!r.w || !app->ribbon_open)
+        return;
+    const Drop *d = &drops[app->ribbon_open - 1];
+    img_fill_rect(out, r, 0xff0000aa);
+    img_fill_rect(out, (Rect){r.x + 2, r.y + 2, r.w - 4, r.h - 4}, 0xffffffff);
+    for (int i = 0; i < d->count; i++) {
+        Rect row = {r.x + 2, r.y + 2 + i * DROP_H, r.w - 4, DROP_H};
+        bool size = d->group == GROUP_SIZE;
+        bool active = size ? app->size == sizes[i] : (int)app->tool == d->first + i;
+        if (active)
+            img_fill_rect(out, row, 0xff0000aa);
+        uint32_t text = active ? 0xffffff55 : 0xff000000;
+        if (size) {
+            char label[16];
+            snprintf(label, sizeof label, "%dpx", sizes[i]);
+            centred(out, row, row.y + 6, label, text);
+        } else {
+            img_fill_rect(out, (Rect){row.x + 1, row.y + 1, DROP_H - 2, DROP_H - 2}, 0xffaaaaaa);
+            paint(out, arts[RIBBON_ACTIONS + d->first + i], row.x + 2, row.y + 2, 1);
+            draw_text(out, row.x + DROP_H + 4, row.y + 6, _(tool_names[d->first + i]), 1, text);
+        }
+    }
+}
+
+static void render_drop_button(const App *app, Image *out, const Drop *d, Rect r, bool open)
+{
+    bool size = d->group == GROUP_SIZE;
+    int tool = (int)app->tool;
+    bool mine = !size && tool >= d->first && tool < d->first + d->count;
+    bevel(out, r, mine || open ? 0xffffffff : 0xffaaaaaa, mine || open);
+    if (size) {
+        char label[16];
+        snprintf(label, sizeof label, "%dpx", app->size);
+        centred(out, r, r.y + 16, label, 0xff0000aa);
+    } else {
+        paint(out, arts[RIBBON_ACTIONS + (mine ? tool : d->first)], r.x + (r.w - 32) / 2,
+              r.y + 6, 2);
+    }
+    for (int i = 0; i < 4; i++)
+        img_fill_rect(out, (Rect){r.x + r.w / 2 - 4 + i, r.y + r.h - 9 + i, 8 - 2 * i, 1},
+                      0xff000000);
 }
 
 void ribbon_render(const App *app, Image *out, Rect area)
 {
+    Layout l;
+    arrange(area.w, &l);
     img_fill_rect(out, area, 0xffaaaaaa);
     img_fill_rect(out, (Rect){area.x, area.y + area.h - 2, area.w, 2}, 0xff0000aa);
-    for (int i = 0; i < RIBBON_COUNT; i++) {
-        Rect r = ribbon_item_rect(area.w, i);
+    for (int i = 0; i < RIBBON_IDS; i++) {
+        l.items[i].x += area.x;
+        l.items[i].y += area.y;
+    }
+    for (int g = 0; g < GROUP_COUNT; g++) {
+        Rect r = l.groups[g];
         r.x += area.x;
         r.y += area.y;
-        bool active = i - RIBBON_ACTIONS == (int)app->tool;
-        uint32_t hi = active ? 0xff555555 : 0xffffffff, lo = active ? 0xffffffff : 0xff555555;
-        img_fill_rect(out, r, active ? 0xffffffff : 0xffaaaaaa);
-        img_fill_rect(out, (Rect){r.x, r.y, r.w, 1}, hi);
-        img_fill_rect(out, (Rect){r.x, r.y, 1, r.h}, hi);
-        img_fill_rect(out, (Rect){r.x, r.y + r.h - 1, r.w, 1}, lo);
-        img_fill_rect(out, (Rect){r.x + r.w - 1, r.y, 1, r.h}, lo);
-        paint(out, arts[i], r.x + (CELL - ICON_SIZE) / 2, r.y + (CELL - ICON_SIZE) / 2, 1);
+        img_fill_rect(out, (Rect){r.x, r.y + BAND - CAPTION, r.w, CAPTION - 1}, 0xff0000aa);
+        centred(out, r, r.y + BAND - CAPTION + 2, _(captions[g]), 0xffffffff);
+        img_fill_rect(out, (Rect){r.x + r.w + 1, r.y + 2, 1, BAND - 3}, 0xff555555);
+        img_fill_rect(out, (Rect){r.x + r.w + 2, r.y + 2, 1, BAND - 3}, 0xffffffff);
     }
+    for (int i = 0; i < RIBBON_DROP; i++) {
+        Rect r = l.items[i];
+        if (!r.w)
+            continue;
+        bool active = i - RIBBON_ACTIONS == (int)app->tool;
+        bevel(out, r, active ? 0xffffffff : 0xffaaaaaa, active);
+        int scale = r.h > CELL ? 1 : 1;
+        paint(out, arts[i], r.x + (r.w - ICON_SIZE * scale) / 2,
+              r.y + (r.h - ICON_SIZE * scale) / 2, scale);
+    }
+    for (int d = 0; d < RIBBON_DROPS; d++)
+        render_drop_button(app, out, &drops[d], l.items[RIBBON_DROP + d],
+                           app->ribbon_open == d + 1);
+    bevel(out, l.items[RIBBON_FG], app->fg, false);
+    centred(out, l.items[RIBBON_FG], l.items[RIBBON_FG].y + 22, "F",
+            (app->fg & 0xff00) > 0x8000 ? 0xff000000 : 0xffffffff);
+    bevel(out, l.items[RIBBON_BG], app->bg, false);
+    centred(out, l.items[RIBBON_BG], l.items[RIBBON_BG].y + 22, "B",
+            (app->bg & 0xff00) > 0x8000 ? 0xff000000 : 0xffffffff);
+    for (int i = 0; i < PALETTE_SIZE; i++)
+        bevel(out, l.items[RIBBON_COLOR + i], app->palette[i], true);
 }

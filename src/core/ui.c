@@ -653,7 +653,8 @@ static void panel_size(void *ctx, int panel, bool horizontal, int *w, int *h)
 
 bool ui_panel_visible(const App *app, Panel panel)
 {
-    return app->docks[panel].visible && !(panel == PANEL_TOOLS && app->theme == THEME_RIBBON);
+    return app->docks[panel].visible &&
+           !((panel == PANEL_TOOLS || panel == PANEL_COLORS) && app->theme == THEME_RIBBON);
 }
 
 Rect ui_layout(const App *app, Rect area, Rect panels[PANEL_COUNT])
