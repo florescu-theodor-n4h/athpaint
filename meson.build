@@ -44,7 +44,7 @@ catalogs_h = custom_target('catalogs_gen',
 help_pages = ['Index', 'Start', 'Keys', 'Screen', 'Tools', 'Shapes', 'Select', 'Colors', 'View',
   'Image', 'Layers', 'History', 'Files', 'Documents', 'Print', 'Scene', 'Struts', 'Rockets',
   'Towing', 'Mesh', 'Graph', 'Lua', 'DolDoc', 'Forms', 'Library', 'Trouble', 'Build',
-  'Architecture', 'Hacking', 'Testing', 'Accel']
+  'Architecture', 'Hacking', 'Testing', 'Accel', 'Effects', 'Fills', 'Demos']
 help_files = []
 foreach page : help_pages
   help_files += files('help' / page + '.DD')

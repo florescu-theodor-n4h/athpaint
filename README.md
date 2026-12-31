@@ -6,21 +6,25 @@ widgets. One C11 core, two frontends:
 - `athpaint-xaw`: X11 with Athena (Xaw) widgets.
 - `athpaint-wl`: native Wayland, with its own widget layer and no libdecor.
 
-It has the jspaint tools, layer trees, a history tree, DolDoc documents, a small
-3D CAD with struts and rockets, a graph tool, Lua drawings and five languages.
+It has the jspaint tools, layer trees, a history tree, DolDoc documents, custom
+colors with alpha, a screen color picker, effects, maze and fractal fills, a
+small 3D CAD with struts and rockets, graph reports, Lua drawings and five
+languages.
 
 ## Quick start
 
 ```sh
-sudo apt install meson gcc lua5.4 liblua5.4-dev libpng-dev libxaw7-dev libxt-dev \
-    libxmu-dev libwayland-dev wayland-protocols libxkbcommon-dev
+sudo apt install meson gcc lua5.4 libxaw7-dev libxt-dev libxmu-dev libwayland-dev \
+    wayland-protocols libxkbcommon-dev
 meson setup build
 meson compile -C build
 build/src/wl/athpaint-wl
 ```
 
-Add `libegl-dev libgles-dev` for optional 3D API acceleration. Install under
-`/usr/local` with `sudo meson install -C build && sudo ldconfig`.
+Optional packages: `liblua5.4-dev` (drawings and macros), `libpng-dev` (without
+it a built-in PNG codec is used) and `libegl-dev libgles-dev` (3D API
+acceleration). Install under `/usr/local` with
+`sudo meson install -C build && sudo ldconfig`.
 
 ## Manual
 
@@ -30,10 +34,10 @@ one DolDoc page per subject. Start at [`help/Index.DD`](help/Index.DD).
 | Subject | Pages |
 |---------|-------|
 | Start | `Start`, `Keys`, `Screen` |
-| Painting | `Tools`, `Shapes`, `Select`, `Colors`, `View`, `Image`, `Layers`, `History` |
+| Painting | `Tools`, `Shapes`, `Select`, `Colors`, `Effects`, `Fills`, `View`, `Image`, `Layers`, `History` |
 | Saving | `Files`, `Documents`, `Print` |
 | 3D | `Scene`, `Struts`, `Rockets`, `Towing`, `Mesh` |
-| Extras | `Graph`, `Lua`, `DolDoc`, `Forms`, `Library` |
+| Extras | `Graph`, `Demos`, `Lua`, `DolDoc`, `Forms`, `Library` |
 | Working on it | `Build`, `Architecture`, `Hacking`, `Testing`, `Accel`, `Trouble` |
 
 The engineering record in [`docs/`](docs) (requirements, design, implementation,

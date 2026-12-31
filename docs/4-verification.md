@@ -57,6 +57,11 @@ and integration suites. GIF files were also read with ImageMagick `identify`.
 | F41, F42, F43 | `scene` (depth, towing, hover, two clicks) |
 | F44, F47 | `help` opens every page from the index and returns |
 | F45, F46 | `gles` (symbols, driver choice, blend and scene against the processor), `gles-manual-load` |
+| F48 | `tools` (effects under translucent paint); `catalogs` for the new strings |
+| F49 | `wayland` (screen capture from a headless compositor) |
+| F50 | `tools` (built-in PNG against libpng); a build with `-Dlibpng=disabled -Dlua=disabled` |
+| F51 to F54 | `tools` (picture size, grid and snap, wand, effects, maze and fractal stay inside the shape) |
+| F55, F56 | `tools` (file, process and route graphs from fixtures, picture regions, struts, report links, tree layer) |
 
 ## Not covered by automation
 

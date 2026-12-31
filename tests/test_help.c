@@ -199,7 +199,7 @@ static void test_documents(App *app)
         "Layers", "History", "Files", "Documents", "Print", "Scene", "Struts", "Rockets",
         "Towing", "Mesh", "Graph", "Lua", "DolDoc", "Forms", "Library", "Trouble", "Build",
         "Architecture", "Hacking", "Testing", "Accel", "Requirements", "Design",
-        "Implementation", "Verification",
+        "Implementation", "Verification", "Effects", "Fills", "Demos",
     };
     for (size_t i = 0; i < sizeof pages / sizeof pages[0]; i++) {
         char name[32], link[48];

@@ -12,7 +12,13 @@ $FG,DKGRAY$DKGRAY $FG,LTBLUE$LTBLUE $FG,LTGREEN$LTGREEN $FG,LTCYAN$LTCYAN $FG,LT
 The palette holds a few more shades for when sixteen is not enough.  It usually is.
 
 $TR,"Any color you want"$
-$ID,2$Colors menu, Edit foreground or Edit background.  Type #rrggbb.
+$ID,2$Colors menu, Edit foreground or Edit background.  Type #rrggbb, or #rrggbbaa to set see-through paint.  Alpha 0 is glass, 255 is solid.  Press $FG,RED$Keep color$FG$ in the dialog and it goes on your own shelf of fourteen swatches.  The shelf is remembered.
+$ID,-2$$TR,"See-through paint"$
+$ID,2$Paint with alpha mixes with what is underneath.  One stroke mixes once, so it does not pile up into mud where it crosses itself.
+$ID,-2$$TR,"Steal a color from any window"$
+$ID,2$Colors menu, $FG,RED$Pick from screen$FG$.  You get three seconds to bring the other window forward.  Then the screen freezes and a magnifier follows you.  Click takes F, right click takes B, Esc gives up.
+
+Wayland needs a compositor with wlr-screencopy.  X11 just works.
 $ID,-2$$TR,"Swap"$
 $ID,2$Press $FG,RED$x$FG$, or click the little x.  (Inside the 3D scene x means the X axis instead.)
 $ID,-2$$TR,"Transparency"$
