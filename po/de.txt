@@ -308,6 +308,7 @@ shape	Form
 sides	Seiten
 untitled	unbenannt
 yes	ja
+Restart to apply the new scale	Neu starten, um die Skalierung anzuwenden
 Brushes	Pinsel
 Clipboard	Ablage
 More	Mehr

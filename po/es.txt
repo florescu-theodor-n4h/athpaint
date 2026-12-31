@@ -308,6 +308,7 @@ shape	forma
 sides	lados
 untitled	sin título
 yes	sí
+Restart to apply the new scale	Reinicie para aplicar la nueva escala
 Brushes	Pinceles
 Clipboard	Portapapeles
 More	Más

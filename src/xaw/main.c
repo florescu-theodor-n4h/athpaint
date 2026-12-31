@@ -9,6 +9,7 @@
 #include "ribbon.h"
 #include "script.h"
 #include "ui.h"
+#include "units.h"
 #include "view.h"
 
 #include <X11/IntrinsicP.h>
@@ -60,6 +61,7 @@ static Pixmap temple_pixmap;
 static Image *frame;
 static GC gc;
 static int root_w = 1100, root_h = 760;
+static int ui = 1;
 static char status_text[512];
 static Widget hint[4];
 static Cursor cursors[CUR_COUNT];
@@ -135,15 +137,29 @@ static Cursor x_cursor(CursorKind kind)
     if (!cursors[kind]) {
         unsigned char src[32], mask[32];
         cursor_bits(kind, src, mask);
+        enum { MAX_SIDE = CURSOR_SIZE * SCALE_MAX };
+        unsigned char big_src[MAX_SIDE / 8 * MAX_SIDE] = {0};
+        unsigned char big_mask[MAX_SIDE / 8 * MAX_SIDE] = {0};
+        int side = CURSOR_SIZE * ui, stride = (side + 7) / 8;
+        for (int y = 0; y < side; y++)
+            for (int x = 0; x < side; x++) {
+                int from = y / ui * 2 + x / ui / 8, bit = 1 << (x / ui % 8);
+                if (src[from] & bit)
+                    big_src[y * stride + x / 8] |= (unsigned char)(1 << (x % 8));
+                if (mask[from] & bit)
+                    big_mask[y * stride + x / 8] |= (unsigned char)(1 << (x % 8));
+            }
         Window win = DefaultRootWindow(display);
-        Pixmap shape = XCreateBitmapFromData(display, win, (char *)src, CURSOR_SIZE, CURSOR_SIZE);
-        Pixmap clip = XCreateBitmapFromData(display, win, (char *)mask, CURSOR_SIZE, CURSOR_SIZE);
+        Pixmap shape = XCreateBitmapFromData(display, win, (char *)big_src, (unsigned)side,
+                                             (unsigned)side);
+        Pixmap clip = XCreateBitmapFromData(display, win, (char *)big_mask, (unsigned)side,
+                                            (unsigned)side);
         XColor black = {.red = 0, .green = 0, .blue = 0};
         XColor white = {.red = 65535, .green = 65535, .blue = 65535};
         int hot_x, hot_y;
         cursor_hotspot(kind, &hot_x, &hot_y);
         cursors[kind] = XCreatePixmapCursor(display, shape, clip, &black, &white,
-                                            (unsigned)hot_x, (unsigned)hot_y);
+                                            (unsigned)(hot_x * ui), (unsigned)(hot_y * ui));
         XFreePixmap(display, shape);
         XFreePixmap(display, clip);
     }
@@ -257,19 +273,24 @@ static bool clip_fetch(void *ud, Image **out)
     return *out != NULL;
 }
 
-static void put_image(Drawable target, const Image *img)
+static void put_image(Drawable target, const Image *logical)
 {
+    Image *big = ui > 1 ? img_scaled(logical, logical->w * ui, logical->h * ui) : NULL;
+    const Image *img = big ? big : logical;
     Visual *visual = DefaultVisualOfScreen(XtScreen(top));
     int depth = DefaultDepthOfScreen(XtScreen(top));
     XImage *image = XCreateImage(display, visual, (unsigned)depth, ZPixmap, 0, (char *)img->px,
                                  (unsigned)img->w, (unsigned)img->h, 32, img->w * 4);
-    if (!image)
+    if (!image) {
+        img_free(big);
         return;
+    }
     const uint32_t probe = 1;
     image->byte_order = *(const unsigned char *)&probe ? LSBFirst : MSBFirst;
     XPutImage(display, target, gc, image, 0, 0, 0, 0, (unsigned)img->w, (unsigned)img->h);
     image->data = NULL;
     XDestroyImage(image);
+    img_free(big);
 }
 
 static void paint_ribbon(void)
@@ -308,9 +329,10 @@ static void paint_canvas(void)
 
 static void place(Widget w, Rect r, int border)
 {
-    int width = r.w - 2 * border, height = r.h - 2 * border;
-    XtConfigureWidget(w, (Position)r.x, (Position)r.y, (Dimension)(width > 0 ? width : 1),
-                      (Dimension)(height > 0 ? height : 1), (Dimension)border);
+    int width = (r.w - 2 * border) * ui, height = (r.h - 2 * border) * ui;
+    XtConfigureWidget(w, (Position)(r.x * ui), (Position)(r.y * ui),
+                      (Dimension)(width > 0 ? width : 1), (Dimension)(height > 0 ? height : 1),
+                      (Dimension)(border * ui));
 }
 
 static void item_callback(Widget w, XtPointer client, XtPointer call)
@@ -348,6 +370,8 @@ static void root_coords(XEvent *event, int *x, int *y)
     Window child;
     XTranslateCoordinates(display, DefaultRootWindow(display), XtWindow(root), x_root, y_root, x,
                           y, &child);
+    *x /= ui;
+    *y /= ui;
 }
 
 static void title_event(Widget w, XtPointer client, XEvent *event, Boolean *cont)
@@ -598,7 +622,8 @@ static void add_temple(Widget form, Widget below)
     icon_temple(img, 0, 0, SCALE);
     if (temple_pixmap)
         XFreePixmap(display, temple_pixmap);
-    temple_pixmap = XCreatePixmap(display, DefaultRootWindow(display), SIDE, SIDE,
+    temple_pixmap = XCreatePixmap(display, DefaultRootWindow(display), (unsigned)(SIDE * ui),
+                                  (unsigned)(SIDE * ui),
                                   (unsigned)DefaultDepthOfScreen(XtScreen(top)));
     put_image(temple_pixmap, img);
     img_free(img);
@@ -620,16 +645,17 @@ static void show_dialog(void)
                                        "<Key>Escape: dialog-cancel()";
     for (int i = 0; i < d->nchoices; i++) {
         above = XtVaCreateManagedWidget("choice", commandWidgetClass, form, XtNlabel,
-                                        d->choices[i], XtNfromVert, above, XtNwidth, 260, NULL);
+                                        d->choices[i], XtNfromVert, above, XtNwidth, 260 * ui,
+                                        NULL);
         XtAddCallback(above, XtNcallback, choice_callback, (XtPointer)(intptr_t)i);
     }
     for (int i = 0; i < d->nfields; i++) {
         Widget label = XtVaCreateManagedWidget("label", labelWidgetClass, form, XtNlabel,
-                                               lat(d->labels[i]), XtNfromVert, above, XtNwidth, 100,
-                                               XtNborderWidth, 0, NULL);
+                                               lat(d->labels[i]), XtNfromVert, above, XtNwidth,
+                                               100 * ui, XtNborderWidth, 0, NULL);
         dialog_text[i] = XtVaCreateManagedWidget(
             "field", asciiTextWidgetClass, form, XtNfromVert, above, XtNfromHoriz, label,
-            XtNwidth, 260, XtNeditType, XawtextEdit, XtNstring, d->values[i], NULL);
+            XtNwidth, 260 * ui, XtNeditType, XawtextEdit, XtNstring, d->values[i], NULL);
         XtOverrideTranslations(dialog_text[i], XtParseTranslationTable(translations));
         XawTextSetInsertionPoint(dialog_text[i], (XawTextPosition)strlen(d->values[i]));
         above = dialog_text[i];
@@ -652,7 +678,7 @@ static void show_dialog(void)
         }
     }
     Position x, y;
-    XtTranslateCoords(top, (Position)(root_w / 4), (Position)(root_h / 4), &x, &y);
+    XtTranslateCoords(top, (Position)(root_w * ui / 4), (Position)(root_h * ui / 4), &x, &y);
     XtVaSetValues(dialog_shell, XtNx, x, XtNy, y, NULL);
     XtPopup(dialog_shell, XtGrabExclusive);
     XSetWMProtocols(display, XtWindow(dialog_shell), &wm_delete, 1);
@@ -704,6 +730,8 @@ static void menu_callback(Widget w, XtPointer client, XtPointer call)
     int code = (int)(intptr_t)client;
     const MenuEntry *e = &ui_menus[code / MENU_ENTRIES].entries[code % MENU_ENTRIES];
     app_command(&app, e->cmd, e->arg);
+    if (e->cmd == CMD_SCALE)
+        snprintf(app.message, sizeof app.message, "%s", _("Restart to apply the new scale"));
     refresh();
 }
 
@@ -749,6 +777,15 @@ static void canvas_event(Widget w, XtPointer client, XEvent *e, Boolean *cont)
     (void)w;
     (void)client;
     (void)cont;
+    XEvent scaled = *e;
+    if (e->type == ButtonPress || e->type == ButtonRelease) {
+        scaled.xbutton.x /= ui;
+        scaled.xbutton.y /= ui;
+    } else if (e->type == MotionNotify) {
+        scaled.xmotion.x /= ui;
+        scaled.xmotion.y /= ui;
+    }
+    e = &scaled;
     switch (e->type) {
     case Expose:
         if (!e->xexpose.count)
@@ -802,11 +839,11 @@ static void ribbon_event(Widget w, XtPointer client, XEvent *e, Boolean *cont)
         if (!e->xexpose.count)
             paint_ribbon();
     } else if (e->type == ButtonPress && e->xbutton.button < 4) {
-        ribbon_click(&app, ribbon_hit(&app, root_w, e->xbutton.x, e->xbutton.y),
+        ribbon_click(&app, ribbon_hit(&app, root_w, e->xbutton.x / ui, e->xbutton.y / ui),
                      (int)e->xbutton.button);
         refresh();
     } else if (e->type == MotionNotify) {
-        int hover = ribbon_hit(&app, root_w, e->xmotion.x, e->xmotion.y);
+        int hover = ribbon_hit(&app, root_w, e->xmotion.x / ui, e->xmotion.y / ui);
         if (hover != ribbon_hover && hover >= 0) {
             ribbon_hover = hover;
             status_text[0] = 0;
@@ -828,7 +865,7 @@ static void dropdown_event(Widget w, XtPointer client, XEvent *e, Boolean *cont)
         paint_dropdown();
     } else if (e->type == ButtonPress && e->xbutton.button == Button1) {
         Rect r = ribbon_drop_rect(&app, root_w);
-        ribbon_drop_click(&app, root_w, r.x + e->xbutton.x, r.y + e->xbutton.y);
+        ribbon_drop_click(&app, root_w, r.x + e->xbutton.x / ui, r.y + e->xbutton.y / ui);
         refresh();
     }
 }
@@ -885,9 +922,9 @@ static void resized(Widget w, XtPointer client, XEvent *e, Boolean *cont)
     (void)client;
     (void)cont;
     if (e->type == ConfigureNotify &&
-        (e->xconfigure.width != root_w || e->xconfigure.height != root_h)) {
-        root_w = e->xconfigure.width;
-        root_h = e->xconfigure.height;
+        (e->xconfigure.width / ui != root_w || e->xconfigure.height / ui != root_h)) {
+        root_w = e->xconfigure.width / ui;
+        root_h = e->xconfigure.height / ui;
         refresh();
     }
 }
@@ -911,8 +948,9 @@ static void relabel(void)
 
 static void build(void)
 {
-    root = XtVaCreateManagedWidget("board", (WidgetClass)&board_class, top, XtNwidth, root_w,
-                                   XtNheight, root_h, XtNbackground, pixel_of(0xffffffff), NULL);
+    root = XtVaCreateManagedWidget("board", (WidgetClass)&board_class, top, XtNwidth,
+                                   root_w * ui, XtNheight, root_h * ui, XtNbackground,
+                                   pixel_of(0xffffffff), NULL);
     for (int m = 0; m < ui_menu_count; m++) {
         char name[16];
         snprintf(name, sizeof name, "menu%d", m);
@@ -1006,13 +1044,13 @@ static bool screenshot(const char *path)
     pump();
     paint_canvas();
     XSync(display, False);
-    XImage *x = XGetImage(display, XtWindow(root), 0, 0, (unsigned)root_w, (unsigned)root_h,
-                          AllPlanes, ZPixmap);
-    Image *img = x ? img_new(root_w, root_h, 0) : NULL;
+    XImage *x = XGetImage(display, XtWindow(root), 0, 0, (unsigned)(root_w * ui),
+                          (unsigned)(root_h * ui), AllPlanes, ZPixmap);
+    Image *img = x ? img_new(root_w * ui, root_h * ui, 0) : NULL;
     bool ok = false;
     if (img) {
-        for (int j = 0; j < root_h; j++)
-            for (int i = 0; i < root_w; i++)
+        for (int j = 0; j < img->h; j++)
+            for (int i = 0; i < img->w; i++)
                 img_set(img, i, j, 0xff000000u | (uint32_t)XGetPixel(x, i, j));
         ok = io_save(img, path);
     }
@@ -1253,6 +1291,35 @@ static int selftest(void)
     return failures ? EXIT_FAILURE : EXIT_SUCCESS;
 }
 
+static void init_scale(void)
+{
+    Screen *screen = XtScreen(top);
+    int width = WidthOfScreen(screen), mm = WidthMMOfScreen(screen);
+    const char *xft = XGetDefault(display, "Xft", "dpi");
+    double dpi = xft ? atof(xft) : 0;
+    ui = units_ui_scale(app.ui_scale, 1, width, mm);
+    if (!app.ui_scale && dpi >= 144)
+        ui = dpi >= 240 ? 3 : 2;
+    if (ui < 2)
+        return;
+    static const char fonts[][64] = {
+        "-misc-fixed-medium-r-normal--36-*-*-*-*-*-iso8859-1",
+        "12x24",
+        "10x20",
+    };
+    for (size_t i = ui > 2 ? 0 : 1; i < sizeof fonts / sizeof fonts[0]; i++) {
+        XFontStruct *font = XLoadQueryFont(display, fonts[i]);
+        if (!font)
+            continue;
+        XFreeFont(display, font);
+        char line[96];
+        snprintf(line, sizeof line, "*font: %s", fonts[i]);
+        XrmDatabase db = XtDatabase(display);
+        XrmPutLineResource(&db, line);
+        break;
+    }
+}
+
 int main(int argc, char **argv)
 {
     static String fallback[] = {
@@ -1305,8 +1372,10 @@ int main(int argc, char **argv)
     }
     if (!app_init(&app, 640, 480))
         return EXIT_FAILURE;
-    if (!test)
+    if (!test) {
         config_load(&app);
+        init_scale();
+    }
     if (open_path && !app_open(&app, open_path))
         fprintf(stderr, "athpaint-xaw: %s\n", app.message);
     if (script && !script_run_file(&app, script))

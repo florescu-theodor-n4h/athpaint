@@ -308,6 +308,7 @@ shape	forme
 sides	côtés
 untitled	sans titre
 yes	oui
+Restart to apply the new scale	Redémarrez pour appliquer la nouvelle échelle
 Brushes	Pinceaux
 Clipboard	Presse-papiers
 More	Plus

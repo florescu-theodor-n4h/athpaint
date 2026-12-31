@@ -308,6 +308,7 @@ shape	formă
 sides	laturi
 untitled	fără titlu
 yes	da
+Restart to apply the new scale	Reporniți pentru a aplica noua scară
 Brushes	Pensule
 Clipboard	Clipboard
 More	Altele
