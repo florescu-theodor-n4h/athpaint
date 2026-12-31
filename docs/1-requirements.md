@@ -67,6 +67,7 @@ and classic UNIX widgets.
 | F54 | Maze and fractal fill are tools: a click fills only the clicked shape or selection; a maze can show its solution. |
 | F55 | Graph results open as a DolDoc report with tables and links; search and spanning trees can be drawn as tidy trees onto a new layer. |
 | F56 | A graph can be read from a picture's regions, from a 3D strut structure, and, under Demos, from a directory tree, the process tree, network routes and the device tree. |
+| F57 | Zoom is a fraction from 1/8 to 32; zoom steps glide toward their target and keep the point under the pointer still. |
 
 ## Non-functional requirements
 

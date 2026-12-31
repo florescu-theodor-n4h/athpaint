@@ -97,6 +97,10 @@ Edit foreground...	Vordergrund ändern...
 Ellipse	Ellipse
 Enter #rrggbb or #rrggbbaa. Alpha 0 is clear, 255 is solid.	#rrggbb oder #rrggbbaa eingeben. Alpha 0 ist klar, 255 ist deckend.
 Alpha	Alpha
+Diamond	Raute
+Ring	Ring
+Tall	Hoch
+Speckle	Sprenkel
 %d more not shown	%d weitere nicht gezeigt
 %d vertices, %d edges, %d pieces	%d Knoten, %d Kanten, %d Teile
 A DolDoc page.	Eine DolDoc-Seite.

@@ -3,7 +3,7 @@ $WW,1$$FG,BLUE$$TX+CX,"Looking around and measuring"$$FG$
 $LK,"Help index",A="FI:::/help/Index.DD"$
 
 $TR,"Zoom"$
-$ID,2$Ctrl+wheel, or + and -, or the Zoom tool (right button zooms out).  0 returns to 100 percent.  Zoom goes to 32x, where each pixel is a brick.
+$ID,2$Ctrl+wheel, or + and -, or the Zoom tool (right button zooms out).  0 returns to 100 percent.  Zoom glides in gentle steps from 12 percent to 32x, where each pixel is a brick.
 $ID,-2$$TR,"Scroll and pan"$
 $ID,2$Wheel scrolls.  Shift+wheel goes sideways.  Arrow keys move too, faster with Shift.  Drag with the middle button, or the Pan tool, and let go: it glides.
 $ID,-2$$TR,"Grids and thumbnail"$

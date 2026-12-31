@@ -7,7 +7,7 @@ Freehand tools.  The pixel you hit is the pixel you get.  No smoothing, no guess
 $TR,"Pencil"$
 $ID,2$One pixel wide.  Always one.  Zoom in with Ctrl+wheel and it is a surgeon's knife.
 $ID,-2$$TR,"Brush"$
-$ID,2$Sizes 1 to 32.  Four heads: Round, Square, Slash and Bslash.  The slanted ones give you calligraphy for free.
+$ID,2$Sizes 1 to 32.  Nine heads: Round, Square, Slash, Bslash, Diamond, Ring, Flat, Tall and Speckle.  The slanted ones give you calligraphy for free.
 $ID,-2$$TR,"Spray"$
 $ID,2$An airbrush.  Keep the button down and paint piles up, even if you hold still.
 $ID,-2$$TR,"Eraser"$

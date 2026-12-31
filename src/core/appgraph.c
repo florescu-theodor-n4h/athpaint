@@ -288,12 +288,14 @@ void graph_algo(App *app, GraphAlgo algo)
     free(flags);
 }
 
-void graph_draw(const GraphState *gs, Image *dst, int ox, int oy, int zoom, bool markers)
+void graph_draw(const GraphState *gs, Image *dst, int ox, int oy, double zoom, bool markers)
 {
     const Graph *g = &gs->g;
     for (int i = 0; i < g->m; i++) {
-        Point a = {ox + g->pos[g->edges[i].a].x * zoom, oy + g->pos[g->edges[i].a].y * zoom};
-        Point b = {ox + g->pos[g->edges[i].b].x * zoom, oy + g->pos[g->edges[i].b].y * zoom};
+        Point a = {ox + (int)(g->pos[g->edges[i].a].x * zoom),
+                   oy + (int)(g->pos[g->edges[i].a].y * zoom)};
+        Point b = {ox + (int)(g->pos[g->edges[i].b].x * zoom),
+                   oy + (int)(g->pos[g->edges[i].b].y * zoom)};
         bool hot = gs->ehi && gs->ehi[i];
         draw_line(dst, a, b, hot ? 3 : 1, BRUSH_ROUND, hot ? 0xffaa0000u : 0xff000000u);
         if (g->directed) {
@@ -309,7 +311,7 @@ void graph_draw(const GraphState *gs, Image *dst, int ox, int oy, int zoom, bool
         }
     }
     for (int i = 0; i < g->n; i++) {
-        Point c = {ox + g->pos[i].x * zoom, oy + g->pos[i].y * zoom};
+        Point c = {ox + (int)(g->pos[i].x * zoom), oy + (int)(g->pos[i].y * zoom)};
         if (markers && i == gs->src)
             draw_stamp(dst, c.x, c.y, 19, BRUSH_ROUND, 0xffffff55u);
         if (markers && i == gs->dst)

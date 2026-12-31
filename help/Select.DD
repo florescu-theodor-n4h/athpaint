@@ -7,7 +7,9 @@ $FG,RED$Select$FG$ takes a rectangle.  $FG,RED$FreeSel$FG$ takes whatever loop y
 $TR,"The magic wand"$
 $ID,2$$FG,RED$Wand$FG$, under More.  Click a patch and it grabs everything connected of about that color.  Right click grabs that color all over the picture.  Tol. 0 is picky, 128 eats nearly anything.
 $ID,-2$
-$TR,"Moving"$
+$TR,"Resizing"$
+$ID,2$Drag a yellow handle on the edge of the selection.  Pixels stay hard, nearest neighbor, no blur.
+$ID,-2$$TR,"Moving"$
 $ID,2$Drag inside the selection to move it.  Hold $FG,RED$Ctrl$FG$ while you start the drag and you leave a copy behind.  Click outside to glue it down.
 $ID,-2$$TR,"Opaque or see-through"$
 $ID,2$With Opaque on, the selection covers what is under it.  Turn it off and the background color becomes invisible.  It is in Options and in the Image menu.

@@ -292,7 +292,8 @@ static void option_items(const App *app, Item *items, int *n)
 {
     static const int sizes[] = {1, 2, 4, 8, 16, 32};
     static const int sides[] = {3, 4, 5, 6, 8, 12};
-    static const char *const brushes[BRUSH_COUNT] = {"Round", "Square", "Slash", "Bslash"};
+    static const char *const brushes[BRUSH_COUNT] = {"Round", "Square", "Slash", "Bslash",
+        "Diamond", "Ring", "Flat", "Tall", "Speckle"};
     static const char *const modes[SHAPE_COUNT] = {"Outline", "Both", "Filled"};
     Tool t = app->tool;
     char label[32];

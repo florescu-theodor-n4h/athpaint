@@ -97,6 +97,10 @@ Edit foreground...	Modifier le premier plan...
 Ellipse	Ellipse
 Enter #rrggbb or #rrggbbaa. Alpha 0 is clear, 255 is solid.	Saisir #rrggbb ou #rrggbbaa. Alpha 0 est transparent, 255 opaque.
 Alpha	Alpha
+Diamond	Losange
+Ring	Anneau
+Tall	Haut
+Speckle	Mouchetis
 %d more not shown	%d de plus non affichés
 %d vertices, %d edges, %d pieces	%d sommets, %d arêtes, %d morceaux
 A DolDoc page.	Une page DolDoc.
