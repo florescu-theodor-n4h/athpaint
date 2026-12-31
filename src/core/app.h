@@ -12,6 +12,7 @@
 #include "l10n.h"
 #include "layers.h"
 #include "mesh.h"
+#include "tools.h"
 #include "units.h"
 
 #include <stddef.h>
@@ -20,7 +21,7 @@ typedef enum {
     TOOL_FREESELECT, TOOL_SELECT, TOOL_ERASER, TOOL_FILL, TOOL_PICK, TOOL_ZOOM, TOOL_PENCIL,
     TOOL_BRUSH, TOOL_AIRBRUSH, TOOL_TEXT, TOOL_LINE, TOOL_CURVE, TOOL_RECT, TOOL_POLYGON,
     TOOL_ELLIPSE, TOOL_ROUNDED, TOOL_STAR, TOOL_NGON, TOOL_GRADIENT, TOOL_PATH, TOOL_GRAPH,
-    TOOL_MESH, TOOL_MEASURE, TOOL_PAN, TOOL_COUNT
+    TOOL_WAND, TOOL_MAZE, TOOL_FRACTAL, TOOL_MESH, TOOL_MEASURE, TOOL_PAN, TOOL_COUNT
 } Tool;
 
 typedef enum {
@@ -185,6 +186,12 @@ typedef struct App {
     bool opaque;
 
     bool down;
+    bool painting;
+    bool grid, snap;
+    int grid_size;
+    int tolerance;
+    Fractal fractal;
+    bool maze_solve;
     int button;
     Point start, last, cursor, grab;
     Point poly[POLY_MAX];
@@ -232,6 +239,7 @@ typedef struct App {
 } App;
 
 extern const char *const tool_names[TOOL_COUNT];
+extern const char *const fractal_names[FRAC_COUNT];
 extern const char *const graph_algo_names[GA_COUNT];
 
 bool app_init(App *app, int w, int h);
@@ -251,6 +259,7 @@ bool app_save(App *app, const char *path);
 void app_checkpoint(App *app);
 void app_touch(App *app);
 void app_add_color(App *app, uint32_t color);
+Point app_snap(const App *app, Point p);
 void app_commit_selection(App *app);
 void app_finish_pending(App *app);
 void app_zoom_to(App *app, int zoom, int view_x, int view_y);

@@ -24,7 +24,11 @@
 const char *const tool_names[TOOL_COUNT] = {
     "FreeSel", "Select", "Eraser", "Fill", "Pick", "Zoom", "Pencil", "Brush", "Spray", "Text",
     "Line", "Curve", "Rect", "Polygon", "Ellipse", "RRect", "Star", "Ngon", "Gradient", "Path",
-    "Graph", "Mesh", "Measure", "Pan",
+    "Graph", "Wand", "Maze", "Fractal", "Mesh", "Measure", "Pan",
+};
+
+const char *const fractal_names[FRAC_COUNT] = {
+    "Mandelbrot", "Julia", "Carpet", "Triangle", "Clouds",
 };
 
 static const uint32_t default_palette[PALETTE_SIZE] = {
@@ -72,6 +76,8 @@ bool app_init(App *app, int w, int h)
     app->bg = 0xffffffff;
     app->size = 4;
     app->sides = 5;
+    app->grid_size = 16;
+    app->tolerance = 32;
     app->opaque = true;
     app->zoom = 1;
     app->rulers = true;
@@ -150,11 +156,14 @@ const Image *app_flat(App *app)
     return app->flat;
 }
 
+static bool paints(Tool t);
+
 void app_checkpoint(App *app)
 {
     img_free(app->base);
     app->base = img_clone(app->image);
     app->cp_layer = app->doc.leaf->id;
+    app->painting = app->down && paints(app->tool);
     app_set_label(app, tool_names[app->tool]);
 }
 
@@ -165,7 +174,7 @@ static bool translucent(const App *app)
 
 static void composite_paint(App *app, Image *img)
 {
-    if (!translucent(app) || app->tool == TOOL_ERASER || img->w != app->base->w ||
+    if (!app->painting || !translucent(app) || app->tool == TOOL_ERASER || img->w != app->base->w ||
         img->h != app->base->h)
         return;
     for (size_t i = 0; i < (size_t)img->w * (size_t)img->h; i++) {
@@ -321,7 +330,63 @@ static bool paints(Tool t)
 {
     return t == TOOL_ERASER || t == TOOL_FILL || t == TOOL_PENCIL || t == TOOL_BRUSH ||
            t == TOOL_AIRBRUSH || t == TOOL_TEXT || t == TOOL_CURVE || t == TOOL_POLYGON ||
-           is_drag_shape(t);
+           t == TOOL_MAZE || t == TOOL_FRACTAL || is_drag_shape(t);
+}
+
+Point app_snap(const App *app, Point p)
+{
+    bool shaped = is_drag_shape(app->tool) || app->tool == TOOL_SELECT ||
+                  app->tool == TOOL_POLYGON || app->tool == TOOL_CURVE ||
+                  app->tool == TOOL_GRAPH;
+    if (!app->snap || !shaped || app->grid_size < 2)
+        return p;
+    int g = app->grid_size;
+    p.x = (int)floor((double)p.x / g + 0.5) * g;
+    p.y = (int)floor((double)p.y / g + 0.5) * g;
+    return p;
+}
+
+static Image *selection_mask(const App *app)
+{
+    const Selection *s = &app->sel;
+    Image *mask = img_new(app->doc.w, app->doc.h, 0);
+    for (int y = 0; mask && y < s->img->h; y++)
+        for (int x = 0; x < s->img->w; x++)
+            if (!s->mask || img_get(s->mask, x, y))
+                img_set(mask, s->x + x, s->y + y, 0xffffffffu);
+    return mask;
+}
+
+static bool region_at(App *app, int x, int y, Image **mask, Rect *area)
+{
+    Selection *s = &app->sel;
+    if (s->active) {
+        if (rect_contains((Rect){s->x, s->y, s->img->w, s->img->h}, x, y)) {
+            *area = (Rect){s->x, s->y, s->img->w, s->img->h};
+            *mask = selection_mask(app);
+        } else {
+            *mask = NULL;
+        }
+        app_commit_selection(app);
+        if (*mask)
+            return true;
+    }
+    *mask = tool_region(app->image, x, y, app->tolerance, false, area);
+    return *mask != NULL;
+}
+
+static void fill_region(App *app, Image *mask, Rect area, bool alternate)
+{
+    app_checkpoint(app);
+    if (app->tool == TOOL_FRACTAL) {
+        app->seed = app->seed * 1103515245u + 12345u;
+        tool_fractal(app->image, mask, area, app->fractal, alternate ? app->bg : app->fg,
+                     alternate ? app->fg : app->bg, app->seed);
+    } else if (!tool_maze(app->image, mask, area, app->size * 4 + 4, app->fg,
+                          app->palette[20], app->maze_solve || alternate, &app->seed)) {
+        snprintf(app->message, sizeof app->message, "%s", _("Area too small for a maze"));
+    }
+    app_touch(app);
 }
 
 void app_finish_pending(App *app)
@@ -592,6 +657,7 @@ void app_pointer(App *app, PointerPhase phase, int x, int y, int button, unsigne
 {
     Point p = {x, y};
     app->cursor = p;
+    p = app_snap(app, p);
     if (app->dialog.active || phase == PTR_MOVE) {
         if (!app->dialog.active && app->tool == TOOL_POLYGON && app->npoly > 0)
             polygon_pointer(app, PTR_MOVE, p);
@@ -641,6 +707,33 @@ void app_pointer(App *app, PointerPhase phase, int x, int y, int button, unsigne
         shape(app, p, mods);
         if (phase == PTR_UP)
             app_touch(app);
+        break;
+    case TOOL_WAND:
+        if (phase == PTR_DOWN) {
+            app_commit_selection(app);
+            Rect area;
+            Image *mask = tool_region(app->image, x, y, app->tolerance, button == 3, &area);
+            if (mask) {
+                Image *part = img_new(area.w, area.h, 0);
+                if (part)
+                    img_blit(part, mask, -area.x, -area.y);
+                img_free(mask);
+                if (part)
+                    select_region(app, area, part);
+            }
+        }
+        break;
+    case TOOL_MAZE:
+    case TOOL_FRACTAL:
+        if (phase == PTR_DOWN) {
+            Image *mask;
+            Rect area;
+            if (region_at(app, x, y, &mask, &area)) {
+                app->painting = true;
+                fill_region(app, mask, area, button == 3);
+                img_free(mask);
+            }
+        }
         break;
     case TOOL_FILL:
         if (phase == PTR_DOWN) {
@@ -1688,19 +1781,57 @@ void app_command(App *app, Command cmd, int arg)
         app_touch(app);
         break;
     }
+    case CMD_GRID:
+        if (arg == 0) {
+            app->grid = !app->grid;
+        } else if (arg == 1) {
+            app->snap = !app->snap;
+            app->grid = app->grid || app->snap;
+        } else {
+            open_dialog(app, CMD_GRID, _("Grid spacing"), _("Pixels between grid lines."));
+            add_number(app, _("Spacing"), app->grid_size);
+        }
+        break;
+    case CMD_TOLERANCE:
+        app->tolerance = arg < 0 ? 0 : arg > 255 ? 255 : arg;
+        break;
+    case CMD_FRACTAL:
+        if (arg >= 0 && arg < FRAC_COUNT)
+            app->fractal = (Fractal)arg;
+        else
+            app->maze_solve = !app->maze_solve;
+        break;
+    case CMD_EFFECT: {
+        if (!app_writable(app) || arg < 0 || arg >= FX_COUNT)
+            break;
+        if (app->sel.active) {
+            lift_selection(app, false);
+            tool_effect(app->sel.img, app->sel.mask, (Effect)arg, &app->seed);
+        } else {
+            app_finish_pending(app);
+            app_checkpoint(app);
+            app_set_label(app, "Effect");
+            tool_effect(app->image, NULL, (Effect)arg, &app->seed);
+            app_touch(app);
+        }
+        break;
+    }
     case CMD_MAZE: {
-        Rect area = {0, 0, app->image->w, app->image->h};
-        if (app->sel.active)
-            area = (Rect){app->sel.x, app->sel.y, app->sel.img->w, app->sel.img->h};
-        app_finish_pending(app);
         if (!app_writable(app))
             break;
-        app_checkpoint(app);
-        app_set_label(app, "Maze");
-        int cell = app->size < 2 ? 2 : app->size;
-        if (!img_maze(app->image, area, cell, app->fg, app->bg, &app->seed))
-            snprintf(app->message, sizeof app->message, "%s", _("Area too small for a maze"));
-        app_touch(app);
+        if (!app->sel.active) {
+            app_command(app, CMD_TOOL, TOOL_MAZE);
+            break;
+        }
+        Rect area;
+        Image *mask;
+        Tool tool = app->tool;
+        if (region_at(app, app->sel.x, app->sel.y, &mask, &area)) {
+            app->tool = TOOL_MAZE;
+            fill_region(app, mask, area, false);
+            app->tool = tool;
+            img_free(mask);
+        }
         break;
     }
     case CMD_MESH_PRIM:
@@ -1933,6 +2064,13 @@ void app_dialog_submit(App *app)
     case CMD_QUIT:
         app->quit = true;
         break;
+    case CMD_GRID:
+        bad = !parse_number(d.values[0], 2, 512, &a);
+        if (!bad) {
+            app->grid_size = (int)a;
+            app->grid = true;
+        }
+        break;
     case CMD_STRETCH:
         bad = !parse_number(d.values[0], 1, 1000, &a) || !parse_number(d.values[1], 1, 1000, &b) ||
               !parse_number(d.values[2], -80, 80, &c) || !parse_number(d.values[3], -80, 80, &e);
@@ -1962,6 +2100,7 @@ void app_dialog_submit(App *app)
         bad = !parse_number(d.values[1], 1, 32, &a);
         if (!bad && d.values[0][0] && app_writable(app)) {
             app_checkpoint(app);
+            app->painting = true;
             draw_text(app->image, app->start.x, app->start.y, d.values[0], (int)a, app->fg);
             app_touch(app);
         }

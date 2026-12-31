@@ -263,7 +263,7 @@ void view_render(App *app, Image *out)
                 if (mc >> 24)
                     c = mc;
             }
-            if (app->down && app->base && flat == app->image && (c >> 24) < 255 &&
+            if (app->down && app->painting && app->base && flat == app->image && (c >> 24) < 255 &&
                 ((app->fg & app->bg) >> 24) < 255 && c != img_get(app->base, ix, iy))
                 c = img_over(img_get(app->base, ix, iy), c);
             out->px[(size_t)y * (size_t)out->w + (size_t)x] = over_checker(c, x, y);
@@ -273,6 +273,8 @@ void view_render(App *app, Image *out)
     if (vis.w > 0 && vis.h > 0) {
         if (app->pixel_grid && z >= 4)
             draw_grid(app, out, vis, ox, oy, 1, 0xffaaaaaa);
+        if (app->grid && app->grid_size * z >= 4)
+            draw_grid(app, out, vis, ox, oy, app->grid_size, 0xff5555ff);
         if (app->unit_grid) {
             double spacing = app->unit == UNIT_PX ? 16 : units_px(app->unit, app->dpi);
             draw_grid(app, out, vis, ox, oy, spacing, 0xff55aaff);

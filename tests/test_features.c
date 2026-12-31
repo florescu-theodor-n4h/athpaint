@@ -290,10 +290,13 @@ static void test_graph_tool(void)
 
     CHECK(app_init(&app, 64, 64));
     app_command(&app, CMD_MAZE, 0);
+    CHECK(app.tool == TOOL_MAZE);
+    click(&app, 30, 30, 1, 0);
     int floor = 0;
     for (int i = 0; i < 64 * 64; i++)
         floor += app.image->px[i] == WHITE;
     CHECK(floor > 100 && floor < 64 * 64);
+    app_command(&app, CMD_TOOL, TOOL_PENCIL);
     app_command(&app, CMD_CLEAR, 0);
     img_fill_rect(app.image, (Rect){20, 0, 2, 64}, BLACK);
     app_command(&app, CMD_REGIONS, 0);

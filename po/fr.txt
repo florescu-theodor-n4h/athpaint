@@ -97,6 +97,31 @@ Edit foreground...	Modifier le premier plan...
 Ellipse	Ellipse
 Enter #rrggbb or #rrggbbaa. Alpha 0 is clear, 255 is solid.	Saisir #rrggbb ou #rrggbbaa. Alpha 0 est transparent, 255 opaque.
 Alpha	Alpha
+Blur	Flou
+Brighter	Plus clair
+Click inside a shape or selection.	Cliquez dans une forme ou sélection.
+Clouds	Nuages
+Darker	Plus sombre
+Effects	Effets
+Fractal	Fractale
+Grayscale	Niveaux de gris
+Grid spacing	Pas de la grille
+Grid spacing...	Pas de la grille...
+Julia	Julia
+Mandelbrot	Mandelbrot
+More contrast	Plus de contraste
+Noise	Bruit
+Pixelate	Pixelliser
+Pixels between grid lines.	Pixels entre les lignes de la grille.
+Posterize	Postériser
+Right click: that color everywhere.	Clic droit : cette couleur partout.
+Sepia	Sépia
+Sharpen	Netteté
+Snap to grid	Aligner sur la grille
+Solution	Solution
+Spacing	Pas
+Tol. %d	Tol. %d
+Wand	Baguette
 Keep color	Garder la couleur
 Pick from screen	Prélever à l'écran
 Click a color. Right click for background. Esc leaves.	Cliquez une couleur. Clic droit pour le fond. Échap quitte.

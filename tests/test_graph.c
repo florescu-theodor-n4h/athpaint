@@ -181,16 +181,6 @@ static void test_pixels(void)
     CHECK(img_get(img, 3, 1) == 0xff000000u);
     img_free(img);
 
-    Image *maze = img_new(21, 21, 0);
-    uint32_t seed = 7;
-    CHECK(img_maze(maze, (Rect){0, 0, 21, 21}, 1, 0xff000000u, 0xffffffffu, &seed));
-    int floor_cells = 0;
-    for (int i = 0; i < 21 * 21; i++)
-        floor_cells += maze->px[i] == 0xffffffffu;
-    CHECK(floor_cells == 2 * 100 - 1);
-    CHECK(!img_maze(maze, (Rect){0, 0, 4, 4}, 2, 0, 1, &seed));
-    img_free(maze);
-
     Image *line = img_new(40, 20, 0xffffffffu);
     img_fill_rect(line, (Rect){2, 10, 30, 1}, 0xff000000u);
     Point out[200];

@@ -97,6 +97,31 @@ Edit foreground...	Editează prim-planul...
 Ellipse	Elipsă
 Enter #rrggbb or #rrggbbaa. Alpha 0 is clear, 255 is solid.	Introduceți #rrggbb sau #rrggbbaa. Alfa 0 e transparent, 255 e opac.
 Alpha	Alfa
+Blur	Estompare
+Brighter	Mai luminos
+Click inside a shape or selection.	Clic într-o formă sau selecție.
+Clouds	Nori
+Darker	Mai întunecat
+Effects	Efecte
+Fractal	Fractal
+Grayscale	Tonuri de gri
+Grid spacing	Pasul grilei
+Grid spacing...	Pasul grilei...
+Julia	Julia
+Mandelbrot	Mandelbrot
+More contrast	Mai mult contrast
+Noise	Zgomot
+Pixelate	Pixelare
+Pixels between grid lines.	Pixeli între liniile grilei.
+Posterize	Posterizare
+Right click: that color everywhere.	Clic dreapta: culoarea peste tot.
+Sepia	Sepia
+Sharpen	Accentuare
+Snap to grid	Aliniere la grilă
+Solution	Soluție
+Spacing	Pas
+Tol. %d	Tol. %d
+Wand	Baghetă
 Keep color	Păstrează culoarea
 Pick from screen	Ia culoare de pe ecran
 Click a color. Right click for background. Esc leaves.	Clic pe o culoare. Clic dreapta pentru fundal. Esc iese.

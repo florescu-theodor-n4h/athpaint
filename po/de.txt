@@ -97,6 +97,31 @@ Edit foreground...	Vordergrund ändern...
 Ellipse	Ellipse
 Enter #rrggbb or #rrggbbaa. Alpha 0 is clear, 255 is solid.	#rrggbb oder #rrggbbaa eingeben. Alpha 0 ist klar, 255 ist deckend.
 Alpha	Alpha
+Blur	Weichzeichnen
+Brighter	Heller
+Click inside a shape or selection.	In Form oder Auswahl klicken.
+Clouds	Wolken
+Darker	Dunkler
+Effects	Effekte
+Fractal	Fraktal
+Grayscale	Graustufen
+Grid spacing	Rasterabstand
+Grid spacing...	Rasterabstand...
+Julia	Julia
+Mandelbrot	Mandelbrot
+More contrast	Mehr Kontrast
+Noise	Rauschen
+Pixelate	Verpixeln
+Pixels between grid lines.	Pixel zwischen den Rasterlinien.
+Posterize	Tontrennung
+Right click: that color everywhere.	Rechtsklick: Farbe überall.
+Sepia	Sepia
+Sharpen	Schärfen
+Snap to grid	Am Raster einrasten
+Solution	Lösung
+Spacing	Abstand
+Tol. %d	Tol. %d
+Wand	Zauberstab
 Keep color	Farbe behalten
 Pick from screen	Farbe vom Bildschirm
 Click a color. Right click for background. Esc leaves.	Farbe anklicken. Rechtsklick für Hintergrund. Esc beendet.

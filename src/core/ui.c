@@ -49,6 +49,9 @@ static const MenuEntry view_menu[] = {
     {"Rulers", "^R", CMD_RULERS, 0},
     {"Pixel grid", "^G", CMD_PIXELGRID, 0},
     {"Unit grid", "", CMD_UNITGRID, 0},
+    {"Grid", "", CMD_GRID, 0},
+    {"Snap to grid", "", CMD_GRID, 1},
+    {"Grid spacing...", "", CMD_GRID, 2},
     {"Thumbnail", "", CMD_THUMB, 0},
     {"Zoom in", "+", CMD_ZOOMIN, 0},
     {"Zoom out", "-", CMD_ZOOMOUT, 0},
@@ -93,6 +96,19 @@ static const MenuEntry image_menu[] = {
     {"Draw opaque", "", CMD_OPAQUE, 0},
     {"Color regions", "", CMD_REGIONS, 0},
     {"Maze fill", "", CMD_MAZE, 0},
+};
+static const MenuEntry effect_menu[] = {
+    {"Grayscale", "", CMD_EFFECT, FX_GRAY},
+    {"Sepia", "", CMD_EFFECT, FX_SEPIA},
+    {"Brighter", "", CMD_EFFECT, FX_BRIGHTER},
+    {"Darker", "", CMD_EFFECT, FX_DARKER},
+    {"More contrast", "", CMD_EFFECT, FX_CONTRAST},
+    {"Posterize", "", CMD_EFFECT, FX_POSTERIZE},
+    {"Pixelate", "", CMD_EFFECT, FX_PIXELATE},
+    {"Blur", "", CMD_EFFECT, FX_BLUR},
+    {"Sharpen", "", CMD_EFFECT, FX_SHARPEN},
+    {"Outline", "", CMD_EFFECT, FX_OUTLINE},
+    {"Noise", "", CMD_EFFECT, FX_NOISE},
 };
 static const MenuEntry graph_menu[] = {
     {"Clear graph", "", CMD_GRAPH_CLEAR, 0},
@@ -164,6 +180,7 @@ const Menu ui_menus[] = {
     {"File", file_menu, COUNT(file_menu)},     {"Edit", edit_menu, COUNT(edit_menu)},
     {"View", view_menu, COUNT(view_menu)},     {"Window", window_menu, COUNT(window_menu)},
     {"Layer", layer_menu, COUNT(layer_menu)},  {"Image", image_menu, COUNT(image_menu)},
+    {"Effects", effect_menu, COUNT(effect_menu)},
     {"Graph", graph_menu, COUNT(graph_menu)},  {"3D", mesh_menu, COUNT(mesh_menu)},
     {"Colors", color_menu, COUNT(color_menu)}, {"Help", help_menu, COUNT(help_menu)},
     {"Settings", settings_menu, COUNT(settings_menu)},
@@ -179,6 +196,8 @@ bool ui_menu_checked(const App *app, const MenuEntry *e)
         return app->rulers;
     case CMD_PIXELGRID:
         return app->pixel_grid;
+    case CMD_GRID:
+        return e->arg == 0 ? app->grid : e->arg == 1 && app->snap;
     case CMD_UNITGRID:
         return app->unit_grid;
     case CMD_THUMB:
@@ -296,6 +315,24 @@ static void option_items(const App *app, Item *items, int *n)
         add(items, n, ITEM_BUTTON, _("Opaque"), CMD_OPAQUE, 0, app->opaque);
         add(items, n, ITEM_BUTTON, _("All"), CMD_SELECTALL, 0, false);
     }
+    if (t == TOOL_WAND || t == TOOL_MAZE || t == TOOL_FRACTAL) {
+        static const int steps[] = {0, 16, 32, 64, 128};
+        char label[48];
+        for (int i = 0; i < 5; i++) {
+            snprintf(label, sizeof label, _("Tol. %d"), steps[i]);
+            add(items, n, ITEM_BUTTON, label, CMD_TOLERANCE, steps[i], app->tolerance == steps[i]);
+        }
+    }
+    if (t == TOOL_FRACTAL)
+        for (int i = 0; i < FRAC_COUNT; i++)
+            add(items, n, ITEM_BUTTON, _(fractal_names[i]), CMD_FRACTAL, i,
+                (int)app->fractal == i);
+    if (t == TOOL_MAZE)
+        add(items, n, ITEM_BUTTON, _("Solution"), CMD_FRACTAL, -1, app->maze_solve);
+    if (t == TOOL_WAND)
+        wrap_text(items, n, _("Right click: that color everywhere."), 19);
+    if (t == TOOL_MAZE || t == TOOL_FRACTAL)
+        wrap_text(items, n, _("Click inside a shape or selection."), 19);
     if (t == TOOL_ZOOM || t == TOOL_PAN) {
         add(items, n, ITEM_BUTTON, _("Zoom +"), CMD_ZOOMIN, 0, false);
         add(items, n, ITEM_BUTTON, _("Zoom -"), CMD_ZOOMOUT, 0, false);
@@ -359,7 +396,7 @@ static void graph_items(const App *app, Item *items, int *n)
     add(items, n, ITEM_BUTTON, _("Clear"), CMD_GRAPH_CLEAR, 0, false);
     add(items, n, ITEM_BUTTON, _("Draw"), CMD_GRAPH_STAMP, 0, false);
     add(items, n, ITEM_BUTTON, _("Regions"), CMD_REGIONS, 0, false);
-    add(items, n, ITEM_BUTTON, _("Maze"), CMD_MAZE, 0, false);
+    add(items, n, ITEM_BUTTON, _("Maze"), CMD_TOOL, TOOL_MAZE, app->tool == TOOL_MAZE);
     char label[48];
     snprintf(label, sizeof label, _("V=%d E=%d"), gs->g.n, gs->g.m);
     add_wide(items, n, ITEM_LABEL, label, CMD_NONE, 0, false);
