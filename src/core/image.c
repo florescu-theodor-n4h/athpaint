@@ -184,17 +184,24 @@ bool img_diff_bounds(const Image *a, const Image *b, Rect *out)
         return true;
     }
     int x0 = a->w, y0 = a->h, x1 = -1, y1 = -1;
-    for (int y = 0; y < a->h; y++)
-        for (int x = 0; x < a->w; x++)
-            if (img_get(a, x, y) != img_get(b, x, y)) {
-                if (x < x0)
-                    x0 = x;
-                if (x > x1)
-                    x1 = x;
-                if (y < y0)
-                    y0 = y;
-                y1 = y;
-            }
+    size_t row = (size_t)a->w;
+    for (int y = 0; y < a->h; y++) {
+        const uint32_t *pa = a->px + (size_t)y * row, *pb = b->px + (size_t)y * row;
+        if (!memcmp(pa, pb, row * sizeof *pa))
+            continue;
+        int first = 0, last = a->w - 1;
+        while (pa[first] == pb[first])
+            first++;
+        while (pa[last] == pb[last])
+            last--;
+        if (first < x0)
+            x0 = first;
+        if (last > x1)
+            x1 = last;
+        if (y < y0)
+            y0 = y;
+        y1 = y;
+    }
     if (x1 < 0)
         return false;
     *out = (Rect){x0, y0, x1 - x0 + 1, y1 - y0 + 1};

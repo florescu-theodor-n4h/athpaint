@@ -35,6 +35,7 @@ typedef struct {
     uint32_t *data;
     int w, h;
     bool busy;
+    Image *shown;
 } Buffer;
 
 typedef struct {
@@ -84,6 +85,7 @@ typedef struct {
     struct wl_output *current;
     int ui, out_scale;
     int surface_w, surface_h;
+    char title[256];
 } Client;
 
 static long long now_ms(void)
@@ -91,6 +93,45 @@ static long long now_ms(void)
     struct timespec ts;
     clock_gettime(CLOCK_MONOTONIC, &ts);
     return ts.tv_sec * 1000LL + ts.tv_nsec / 1000000;
+}
+
+typedef struct {
+    bool on;
+    long long last_print;
+    long long motions, draws, busy_skips, wakes;
+    double motion_us, motion_max, render_us, render_max, copy_us, copy_max, age_max;
+    long long first_dirty;
+    double latency_max;
+} Profile;
+
+static Profile prof;
+
+static double now_us(void)
+{
+    struct timespec ts;
+    clock_gettime(CLOCK_MONOTONIC, &ts);
+    return ts.tv_sec * 1e6 + ts.tv_nsec / 1e3;
+}
+
+static void profile_report(const Client *c)
+{
+    long long now = now_ms();
+    if (!prof.on || now - prof.last_print < 1000)
+        return;
+    fprintf(stderr,
+            "prof: %lldx%lld surface, ui %d scale %d | motion %lld (avg %.0f max %.0f us, "
+            "age max %.0f us) | draw %lld (render avg %.0f max %.0f us, copy avg %.0f max %.0f "
+            "us) busy-skips %lld wakes %lld | event->frame max %.0f us\n",
+            (long long)c->shell.w * c->ui * c->out_scale,
+            (long long)c->shell.h * c->ui * c->out_scale, c->ui, c->out_scale, prof.motions,
+            prof.motions ? prof.motion_us / (double)prof.motions : 0, prof.motion_max, prof.age_max,
+            prof.draws, prof.draws ? prof.render_us / (double)prof.draws : 0, prof.render_max,
+            prof.draws ? prof.copy_us / (double)prof.draws : 0, prof.copy_max, prof.busy_skips,
+            prof.wakes, prof.latency_max);
+    bool on = prof.on;
+    memset(&prof, 0, sizeof prof);
+    prof.on = on;
+    prof.last_print = now;
 }
 
 static void buffer_release(void *data, struct wl_buffer *buffer)
@@ -107,7 +148,30 @@ static void buffer_destroy(Buffer *b)
         wl_buffer_destroy(b->buffer);
     if (b->data)
         munmap(b->data, (size_t)b->w * (size_t)b->h * 4);
+    img_free(b->shown);
     memset(b, 0, sizeof *b);
+}
+
+static void upscale(const Image *src, Rect r, int factor, uint32_t *dst, int dst_w)
+{
+    size_t span = (size_t)r.w * (size_t)factor;
+    for (int y = r.y; y < r.y + r.h; y++) {
+        const uint32_t *from = src->px + (size_t)y * (size_t)src->w + (size_t)r.x;
+        uint32_t *first = dst + (size_t)y * (size_t)factor * (size_t)dst_w +
+                          (size_t)r.x * (size_t)factor;
+        if (factor == 1) {
+            memcpy(first, from, span * 4);
+            continue;
+        }
+        uint32_t *out = first;
+        for (int x = 0; x < r.w; x++) {
+            uint32_t px = from[x];
+            for (int k = 0; k < factor; k++)
+                *out++ = px;
+        }
+        for (int k = 1; k < factor; k++)
+            memcpy(first + (size_t)k * (size_t)dst_w, first, span * 4);
+    }
 }
 
 static bool buffer_create(Client *c, Buffer *b, int w, int h, uint32_t format)
@@ -201,8 +265,11 @@ static void rescale(Client *c)
 static void draw(Client *c)
 {
     Buffer *b = !c->buffers[0].busy ? &c->buffers[0] : &c->buffers[1];
-    if (b->busy)
+    if (b->busy) {
+        prof.busy_skips++;
         return;
+    }
+    double t0 = now_us();
     int factor = c->ui * c->out_scale;
     int w = c->shell.w * factor, h = c->shell.h * factor;
     if (b->w != w || b->h != h) {
@@ -219,25 +286,50 @@ static void draw(Client *c)
         if (!c->image)
             return;
     }
+    double t1 = now_us();
     shell_render(&c->shell, c->image);
-    for (int y = 0; y < h; y++) {
-        const uint32_t *row = c->image->px + (size_t)(y / factor) * (size_t)c->image->w;
-        uint32_t *out = b->data + (size_t)y * (size_t)w;
-        if (factor == 1)
-            memcpy(out, row, (size_t)w * 4);
+    double t2 = now_us();
+    Rect changed = {0, 0, c->image->w, c->image->h};
+    bool any = !b->shown || img_diff_bounds(b->shown, c->image, &changed);
+    if (any) {
+        upscale(c->image, changed, factor, b->data, w);
+        if (!b->shown)
+            b->shown = img_clone(c->image);
         else
-            for (int x = 0; x < w; x++)
-                out[x] = row[x / factor];
+            for (int y = changed.y; y < changed.y + changed.h; y++)
+                memcpy(b->shown->px + (size_t)y * (size_t)b->shown->w + (size_t)changed.x,
+                       c->image->px + (size_t)y * (size_t)c->image->w + (size_t)changed.x,
+                       (size_t)changed.w * sizeof(uint32_t));
     }
     char title[256];
     app_title(&c->app, title, sizeof title);
-    xdg_toplevel_set_title(c->toplevel, title);
+    if (strcmp(title, c->title)) {
+        snprintf(c->title, sizeof c->title, "%s", title);
+        xdg_toplevel_set_title(c->toplevel, title);
+    }
     wl_surface_set_buffer_scale(c->surface, c->out_scale);
     wl_surface_attach(c->surface, b->buffer, 0, 0);
-    wl_surface_damage_buffer(c->surface, 0, 0, w, h);
+    if (any)
+        wl_surface_damage_buffer(c->surface, changed.x * factor, changed.y * factor,
+                                 changed.w * factor, changed.h * factor);
     wl_surface_commit(c->surface);
     b->busy = true;
     c->dirty = false;
+    if (prof.on) {
+        double t3 = now_us();
+        prof.draws++;
+        prof.render_us += t2 - t1;
+        prof.copy_us += t3 - t2;
+        prof.render_max = t2 - t1 > prof.render_max ? t2 - t1 : prof.render_max;
+        prof.copy_max = t3 - t2 > prof.copy_max ? t3 - t2 : prof.copy_max;
+        if (prof.first_dirty) {
+            double lat = (double)now_ms() - (double)prof.first_dirty;
+            lat *= 1000;
+            prof.latency_max = lat > prof.latency_max ? lat : prof.latency_max;
+            prof.first_dirty = 0;
+        }
+        (void)t0;
+    }
 }
 
 static unsigned modifiers(const Client *c)
@@ -277,13 +369,24 @@ static void pointer_motion(void *data, struct wl_pointer *p, uint32_t time, wl_f
                            wl_fixed_t y)
 {
     (void)p;
-    (void)time;
     Client *c = data;
+    double start = prof.on ? now_us() : 0;
     c->x = wl_fixed_to_int(x) / c->ui;
     c->y = wl_fixed_to_int(y) / c->ui;
     shell_pointer(&c->shell, c->held ? PTR_DRAG : PTR_MOVE, c->x, c->y, c->held, modifiers(c));
     update_cursor(c, false);
     c->dirty = true;
+    if (prof.on) {
+        double spent = now_us() - start;
+        double age = (double)(now_ms() - (long long)time) * 1000;
+        prof.motions++;
+        prof.motion_us += spent;
+        prof.motion_max = spent > prof.motion_max ? spent : prof.motion_max;
+        if (age >= 0 && age < 1e7)
+            prof.age_max = age > prof.age_max ? age : prof.age_max;
+        if (!prof.first_dirty)
+            prof.first_dirty = now_ms();
+    }
 }
 
 static void pointer_button(void *data, struct wl_pointer *p, uint32_t serial, uint32_t time,
@@ -895,6 +998,8 @@ static void run(Client *c)
         if (wl_display_dispatch_pending(c->display) < 0)
             break;
         long long now = now_ms();
+        prof.wakes++;
+        profile_report(c);
         if (c->repeat_key && c->repeat_rate > 0 && now >= c->repeat_at) {
             shell_key(&c->shell, c->repeat_key, c->repeat_mods);
             c->repeat_at = now + 1000 / c->repeat_rate;
@@ -947,6 +1052,7 @@ int main(int argc, char **argv)
             return EXIT_FAILURE;
         }
     }
+    prof.on = getenv("ATHPAINT_PROFILE") != NULL;
     l10n_init_from_env();
     if (lang && !l10n_set(lang))
         fprintf(stderr, "athpaint-wl: unknown language %s\n", lang);

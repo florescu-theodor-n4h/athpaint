@@ -28,3 +28,6 @@ if build_wl and labwc.found()
       meson.current_build_dir() / 'wayland'],
     suite: 'gui', is_parallel: false, timeout: 60)
 endif
+
+bench_shell = executable('bench_shell', 'bench_shell.c', dependencies: [shell_dep])
+benchmark('shell frame time', bench_shell, args: ['100'], workdir: meson.current_build_dir())
