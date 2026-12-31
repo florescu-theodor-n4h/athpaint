@@ -14,7 +14,8 @@
 #define RIBBON_FG (RIBBON_DROP + RIBBON_DROPS)
 #define RIBBON_BG (RIBBON_FG + 1)
 #define RIBBON_COLOR (RIBBON_BG + 1)
-#define RIBBON_IDS (RIBBON_COLOR + PALETTE_SIZE)
+#define RIBBON_CUSTOM (RIBBON_COLOR + PALETTE_SIZE)
+#define RIBBON_IDS (RIBBON_CUSTOM + CUSTOM_COLORS)
 
 int ribbon_height(const App *app, int width);
 Rect ribbon_item_rect(int width, int item);

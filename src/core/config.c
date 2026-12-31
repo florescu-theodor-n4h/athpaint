@@ -58,6 +58,15 @@ void config_load(App *app)
         } else if (!strcmp(line, "accel=1")) {
             char info[120];
             app->accel = accel_enable(info, sizeof info);
+        } else if (!strncmp(line, "colors=", 7)) {
+            for (char *p = line + 7; *p;) {
+                char *end;
+                unsigned long value = strtoul(p, &end, 16);
+                if (end == p)
+                    break;
+                app_add_color(app, (uint32_t)value);
+                p = *end == ',' ? end + 1 : end;
+            }
         } else if (!strncmp(line, "scale=", 6)) {
             for (int i = 0; i <= SCALE_MAX; i++)
                 if (!strcmp(line + 6, scale_names[i]))
@@ -78,5 +87,9 @@ bool config_save(const App *app)
     bool ok = fprintf(f, "theme=%s\nprint_command=%s\ngtk_dialogs=%d\nscale=%s\naccel=%d\n",
                       theme_names[app->theme], app->print_command, app->gtk_dialogs,
                       scale_names[app->ui_scale], app->accel) > 0;
+    ok = ok && fputs("colors=", f) >= 0;
+    for (int i = 0; ok && i < app->ncustom; i++)
+        ok = fprintf(f, "%s%08lx", i ? "," : "", (unsigned long)app->custom[i]) > 0;
+    ok = ok && fputc('\n', f) != EOF;
     return fclose(f) == 0 && ok;
 }

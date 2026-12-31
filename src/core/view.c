@@ -3,6 +3,7 @@
 
 #include "view.h"
 #include "help.h"
+#include "pick.h"
 #include "scene.h"
 
 #include <math.h>
@@ -102,6 +103,8 @@ CursorKind view_cursor(App *app, int vx, int vy)
 {
     if (app->dialog.active)
         return CUR_ARROW;
+    if (app->shot)
+        return CUR_CROSS;
     if (app->help)
         return help_clickable(app, vx, vy) ? CUR_PICK : CUR_ARROW;
     int edge = drag.app == app && drag.kind == DRAG_RESIZE ? drag.edge : edge_at(app, vx, vy);
@@ -221,6 +224,10 @@ void view_render(App *app, Image *out)
 {
     int r = ruler_size(app), z = app->zoom;
     int ox, oy;
+    if (app->shot) {
+        pick_render(app, out);
+        return;
+    }
     if (app->help) {
         help_render(app, out);
         return;
@@ -256,6 +263,9 @@ void view_render(App *app, Image *out)
                 if (mc >> 24)
                     c = mc;
             }
+            if (app->down && app->base && flat == app->image && (c >> 24) < 255 &&
+                ((app->fg & app->bg) >> 24) < 255 && c != img_get(app->base, ix, iy))
+                c = img_over(img_get(app->base, ix, iy), c);
             out->px[(size_t)y * (size_t)out->w + (size_t)x] = over_checker(c, x, y);
         }
 
@@ -372,6 +382,11 @@ void view_input(App *app, PointerPhase phase, int vx, int vy, int button, unsign
     if (drag.app != app) {
         drag.app = app;
         drag.kind = DRAG_NONE;
+    }
+    if (app->shot) {
+        drag.kind = DRAG_NONE;
+        pick_input(app, phase, vx, vy, button);
+        return;
     }
     if (app->help) {
         drag.kind = DRAG_NONE;

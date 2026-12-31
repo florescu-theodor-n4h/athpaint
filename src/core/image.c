@@ -245,6 +245,22 @@ bool img_diff_band(const Image *a, const Image *b, int *from, Rect *out)
     return true;
 }
 
+uint32_t img_over(uint32_t under, uint32_t top)
+{
+    unsigned sa = top >> 24, da = under >> 24;
+    if (sa == 255 || !da)
+        return top;
+    if (!sa)
+        return under;
+    unsigned keep = da * (255 - sa) / 255, ra = sa + keep;
+    uint32_t out = (uint32_t)ra << 24;
+    for (int shift = 16; shift >= 0; shift -= 8)
+        out |= (uint32_t)(((top >> shift & 255) * sa + (under >> shift & 255) * keep + ra / 2) /
+                          ra)
+               << shift;
+    return out;
+}
+
 bool rect_contains(Rect r, int x, int y)
 {
     return x >= r.x && y >= r.y && x < r.x + r.w && y < r.y + r.h;

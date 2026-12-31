@@ -273,6 +273,23 @@ static bool clip_fetch(void *ud, Image **out)
     return *out != NULL;
 }
 
+static bool screen_grab(void *ud, Image **out)
+{
+    (void)ud;
+    Screen *screen = XtScreen(top);
+    int w = WidthOfScreen(screen), h = HeightOfScreen(screen);
+    XImage *x = XGetImage(display, RootWindowOfScreen(screen), 0, 0, (unsigned)w, (unsigned)h,
+                          AllPlanes, ZPixmap);
+    *out = x ? img_new(w, h, 0) : NULL;
+    if (*out)
+        for (int j = 0; j < h; j++)
+            for (int i = 0; i < w; i++)
+                img_set(*out, i, j, 0xff000000u | (uint32_t)XGetPixel(x, i, j));
+    if (x)
+        XDestroyImage(x);
+    return *out != NULL;
+}
+
 static void put_image(Drawable target, const Image *logical)
 {
     Image *big = ui > 1 ? img_scaled(logical, logical->w * ui, logical->h * ui) : NULL;
@@ -351,8 +368,9 @@ static void swatch_press(Widget w, XtPointer client, XEvent *event, Boolean *con
     (void)cont;
     int code = (int)(intptr_t)client;
     const Item *it = &panels[code / UI_ITEMS].shown[code % UI_ITEMS];
-    if (event->xbutton.button == Button3 && it->cmd == CMD_FG && !app.dialog.active) {
-        app.bg = app.palette[it->arg];
+    if (event->xbutton.button == Button3 && !app.dialog.active &&
+        (it->cmd == CMD_FG || it->cmd == CMD_CUSTOM_COLOR)) {
+        app.bg = it->cmd == CMD_FG ? app.palette[it->arg] : app.custom[it->arg];
         refresh();
     }
 }
@@ -414,8 +432,8 @@ static void style_item(Widget w, const Item *it)
     uint32_t back = it->active ? 0xff0000aa : it->kind == ITEM_LABEL ? 0xffffffff : 0xffaaaaaa;
     uint32_t fore = it->active ? 0xffffff55 : 0xff000000;
     if (it->kind == ITEM_SWATCH) {
-        back = it->color;
-        unsigned luma = (it->color >> 16 & 255) + (it->color >> 8 & 255) * 2 + (it->color & 255);
+        back = img_over(0xffffffffu, it->color);
+        unsigned luma = (back >> 16 & 255) + (back >> 8 & 255) * 2 + (back & 255);
         fore = luma > 510 ? 0xff000000 : 0xffffffff;
     }
     XtVaSetValues(w, XtNlabel, lat(it->label), XtNbackground, pixel_of(back), XtNforeground,
@@ -526,13 +544,18 @@ static void close_dialog(void)
     }
 }
 
-static void submit_dialog(void)
+static void read_fields(void)
 {
     for (int i = 0; i < app.dialog.nfields; i++) {
         String value = NULL;
         XtVaGetValues(dialog_text[i], XtNstring, &value, NULL);
         snprintf(app.dialog.values[i], sizeof app.dialog.values[i], "%s", value ? value : "");
     }
+}
+
+static void submit_dialog(void)
+{
+    read_fields();
     app_dialog_submit(&app);
     close_dialog();
     refresh();
@@ -558,6 +581,7 @@ static void extra_callback(Widget w, XtPointer client, XtPointer call)
     (void)w;
     (void)client;
     (void)call;
+    read_fields();
     app_dialog_extra(&app);
     close_dialog();
     refresh();
@@ -1013,6 +1037,7 @@ static void build(void)
     atom_png = XInternAtom(display, "image/png", False);
     atom_targets = XInternAtom(display, "TARGETS", False);
     app.clipboard = (Clipboard){NULL, clip_publish, clip_fetch};
+    app.screen = (ScreenGrab){NULL, screen_grab};
     XtAddEventHandler(top, KeyPressMask, False, key_event, NULL);
     XtAddEventHandler(top, StructureNotifyMask, False, resized, NULL);
 }

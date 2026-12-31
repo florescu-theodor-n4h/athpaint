@@ -136,6 +136,8 @@ static const MenuEntry color_menu[] = {
     {"Edit foreground...", "", CMD_EDITFG, 0},
     {"Edit background...", "", CMD_EDITBG, 0},
     {"Swap", "x", CMD_SWAP, 0},
+    {"Keep color", "", CMD_COLOR_ADD, 0},
+    {"Pick from screen", "", CMD_SCREEN_PICK, 0},
 };
 static const MenuEntry settings_menu[] = {
     {"Classic text", "", CMD_THEME, THEME_CLASSIC},
@@ -650,9 +652,11 @@ int ui_panel_items(const App *app, Panel panel, bool horizontal, Item *items, in
         Item *bg = add(items, &n, ITEM_SWATCH, "B", CMD_EDITBG, 0, true);
         bg->color = app->bg;
         add(items, &n, ITEM_BUTTON, "x", CMD_SWAP, 0, false);
-        add(items, &n, ITEM_BUTTON, "+", CMD_EDITFG, 0, false);
+        add(items, &n, ITEM_BUTTON, "+", CMD_COLOR_ADD, 0, false);
         for (int i = 0; i < PALETTE_SIZE; i++)
             add(items, &n, ITEM_SWATCH, "", CMD_FG, i, false)->color = app->palette[i];
+        for (int i = 0; i < app->ncustom; i++)
+            add(items, &n, ITEM_SWATCH, "", CMD_CUSTOM_COLOR, i, false)->color = app->custom[i];
         break;
     }
     case PANEL_LAYERS:

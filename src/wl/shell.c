@@ -237,9 +237,9 @@ static void render_panel(Shell *s, Image *out, Panel panel, Rect r)
         if (it->kind == ITEM_LABEL) {
             label(out, c, it->label, BLACK, false);
         } else if (it->kind == ITEM_SWATCH) {
-            bevel(out, c, it->color, true);
-            unsigned luma = (it->color >> 16 & 255) + (it->color >> 8 & 255) * 2 +
-                            (it->color & 255);
+            uint32_t seen = img_over(0xffffffffu, it->color);
+            bevel(out, c, seen, true);
+            unsigned luma = (seen >> 16 & 255) + (seen >> 8 & 255) * 2 + (seen & 255);
             label(out, c, it->label, luma > 510 ? BLACK : WHITE, true);
         } else {
             bevel(out, c, it->active ? BLUE : GREY, it->active);
@@ -431,6 +431,8 @@ static bool panel_click(Shell *s, int x, int y, int button)
                     continue;
                 if (button == 3 && items[k].cmd == CMD_FG)
                     s->app->bg = s->app->palette[items[k].arg];
+                else if (button == 3 && items[k].cmd == CMD_CUSTOM_COLOR)
+                    s->app->bg = s->app->custom[items[k].arg];
                 else if (button == 1)
                     app_command(s->app, items[k].cmd, items[k].arg);
                 after_command(s, false);

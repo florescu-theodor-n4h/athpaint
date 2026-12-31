@@ -54,7 +54,9 @@ typedef enum {
     CMD_GRAPH_ALGO, CMD_GRAPH_CLEAR, CMD_GRAPH_DIRECTED, CMD_GRAPH_STAMP, CMD_REGIONS, CMD_MAZE,
     CMD_MESH_PRIM, CMD_MESH_IMPORT, CMD_MESH_OP, CMD_LANG,
     CMD_THEME, CMD_PRINTDLG, CMD_GTKFILES, CMD_SCALE, CMD_LAYER_OPACITY, CMD_MANUAL,
-    CMD_DOCUMENT, CMD_NOTE, CMD_SCENE_TOOL, CMD_SCENE_ADD, CMD_SCENE_OP, CMD_ACCEL
+    CMD_DOCUMENT, CMD_NOTE, CMD_SCENE_TOOL, CMD_SCENE_ADD, CMD_SCENE_OP, CMD_ACCEL,
+    CMD_CUSTOM_COLOR, CMD_COLOR_ADD, CMD_SCREEN_PICK, CMD_GRID, CMD_EFFECT, CMD_GRAPH_REPORT,
+    CMD_GRAPH_TREE, CMD_GRAPH_SOURCE, CMD_TOLERANCE, CMD_FRACTAL
 } Command;
 
 typedef enum {
@@ -73,6 +75,7 @@ typedef enum { PTR_DOWN, PTR_DRAG, PTR_UP, PTR_MOVE } PointerPhase;
 #define DIALOG_CHOICES 5
 #define SCALE_MAX 3
 #define PALETTE_SIZE 28
+#define CUSTOM_COLORS 14
 #define HIST_LIMIT ((size_t)96 << 20)
 #define POLY_MAX 512
 
@@ -103,6 +106,11 @@ typedef struct {
     bool (*publish)(void *ud, const Image *img);
     bool (*fetch)(void *ud, Image **out);
 } Clipboard;
+
+typedef struct {
+    void *ud;
+    bool (*grab)(void *ud, Image **out);
+} ScreenGrab;
 
 typedef struct {
     bool active, moving;
@@ -159,10 +167,15 @@ typedef struct App {
     Image *clip;
     Selection sel;
     Clipboard clipboard;
+    ScreenGrab screen;
+    Image *shot;
+    int pick_wait, pick_x, pick_y;
 
     Tool tool, prev_tool;
     uint32_t fg, bg;
     uint32_t palette[PALETTE_SIZE];
+    uint32_t custom[CUSTOM_COLORS];
+    int ncustom;
     int size;
     int sides;
     ShapeMode shape_mode;
@@ -237,6 +250,7 @@ bool app_open(App *app, const char *path);
 bool app_save(App *app, const char *path);
 void app_checkpoint(App *app);
 void app_touch(App *app);
+void app_add_color(App *app, uint32_t color);
 void app_commit_selection(App *app);
 void app_finish_pending(App *app);
 void app_zoom_to(App *app, int zoom, int view_x, int view_y);

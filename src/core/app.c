@@ -8,6 +8,7 @@
 #include "gif.h"
 #include "help.h"
 #include "io.h"
+#include "pick.h"
 #include "pixgraph.h"
 #include "script.h"
 #include "view.h"
@@ -104,6 +105,7 @@ static void drop_selection(App *app)
 void app_free(App *app)
 {
     help_close(app);
+    pick_close(app);
     job_abort(&app->job);
     free(app->notes);
     drop_selection(app);
@@ -156,11 +158,39 @@ void app_checkpoint(App *app)
     app_set_label(app, tool_names[app->tool]);
 }
 
+static bool translucent(const App *app)
+{
+    return (app->fg >> 24) < 255 || (app->bg >> 24) < 255;
+}
+
+static void composite_paint(App *app, Image *img)
+{
+    if (!translucent(app) || app->tool == TOOL_ERASER || img->w != app->base->w ||
+        img->h != app->base->h)
+        return;
+    for (size_t i = 0; i < (size_t)img->w * (size_t)img->h; i++) {
+        uint32_t c = img->px[i];
+        if (c != app->base->px[i] && (c >> 24) < 255)
+            img->px[i] = img_over(app->base->px[i], c);
+    }
+}
+
+void app_add_color(App *app, uint32_t color)
+{
+    for (int i = 0; i < app->ncustom; i++)
+        if (app->custom[i] == color)
+            return;
+    if (app->ncustom == CUSTOM_COLORS)
+        memmove(app->custom, app->custom + 1, sizeof app->custom[0] * (size_t)--app->ncustom);
+    app->custom[app->ncustom++] = color;
+}
+
 void app_touch(App *app)
 {
     Layer *l = doc_find(&app->doc, app->cp_layer);
     if (!app->base || !l || !l->img)
         return;
+    composite_paint(app, l->img);
     int result = hist_commit_pixels(&app->hist, l->id, app->base, l->img, app->label);
     if (result == 1) {
         app->change = app->hist.cur->rect;
@@ -625,9 +655,9 @@ void app_pointer(App *app, PointerPhase phase, int x, int y, int button, unsigne
             const Image *flat = app_flat(app);
             uint32_t c = img_get(flat, x, y);
             if (button == 3)
-                app->bg = c | 0xff000000u;
+                app->bg = c >> 24 ? c : c | 0xff000000u;
             else
-                app->fg = c | 0xff000000u;
+                app->fg = c >> 24 ? c : c | 0xff000000u;
         }
         if (phase == PTR_UP)
             app->tool = app->prev_tool;
@@ -679,7 +709,8 @@ bool app_tick(App *app)
         return false;
     if (app->down && app->tool == TOOL_AIRBRUSH)
         stroke(app, app->last, app->last);
-    return scene_tick(app, 0.033);
+    bool grabbed = pick_tick(app);
+    return scene_tick(app, 0.033) || grabbed;
 }
 
 void app_zoom_to(App *app, int zoom, int view_x, int view_y)
@@ -982,8 +1013,10 @@ static void color_dialog(App *app, Command cmd, uint32_t color)
     char hex[16];
     snprintf(hex, sizeof hex, "#%06x", (unsigned)(color & 0xffffffu));
     open_dialog(app, cmd, cmd == CMD_EDITFG ? _("Foreground color") : _("Background color"),
-                _("Enter #rrggbb."));
+                _("Enter #rrggbb or #rrggbbaa. Alpha 0 is clear, 255 is solid."));
     add_field(app, _("Color"), hex);
+    add_number(app, _("Alpha"), color >> 24);
+    snprintf(app->dialog.extra, sizeof app->dialog.extra, "%s", _("Keep color"));
 }
 
 static void layer_op(App *app, Command cmd)
@@ -1222,9 +1255,21 @@ void app_dialog_choose(App *app, int choice)
         snprintf(d->values[0], sizeof d->values[0], "%s", d->choices[choice]);
 }
 
+static bool dialog_color(const Dialog *d, uint32_t *out);
+
 void app_dialog_extra(App *app)
 {
     Dialog *d = &app->dialog;
+    if (d->active && (d->command == CMD_EDITFG || d->command == CMD_EDITBG)) {
+        uint32_t color;
+        if (dialog_color(d, &color)) {
+            app_add_color(app, color);
+            *(d->command == CMD_EDITFG ? &app->fg : &app->bg) = color;
+            d->active = false;
+            save_settings(app);
+        }
+        return;
+    }
     if (!d->active || !d->extra[0] || d->command != CMD_PRINTDLG)
         return;
     d->active = false;
@@ -1282,6 +1327,17 @@ void app_command(App *app, Command cmd, int arg)
             app->docks[PANEL_MESH].visible = true;
             app->ms.dirty = true;
         }
+        break;
+    case CMD_SCREEN_PICK:
+        pick_start(app);
+        break;
+    case CMD_CUSTOM_COLOR:
+        if (arg >= 0 && arg < app->ncustom)
+            app->fg = app->custom[arg];
+        break;
+    case CMD_COLOR_ADD:
+        app_add_color(app, app->fg);
+        save_settings(app);
         break;
     case CMD_FG:
         if (arg >= 0 && arg < PALETTE_SIZE)
@@ -1705,12 +1761,24 @@ static bool parse_color(const char *s, uint32_t *out)
 {
     if (*s == '#')
         s++;
-    if (strlen(s) != 6)
+    size_t n = strlen(s);
+    if (n != 6 && n != 8)
         return false;
-    for (int i = 0; i < 6; i++)
+    for (size_t i = 0; i < n; i++)
         if (!isxdigit((unsigned char)s[i]))
             return false;
-    *out = 0xff000000u | (uint32_t)strtoul(s, NULL, 16);
+    uint32_t v = (uint32_t)strtoul(s, NULL, 16);
+    *out = n == 6 ? 0xff000000u | v : v >> 8 | v << 24;
+    return true;
+}
+
+static bool dialog_color(const Dialog *d, uint32_t *out)
+{
+    double alpha;
+    if (!parse_color(d->values[0], out) || !parse_number(d->values[1], 0, 255, &alpha))
+        return false;
+    if (strlen(d->values[0]) - (d->values[0][0] == '#') == 6)
+        *out = (*out & 0xffffffu) | (uint32_t)alpha << 24;
     return true;
 }
 
@@ -1885,7 +1953,7 @@ void app_dialog_submit(App *app)
     case CMD_EDITFG:
     case CMD_EDITBG: {
         uint32_t color;
-        bad = !parse_color(d.values[0], &color);
+        bad = !dialog_color(&d, &color);
         if (!bad)
             *(d.command == CMD_EDITFG ? &app->fg : &app->bg) = color;
         break;
@@ -1912,6 +1980,10 @@ void app_key(App *app, int key, unsigned mods)
             app_dialog_cancel(app);
         else if (key == KEY_ENTER)
             app_dialog_submit(app);
+        return;
+    }
+    if (key == KEY_ESCAPE && (app->shot || app->pick_wait)) {
+        pick_close(app);
         return;
     }
     if (key == KEY_ESCAPE && app->ribbon_open) {

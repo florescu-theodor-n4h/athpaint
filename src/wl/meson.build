@@ -24,8 +24,14 @@ if build_wl
   foreach xml : [
     datadir / 'stable/xdg-shell/xdg-shell.xml',
     datadir / 'unstable/xdg-decoration/xdg-decoration-unstable-v1.xml',
+    meson.project_source_root() / 'protocols/wlr-screencopy-unstable-v1.xml',
   ]
-    name = xml.contains('decoration') ? 'xdg-decoration' : 'xdg-shell'
+    name = 'xdg-shell'
+    if xml.contains('decoration')
+      name = 'xdg-decoration'
+    elif xml.contains('screencopy')
+      name = 'wlr-screencopy'
+    endif
     generated += custom_target(name + '-header', input: xml,
       output: name + '-client-protocol.h',
       command: [scanner, 'client-header', '@INPUT@', '@OUTPUT@'])
@@ -33,6 +39,6 @@ if build_wl
       command: [scanner, 'private-code', '@INPUT@', '@OUTPUT@'])
   endforeach
   cc_rt = cc.find_library('rt', required: false)
-  athpaint_wl = executable('athpaint-wl', files('main.c') + generated,
+  athpaint_wl = executable('athpaint-wl', files('main.c', 'grab.c') + generated,
     dependencies: [shell_dep, cc_rt] + wl_deps, install: true)
 endif
