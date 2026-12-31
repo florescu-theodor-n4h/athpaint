@@ -6,6 +6,7 @@
 #include "config.h"
 #include "doldoc.h"
 #include "help.h"
+#include "io.h"
 #include "ui.h"
 #include "units.h"
 #include "view.h"
@@ -187,6 +188,12 @@ static void test_documents(App *app)
     app_command(&other, CMD_MANUAL, 0);
     CHECK(other.help && !strcmp(help_page(&other), "Index.DD"));
     view_render(&other, out);
+    int temple = 0;
+    for (int y = HELP_BAR; y < 110; y++)
+        for (int x = 200; x < 400; x++)
+            temple += img_get(out, x, y) == 0xffffff55u;
+    CHECK(temple > 30);
+    CHECK(io_save(out, "manual.png"));
     CHECK(click_link(&other, "FI:::/help/Layers.DD"));
     CHECK(!strcmp(help_page(&other), "Layers.DD"));
     app_key(&other, KEY_LEFT, 0);
@@ -202,6 +209,26 @@ static void test_documents(App *app)
     CHECK(app_open(&other, "plain.DD"));
     CHECK(other.help && !strcmp(help_page(&other), "plain.DD") && other.doc.w == 200);
     CHECK(!app_open(&other, "missing.DD"));
+
+    f = fopen("form.DD", "w");
+    CHECK(f && fputs("$DA,A=\"Name:%s\"$\n$MA,\"[Line]\",LM=\"lua:line(1,1,20,1)\"$\n", f) >= 0);
+    fclose(f);
+    CHECK(app_open(&other, "form.DD"));
+    app_key(&other, 9, 0);
+    app_key(&other, 'A', 0);
+    app_key(&other, 'b', 0);
+    app_key(&other, 's', MOD_CTRL);
+    char text[128] = "";
+    f = fopen("form.DD", "r");
+    CHECK(f && fread(text, 1, sizeof text - 1, f) > 0);
+    fclose(f);
+    CHECK(strstr(text, "T=\"Ab\"") != NULL);
+    app_key(&other, KEY_ESCAPE, 0);
+    CHECK(other.help);
+    img_clear(other.image, 0xffffffffu);
+    view_render(&other, out);
+    CHECK(click_link(&other, "lua:line(1,1,20,1)"));
+    CHECK(img_get(other.image, 10, 1) == other.fg);
     img_free(out);
     app_free(&other);
 }

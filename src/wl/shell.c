@@ -594,7 +594,7 @@ void shell_key(Shell *s, int key, unsigned mods)
         s->open_menu = -1;
         return;
     }
-    if (key == SHELL_KEY_BACKSPACE || key == SHELL_KEY_TAB)
+    if (!app->help && (key == SHELL_KEY_BACKSPACE || key == SHELL_KEY_TAB))
         return;
     app_key(app, key, mods);
     after_command(s, false);

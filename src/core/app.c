@@ -1867,6 +1867,8 @@ void app_key(App *app, int key, unsigned mods)
     }
     if (!(mods & MOD_CTRL) && help_key(app, key))
         return;
+    if ((mods & MOD_CTRL) && key < 0x100 && tolower(key) == 's' && help_save(app))
+        return;
     if (mods & MOD_CTRL) {
         static const struct {
             char key;

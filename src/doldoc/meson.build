@@ -3,13 +3,15 @@
 
 doldoc_inc = include_directories('.')
 doldoc_lib = library('doldoc',
-  files('doldoc.c', 'font.c'),
-  version: '1.0.0',
+  files('doldoc.c', 'font.c', 'forms.c', 'items.c', 'layout.c', 'render.c', 'serialize.c',
+    'sprite.c', 'sprite_draw.c'),
+  version: '2.0.0',
+  dependencies: meson.get_compiler('c').find_library('m', required: false),
   install: true)
 doldoc_dep = declare_dependency(link_with: doldoc_lib, include_directories: doldoc_inc)
 meson.override_dependency('doldoc', doldoc_dep)
 
-install_headers('doldoc.h')
+install_headers('doldoc.h', 'doldoc_sprite.h')
 
 pkg = import('pkgconfig')
 pkg.generate(doldoc_lib,

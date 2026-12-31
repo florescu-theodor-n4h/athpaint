@@ -1,4 +1,10 @@
 $WW,1$$FG,BLUE$$TX+CX,"AthPaint Help"$$FG$
+$CM+CX,-5,0$$SP,"",BI=1$
+
+
+
+
+
 $TX+CX,"A paint program in the spirit of TempleOS."$
 
 Click a link.  Click $FG,5$+]$FG$ to open a tree.  The bar on top goes back, shows your drawing's document, or returns to painting.  $FG,RED$Esc$FG$ closes, $FG,RED$Left$FG$ goes back.

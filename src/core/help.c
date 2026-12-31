@@ -3,8 +3,11 @@
 
 #include "help.h"
 #include "doldoc.h"
+#include "doldoc_sprite.h"
 #include "font.h"
 #include "io.h"
+#include "ribbon.h"
+#include "script.h"
 
 #include <stdio.h>
 #include <stdlib.h>
@@ -222,6 +225,30 @@ static unsigned long long signature(const App *app)
     return h;
 }
 
+static DolDocRun run_lua(void *ud, DolDoc *doc, int widget, const char *code)
+{
+    (void)widget;
+    App *app = ud;
+    if (script_run(app, code, "macro"))
+        return DOLDOC_RUN_OK;
+    doldoc_set_error(doc, app->message);
+    return DOLDOC_RUN_FAILED;
+}
+
+static void add_temple_sprite(DolDoc *doc)
+{
+    Image *img = img_new(ICON_SIZE * 4, ICON_SIZE * 4, 0);
+    if (!img)
+        return;
+    icon_temple(img, 0, 0, 4);
+    DolDocImage source = {img->w, img->h, img->px};
+    DolDocSprite sprite = {0};
+    if (doldoc_sprite_add_image(&sprite, 0, 0, &source) && doldoc_sprite_finish(&sprite))
+        doldoc_bin_set(doc, 1, sprite.data, sprite.size);
+    doldoc_sprite_free(&sprite);
+    img_free(img);
+}
+
 static DolDoc *parse_page(App *app, const char *page)
 {
     DolDoc *doc = NULL;
@@ -240,8 +267,12 @@ static DolDoc *parse_page(App *app, const char *page)
             doc = doldoc_parse(data, len);
         free(data);
     }
-    if (doc)
+    if (doc) {
         doldoc_set_picture_loader(doc, load_picture, app);
+        doldoc_set_macro_handler(doc, run_lua, app);
+        if (!strcasecmp(page, "Index.DD"))
+            add_temple_sprite(doc);
+    }
     return doc;
 }
 
@@ -414,6 +445,14 @@ static void follow(App *app, const char *target)
     }
 }
 
+static void run_macro(App *app, int widget)
+{
+    Help *h = app->help;
+    DolDocRun result = doldoc_run_macro(h->doc, widget);
+    if (result == DOLDOC_RUN_FAILED || result == DOLDOC_RUN_UNAVAILABLE)
+        snprintf(app->message, sizeof app->message, "%.150s", doldoc_error(h->doc));
+}
+
 static Rect bar_button(int index)
 {
     int x = 2;
@@ -471,15 +510,18 @@ void help_input(App *app, PointerPhase phase, int x, int y)
         return;
     Help *h = app->help;
     const char *target;
-    DolDocHit hit = doldoc_click(h->doc, x, y - HELP_BAR + h->scroll, &target);
+    int dy = y - HELP_BAR + h->scroll;
+    DolDocHit hit = doldoc_click(h->doc, x, dy, &target);
+    h->stale = true;
     if (hit == DOLDOC_HIT_TREE) {
         doldoc_layout(h->doc, h->width);
-        h->stale = true;
         clamp_scroll(app);
     } else if (hit == DOLDOC_HIT_LINK && target) {
         char copy[256];
         snprintf(copy, sizeof copy, "%s", target);
         follow(app, copy);
+    } else if (hit == DOLDOC_HIT_MACRO) {
+        run_macro(app, doldoc_focused(h->doc));
     }
 }
 
@@ -503,7 +545,8 @@ bool help_link_rect(App *app, const char *target, Rect *out)
             DolDocHit hit =
                 doldoc_at(app->help->doc, x, y - HELP_BAR + app->help->scroll, &found);
             if ((hit == DOLDOC_HIT_TREE && !strcmp(target, "tree")) ||
-                (hit == DOLDOC_HIT_LINK && found && !strcmp(found, target))) {
+                ((hit == DOLDOC_HIT_LINK || hit == DOLDOC_HIT_MACRO) && found &&
+                 !strcmp(found, target))) {
                 *out = (Rect){x, y, 1, 1};
                 return true;
             }
@@ -520,10 +563,54 @@ void help_wheel(App *app, int dy)
     clamp_scroll(app);
 }
 
+static bool form_key(App *app, int key)
+{
+    Help *h = app->help;
+    int focus = doldoc_focused(h->doc);
+    int code = key == KEY_ESCAPE  ? DOLDOC_KEY_ESCAPE
+               : key == KEY_ENTER ? DOLDOC_KEY_ENTER
+               : key == KEY_DELETE ? DOLDOC_KEY_DELETE
+               : key == KEY_LEFT   ? DOLDOC_KEY_LEFT
+               : key == KEY_RIGHT  ? DOLDOC_KEY_RIGHT
+               : key == KEY_UP     ? DOLDOC_KEY_UP
+               : key == KEY_DOWN   ? DOLDOC_KEY_DOWN
+                                   : key;
+    if (focus < 0 && code != DOLDOC_KEY_TAB)
+        return false;
+    const char *target;
+    DolDocHit hit = doldoc_key(h->doc, code, &target);
+    h->stale = true;
+    if (hit == DOLDOC_HIT_MACRO && (code == DOLDOC_KEY_ENTER || code == ' '))
+        run_macro(app, focus);
+    return true;
+}
+
+bool help_save(App *app)
+{
+    Help *h = app->help;
+    if (!h || find_doc(h->page) || !strcmp(h->page, HOME))
+        return false;
+    char temp[600];
+    bool ok = snprintf(temp, sizeof temp, "%s.tmp%ld", h->page, (long)getpid()) <
+              (int)sizeof temp;
+    FILE *f = ok ? fopen(temp, "wb") : NULL;
+    ok = f && doldoc_save(h->doc, f);
+    if (f && fclose(f) != 0)
+        ok = false;
+    ok = ok && rename(temp, h->page) == 0;
+    if (!ok && f)
+        remove(temp);
+    snprintf(app->message, sizeof app->message, ok ? _("Saved %.120s") : _("Cannot write %.120s"),
+             h->page);
+    return true;
+}
+
 bool help_key(App *app, int key)
 {
     if (!app->help)
         return false;
+    if (form_key(app, key))
+        return true;
     if (key == KEY_ESCAPE)
         help_close(app);
     else if (key == KEY_UP || key == KEY_DOWN)

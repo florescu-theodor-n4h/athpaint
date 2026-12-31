@@ -885,6 +885,10 @@ static void key_event(Widget w, XtPointer client, XEvent *e, Boolean *cont)
         key = KEY_ESCAPE;
     else if (sym == XK_Return || sym == XK_KP_Enter)
         key = KEY_ENTER;
+    else if (sym == XK_BackSpace && app.help)
+        key = 8;
+    else if (sym == XK_Tab && app.help)
+        key = 9;
     else if (sym == XK_Delete)
         key = KEY_DELETE;
     else if (sym == XK_Left)

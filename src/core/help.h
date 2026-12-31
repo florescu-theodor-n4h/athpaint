@@ -16,6 +16,7 @@ void help_render(App *app, Image *out);
 void help_input(App *app, PointerPhase phase, int x, int y);
 void help_wheel(App *app, int dy);
 bool help_key(App *app, int key);
+bool help_save(App *app);
 bool help_clickable(App *app, int x, int y);
 bool help_link_rect(App *app, const char *target, Rect *out);
 const char *help_page(const App *app);

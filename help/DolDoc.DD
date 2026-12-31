@@ -8,8 +8,14 @@ $TR,"Text"$
 $ID,2$$$FG,RED$$ sets the colour, $$TX+CX,"text"$$ centres, $$UL,1$$ underlines, $$IV,1$$ inverts, $$ID,2$$ indents.
 $ID,-2$$TR,"Links and trees"$
 $ID,2$$$LK,"text",A="FI:File.DD"$$ links to a document.  $$TR,"name"$$ starts a tree; the indented lines below belong to it.  $$AN,"",A="here"$$ is an anchor.
-$ID,-2$$TR,"Pictures"$
-$ID,2$$$BM,"picture.bmp"$$ shows a BMP or PNG next to the document.  This is an AthPaint addition; TempleOS sprites are not drawn.
+$ID,-2$$TR,"Pictures and sprites"$
+$ID,2$TempleOS sprites stored in a document are drawn.  $$BM,"picture.bmp"$$ also shows a BMP or PNG; this is an AthPaint addition.
+$ID,-2$$TR,"Forms"$
+$ID,2$Check boxes, data fields, lists, buttons and macros work.  Tab moves between them.  Ctrl+S saves a document you opened.
+$ID,-2$$TR,"Macros"$
+$ID,2$A macro whose text starts with $FG,RED$lua:$FG$ runs in the drawing sandbox when clicked.  HolyC macros report that no compiler is available.
+
+Try it: $MA,"[Draw a square]",LM="lua:for i=1,4 do forward(60) turn(90) end"$
 $ID,-2$$TR,"Library"$
-$ID,2$The engine is the doldoc library, installed with its header for other programs.
+$ID,2$The engine is the doldoc library, installed with its headers for other programs.
 $ID,-2$
