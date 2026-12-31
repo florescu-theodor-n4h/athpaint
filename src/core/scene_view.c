@@ -109,24 +109,49 @@ static bool clip_2d(const Image *img, double *x0, double *y0, double *x1, double
     return true;
 }
 
+double sd_depth(const Scene *s, double view_depth)
+{
+    return s->cam.persp ? 1 / fmax(NEAR_PLANE, view_depth) : -view_depth;
+}
+
 void sd_line(Image *img, double ax, double ay, double bx, double by, int width, uint32_t color)
 {
+    sd_linez(img, NULL, ax, ay, 0, bx, by, 0, width, color);
+}
+
+void sd_linez(Image *img, const float *zbuf, double ax, double ay, double az, double bx, double by,
+              double bz, int width, uint32_t color)
+{
+    double x0 = ax, y0 = ay, dx = bx - ax, dy = by - ay, len = dx * dx + dy * dy;
     if (!isfinite(ax + ay + bx + by) || !clip_2d(img, &ax, &ay, &bx, &by))
         return;
+    double from = len > 0 ? ((ax - x0) * dx + (ay - y0) * dy) / len : 0;
+    double to = len > 0 ? ((bx - x0) * dx + (by - y0) * dy) / len : 0;
+    double za = az + (bz - az) * from, zb = az + (bz - az) * to;
     bool steep = fabs(by - ay) > fabs(bx - ax);
     int n = (int)(steep ? fabs(by - ay) : fabs(bx - ax)) + 1;
     double sx = (bx - ax) / n, sy = (by - ay) / n;
     for (int i = 0; i <= n; i++) {
         int x = (int)floor(ax + sx * i), y = (int)floor(ay + sy * i);
+        float z = (float)(za + (zb - za) * i / n);
         for (int k = 0; k < width; k++) {
             int px = x + (steep ? k : 0), py = y + (steep ? 0 : k);
-            if (px >= 0 && py >= 0 && px < img->w && py < img->h)
-                img->px[(size_t)py * (size_t)img->w + (size_t)px] = color;
+            if (px < 0 || py < 0 || px >= img->w || py >= img->h)
+                continue;
+            size_t at = (size_t)py * (size_t)img->w + (size_t)px;
+            if (!zbuf || z >= zbuf[at])
+                img->px[at] = color;
         }
     }
 }
 
 void sd_line3(const Scene *s, Image *img, V3 a, V3 b, int width, uint32_t color)
+{
+    sd_line3z(s, img, NULL, a, b, width, color);
+}
+
+void sd_line3z(const Scene *s, Image *img, const float *zbuf, V3 a, V3 b, int width,
+               uint32_t color)
 {
     V3 p = view_of(&s->cam, a), q = view_of(&s->cam, b);
     if (p.z < NEAR_PLANE && q.z < NEAR_PLANE)
@@ -138,7 +163,7 @@ void sd_line3(const Scene *s, Image *img, V3 a, V3 b, int width, uint32_t color)
     double ax, ay, bx, by;
     to_screen(&s->cam, img->w, img->h, p, &ax, &ay);
     to_screen(&s->cam, img->w, img->h, q, &bx, &by);
-    sd_line(img, ax, ay, bx, by, width, color);
+    sd_linez(img, zbuf, ax, ay, sd_depth(s, p.z), bx, by, sd_depth(s, q.z), width, color);
 }
 
 void sd_triangle(Image *img, float *zbuf, const double x[3], const double y[3], const double z[3],
@@ -180,7 +205,7 @@ void sd_triangle(Image *img, float *zbuf, const double x[3], const double y[3], 
         float depth = (float)(za * (from + 0.5) + zb * py + zc), step = (float)za;
         for (int col = (int)from; col <= (int)to; col++, at++, depth += step) {
             if (zbuf) {
-                if (depth <= zbuf[at])
+                if (depth < zbuf[at])
                     continue;
                 zbuf[at] = depth;
             }

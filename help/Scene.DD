@@ -1,15 +1,19 @@
-$FG,BLUE$$TX+CX,"3D scene, struts and rockets"$$FG$
+$WW,1$$FG,BLUE$$TX+CX,"The 3D scene"$$FG$
 
-$LK,"Help index",A="FI:::/help/Index.DD"$
+$LK,"Help index",A="FI:::/help/Index.DD"$  $LK,"Struts",A="FI:::/help/Struts.DD"$  $LK,"Rockets",A="FI:::/help/Rockets.DD"$  $LK,"Towing",A="FI:::/help/Towing.DD"$
 
-Pick the Mesh tool.  Left button uses the chosen scene tool, right button orbits, middle button pans, the wheel zooms.
+A tiny CAD.  A floor, three axes, and you as the builder.  Pick the $FG,RED$Mesh$FG$ tool and the Mesh panel shows up.
 
-$TR,"Building"$
-$ID,2$Add cubes, spheres and other shapes, or import OBJ, STL or a DolDoc file holding a mesh sprite.  Select, Move, Rotate and Scale work on the selected object.  $FG,RED$x y z$FG$ lock an axis.
-$ID,-2$$TR,"Struts"$
-$ID,2$Like the TempleOS Strut program: place masses, join them with springs, connectors or thrusters, then press Space.  Hold-keys became switches: press a digit once to fire and again to stop.
-$ID,-2$$TR,"Rockets"$
-$ID,2$Place a rocket and press Run.  The Up, Left and Right arrows switch its engine and nozzle.  Guide makes it chase the nearest still object.
-$ID,-2$$TR,"Keeping the result"$
-$ID,2$Stamp draws the view into the layer.  Save keeps the scene; Export writes OBJ.  Scene edits have no undo.
+$TR,"Camera"$
+$ID,2$Right drag orbits.  Middle drag pans.  Wheel zooms.  In Select, a left drag orbits too.  Perspective/Ortho switches the lens.
+$ID,-2$$TR,"Adding things"$
+$ID,2$Cube, Tetra, Octa, Icosa, Sphere, Cylinder, Torus.  Import takes OBJ, STL, or a DolDoc file with a mesh sprite inside, so TempleOS models walk right in.
+$ID,-2$$TR,"Picking"$
+$ID,2$Whatever is under the pointer gets a $FG,CYAN$cyan$FG$ outline before you click.  What you selected turns orange, and its name is in the Options panel.
+$ID,-2$$TR,"Move, Rotate, Scale"$
+$ID,2$Pick the tool, drag the object.  x, y and z lock an axis.  Shift while moving goes up and down.  Snap rounds everything to tidy steps.
+$ID,-2$$TR,"Housekeeping"$
+$ID,2$Dup, Delete, Clear.  Save and Load keep the scene as a text file.  Export writes OBJ.
+$ID,-2$$TR,"Keeping a picture"$
+$ID,2$Stamp draws the current view into your layer.  Turn Grid off first if you want only the objects.  Stamping is undoable; editing the scene is not.
 $ID,-2$

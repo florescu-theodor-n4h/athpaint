@@ -22,7 +22,11 @@ AddressSanitizer crashes during its own startup on the development machine
 See `docs/2-design.md`. Behaviour goes in `src/core`; frontends only show pixels,
 create widgets and forward input. `src/doldoc` is the installable DolDoc library:
 keep it free of `src/core` includes and prefix its public names with `doldoc_`.
-The manual is in `help/*.DD`; list new pages in `meson.build`. Panel dragging and its dock hint live in
+The manual is in `help/*.DD`; list new pages in `help_pages` in `meson.build` and
+link them from `help/Index.DD`; write it in a short, lively TempleOS voice.
+`src/gles` is the optional accelerator: build and test it alone with
+`meson compile -C build render_gles test_gles` and
+`meson test -C build --no-rebuild --suite gles`. Never link GL into the programs. Panel dragging and its dock hint live in
 `ui_drag_*`; both frontends just draw `App.drag.hint`.
 
 ## Conventions

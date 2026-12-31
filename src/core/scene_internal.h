@@ -68,5 +68,9 @@ double scene_stiffness(SceneLinkType type, double rest);
 V3 scene_rocket_thrust(const Scene *s, const SceneRocket *r, V3 bottom, V3 top);
 bool scene_rocket_firing(const Scene *s, const SceneRocket *r);
 int scene_rocket_of(const Scene *s, int node);
+int scene_hook_of(const Scene *s, int object);
+void scene_fit_hook(Scene *s, int node);
+void scene_sync_bodies(Scene *s);
+int scene_node_for(Scene *s, SceneSelKind kind, int index);
 
 #endif

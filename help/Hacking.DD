@@ -1,0 +1,21 @@
+$WW,1$$FG,BLUE$$TX+CX,"Hacking"$$FG$
+
+$LK,"Help index",A="FI:::/help/Index.DD"$  $LK,"Architecture",A="FI:::/help/Architecture.DD"$  $LK,"Testing",A="FI:::/help/Testing.DD"$
+
+Change it.  It is yours.
+
+$TR,"House style"$
+$ID,2$C11 with POSIX 2008.  Four spaces.  snake_case functions, CamelCase types.  Zero warnings.  No comments that repeat the code.  New files start with the two SPDX lines.
+$ID,-2$$TR,"Order of work"$
+$ID,2$Write the requirement, then the design, in docs/.  Then code.  Then tests.
+$ID,-2$$TR,"Words on screen"$
+$ID,2$Wrap them in _() and add them to every file in po/.  A test fails until you do.
+$ID,-2$$TR,"A new command"$
+$ID,2$Add it to Command in app.h, handle it in app_command, list it in ui.c.
+$ID,-2$$TR,"A new tool"$
+$ID,2$Add it to Tool and tool_names, handle it in app_pointer, give it options, a cursor and a 16x16 ribbon icon.
+$ID,-2$$TR,"A new manual page"$
+$ID,2$Write help/Name.DD, list it in meson.build, link it from the Index.
+$ID,-2$$TR,"Traps"$
+$ID,2$Only the frontends read your settings; tests must not.  Call app_checkpoint before changing pixels and app_touch after.  Wayland listeners need every event handled.  In Lua, do not open more libraries.
+$ID,-2$

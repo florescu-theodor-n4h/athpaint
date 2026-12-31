@@ -1,0 +1,18 @@
+$WW,1$$FG,BLUE$$TX+CX,"Screen and settings"$$FG$
+
+$LK,"Help index",A="FI:::/help/Index.DD"$
+
+$TR,"Themes"$
+$ID,2$$FG,RED$Classic text$FG$: buttons with words.
+$FG,RED$Ribbon icons$FG$: sections for clipboard, file, tools and colors, with drop-downs for Select, Brushes, Shapes, Size and More.
+$ID,-2$$TR,"Panels"$
+$ID,2$Drag a panel by its title.  A yellow frame shows where it will dock.  Let go in the middle and it floats.  The Window menu hides and shows them.
+$ID,-2$$TR,"Big screens"$
+$ID,2$Settings, Scale: auto, 1x, 2x or 3x.  Wayland changes at once.  X11 asks for a restart.
+$ID,-2$$TR,"Language"$
+$ID,2$Help menu: English, Romanian, German, French, Spanish.  This manual stays in English.
+$ID,-2$$TR,"Where settings live"$
+$ID,2$~/.config/athpaint/settings.  A plain text file with theme, print_command, gtk_dialogs and scale.  Delete it to start fresh.
+$ID,-2$$TR,"Command line"$
+$ID,2$athpaint-wl or athpaint-xaw, then optionally --lang CODE, --script FILE.lua and a picture to open.
+$ID,-2$

@@ -1,0 +1,23 @@
+$WW,1$$FG,BLUE$$TX+CX,"Build it yourself"$$FG$
+
+$LK,"Help index",A="FI:::/help/Index.DD"$  $LK,"Hacking",A="FI:::/help/Hacking.DD"$
+
+You have the source.  You have a compiler.  Nothing stands between you.
+
+$TR,"Packages, Ubuntu 24.04"$
+$ID,2$sudo apt install meson gcc lua5.4 liblua5.4-dev libpng-dev libxaw7-dev libxt-dev libxmu-dev libwayland-dev wayland-protocols libxkbcommon-dev
+For 3D API acceleration add: libegl-dev libgles-dev
+$ID,-2$$TR,"Build"$
+$ID,2$meson setup build
+meson compile -C build
+$ID,-2$$TR,"Run"$
+$ID,2$build/src/wl/athpaint-wl
+build/src/xaw/athpaint-xaw
+$ID,-2$$TR,"Install under /usr/local"$
+$ID,2$sudo meson install -C build
+sudo ldconfig
+$ID,-2$$TR,"Switches"$
+$ID,2$-Dxaw=disabled and -Dwayland=disabled leave a frontend out.  -Dgles=disabled leaves out 3D API acceleration.
+$ID,-2$$TR,"GTK 3"$
+$ID,2$Not needed to build.  If libgtk-3.so.0 is there when you run, you get its dialogs.
+$ID,-2$

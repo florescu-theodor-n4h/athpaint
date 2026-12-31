@@ -2,6 +2,7 @@
 /* SPDX-License-Identifier: GPL-3.0-or-later */
 
 #include "layers.h"
+#include "accel.h"
 
 #include <math.h>
 #include <stdio.h>
@@ -526,6 +527,8 @@ bool doc_resize(Doc *doc, int w, int h, uint32_t bg)
 void blend_into(Image *dst, const Image *src, int opacity, Blend mode)
 {
     if (dst->w != src->w || dst->h != src->h)
+        return;
+    if (accel_blend(dst, src, opacity, (int)mode))
         return;
     size_t n = (size_t)dst->w * (size_t)dst->h;
     float op = opacity <= 0 ? 0.f : opacity >= 100 ? 1.f : (float)opacity / 100.f;

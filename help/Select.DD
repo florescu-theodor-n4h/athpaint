@@ -1,0 +1,17 @@
+$WW,1$$FG,BLUE$$TX+CX,"Selections and clipboard"$$FG$
+
+$LK,"Help index",A="FI:::/help/Index.DD"$
+
+$FG,RED$Select$FG$ takes a rectangle.  $FG,RED$FreeSel$FG$ takes whatever loop you scribble.
+
+$TR,"Moving"$
+$ID,2$Drag inside the selection to move it.  Hold $FG,RED$Ctrl$FG$ while you start the drag and you leave a copy behind.  Click outside to glue it down.
+$ID,-2$$TR,"Opaque or see-through"$
+$ID,2$With Opaque on, the selection covers what is under it.  Turn it off and the background color becomes invisible.  It is in Options and in the Image menu.
+$ID,-2$$TR,"Cut, copy, paste"$
+$ID,2$Ctrl+X, Ctrl+C, Ctrl+V.  Ctrl+A takes all.  Del clears.  Copy goes to the system clipboard as a PNG, so other programs get it.  Paste takes their pictures too.
+$ID,-2$$TR,"Copy To and Paste From"$
+$ID,2$In the Edit menu: save the selection straight to a file, or drop a file in as a selection.
+$ID,-2$$TR,"Flip, rotate, stretch"$
+$ID,2$The $LK,"Image",A="FI:::/help/Image.DD"$ commands work on the selection when you have one.
+$ID,-2$

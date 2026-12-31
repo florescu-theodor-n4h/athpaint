@@ -116,6 +116,8 @@ int main(void)
     shell_pointer(&s, PTR_DRAG, area.x + 90, area.y + 50, 1, 0);
     shell_pointer(&s, PTR_UP, area.x + 90, area.y + 50, 1, 0);
     CHECK(app.ms.scene->cam.yaw != yaw);
+    shell_key(&s, '2', 0);
+    CHECK(app.ms.scene->action_key == 2 && !app.ms.scene->held);
     shell_key(&s, 'm', 0);
     CHECK(app.ms.scene->tool == STOOL_NODE);
     shell_key(&s, ' ', 0);

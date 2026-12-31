@@ -1,0 +1,21 @@
+$WW,1$$FG,BLUE$$TX+CX,"First five minutes"$$FG$
+
+$LK,"Help index",A="FI:::/help/Index.DD"$
+
+No wizard.  No account.  No cloud.  You start the program, you draw.
+
+$FG,RED$1.$FG$ Run it with no file and you land on the $FG,BLUE$document$FG$ of your drawing: the picture, some links, your notes.  Click $FG,RED$[Paint]$FG$ or hit $FG,RED$Esc$FG$.
+
+$FG,RED$2.$FG$ Pick a tool in the Tools panel, or in the ribbon if you like pictures (Settings menu).
+
+$FG,RED$3.$FG$ Left button paints the foreground color.  Right button paints the background color.  Two colors in your hands, no dialog.
+
+$FG,RED$4.$FG$ Made a mess?  $FG,RED$Ctrl+Z$FG$.  Made a different mess?  Nothing is lost, history is a $LK,"tree",A="FI:::/help/History.DD"$.
+
+$FG,RED$5.$FG$ $FG,RED$Ctrl+S$FG$.  The default is a $FG,BLUE$.DD$FG$ file that holds everything.
+
+Proof that this manual is alive.  Click it, then press Esc:
+
+$MA,"[Stamp a spiral on my picture]",LM="lua:for i=1,60 do forward(i*2) turn(61) end"$
+
+Next: $LK,"Drawing",A="FI:::/help/Tools.DD"$.

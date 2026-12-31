@@ -1,0 +1,17 @@
+$WW,1$$FG,BLUE$$TX+CX,"Graphs"$$FG$
+
+$LK,"Help index",A="FI:::/help/Index.DD"$
+
+Dots and lines.  Half of computer science hides in here, and you can poke it with a mouse.
+
+$TR,"Building"$
+$ID,2$Pick the Graph tool.  Click empty space for a vertex.  Drag vertex to vertex for an edge.  Right click removes a vertex.  Click a vertex to make it the source, Shift+click for the target.
+$ID,-2$$TR,"Algorithms"$
+$ID,2$BFS and DFS visit.  Dijkstra finds shortest ways.  Prim and Kruskal find the cheapest tree, and agree.  Components, Strong, Color, Bipartite, Topo, Bridges, Cuts.  Directed edges changes the rules.
+$ID,-2$$TR,"Drawing it"$
+$ID,2$Draw to layer makes the result part of the picture.
+$ID,-2$$TR,"Color regions"$
+$ID,2$Finds every closed area in your drawing and colors them so neighbors differ.  A coloring book that colors itself.
+$ID,-2$$TR,"Maze fill"$
+$ID,2$Fills the image or selection with a maze that has exactly one way between any two places.  Brush size sets the corridor width.
+$ID,-2$

@@ -1,0 +1,21 @@
+$WW,1$$FG,BLUE$$TX+CX,"3D API acceleration"$$FG$
+
+$LK,"Help index",A="FI:::/help/Index.DD"$  $LK,"Scene",A="FI:::/help/Scene.DD"$
+
+Settings, $FG,RED$3D API acceleration$FG$.  Off until you ask.  Your choice is remembered.
+
+$TR,"What the graphics chip takes over"$
+$ID,2$Filling the triangles of the 3D scene.
+Mixing large layers: normal, multiply, screen and add.
+Everything else stays on the processor.
+$ID,-2$$TR,"Is it faster?"$
+$ID,2$Not always.  Pixels have to travel to the chip and back.  Big scenes and big pictures can gain; small ones may lose.  Try it, and switch it off if it drags.
+$ID,-2$$TR,"If it cannot start"$
+$ID,2$The status line says so, and the processor keeps doing the work.  Nothing else changes.
+$ID,-2$$TR,"Which driver"$
+$ID,2$With an Imagination chip the es_drm Mesa driver is tried first.  If that fails, your own settings, then plain Mesa.  The environment is put back afterwards.
+$ID,-2$$TR,"The two libraries"$
+$ID,2$libminigles.so fetches EGL and GLES at run time and passes their functions on.  render_gles.so uses it.  Neither is loaded while acceleration is off.
+$ID,-2$$TR,"Finding the module"$
+$ID,2$ATHPAINT_ACCEL_DIR, then next to the program, then the install directory.
+$ID,-2$

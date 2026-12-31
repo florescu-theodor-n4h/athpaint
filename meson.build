@@ -34,9 +34,17 @@ catalogs_h = custom_target('catalogs_gen',
   output: 'catalogs_gen.h',
   command: [lua_prog, files('tools/embed_po.lua'), '@OUTPUT@', '@INPUT@'])
 
+help_pages = ['Index', 'Start', 'Keys', 'Screen', 'Tools', 'Shapes', 'Select', 'Colors', 'View',
+  'Image', 'Layers', 'History', 'Files', 'Documents', 'Print', 'Scene', 'Struts', 'Rockets',
+  'Towing', 'Mesh', 'Graph', 'Lua', 'DolDoc', 'Forms', 'Library', 'Trouble', 'Build',
+  'Architecture', 'Hacking', 'Testing', 'Accel']
+help_files = []
+foreach page : help_pages
+  help_files += files('help' / page + '.DD')
+endforeach
 docs_h = custom_target('docs_gen',
-  input: files('help/Index.DD', 'help/Tools.DD', 'help/Layers.DD', 'help/Files.DD',
-    'help/DolDoc.DD', 'help/Scene.DD', 'help/templeos.png'),
+  input: help_files + files('help/templeos.png', 'docs/1-requirements.md', 'docs/2-design.md',
+    'docs/3-implementation.md', 'docs/4-verification.md'),
   output: 'docs_gen.h',
   command: [lua_prog, files('tools/embed_docs.lua'), '@OUTPUT@', '@INPUT@'])
 dl_dep = cc.find_library('dl', required: false)
@@ -46,12 +54,14 @@ subdir('src/doldoc')
 core_inc = include_directories('src/core')
 core = static_library('athcore',
   files(
+    'src/core/accel.c',
     'src/core/app.c',
     'src/core/appgraph.c',
     'src/core/appmesh.c',
     'src/core/appscene.c',
     'src/core/scene.c',
     'src/core/scene_io.c',
+    'src/core/scene_link.c',
     'src/core/scene_pick.c',
     'src/core/scene_render.c',
     'src/core/scene_rig.c',
@@ -78,10 +88,12 @@ core = static_library('athcore',
     'src/core/units.c',
     'src/core/view.c',
   ) + [scripts_h, catalogs_h, docs_h],
+  c_args: '-DACCEL_INSTALL_DIR="' + get_option('prefix') / get_option('libdir') / 'athpaint' + '"',
   dependencies: [m_dep, png_dep, lua_dep, dl_dep, doldoc_dep])
 core_dep = declare_dependency(link_with: core, include_directories: core_inc,
   dependencies: [m_dep, dl_dep, doldoc_dep])
 
+subdir('src/gles')
 subdir('src/xaw')
 subdir('src/wl')
 subdir('tests')

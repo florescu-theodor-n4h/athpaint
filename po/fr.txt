@@ -306,13 +306,19 @@ shape	forme
 sides	côtés
 untitled	sans titre
 yes	oui
+3D API acceleration	Accélération par API 3D
+3D acceleration: %.100s	Accélération 3D : %.100s
+3D acceleration is not available: %.100s	Accélération 3D indisponible : %.100s
+From: %s	Depuis : %s
+Selected: %s	Sélection : %s
+Now pick the other end. Esc cancels.	Choisissez l'autre bout. Échap annule.
+Pick a mass, rocket or mesh, then the other end	Choisissez une masse, fusée ou maillage, puis l'autre bout
 Left: use tool. Right: orbit. Wheel: zoom.	Gauche : outil. Droit : tourner. Molette : zoom.
 Analyze	Analyser
 Axis	Axe
 Back to scene	Retour à la scène
 Center	Centrer
 Connector	Connecteur
-Drag from one node to another	Glissez d'un noeud à un autre
 Export OBJ	Exporter en OBJ
 Export...	Exporter...
 Free	Libre

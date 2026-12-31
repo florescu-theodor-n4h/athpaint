@@ -306,13 +306,19 @@ shape	Form
 sides	Seiten
 untitled	unbenannt
 yes	ja
+3D API acceleration	3D-API-Beschleunigung
+3D acceleration: %.100s	3D-Beschleunigung: %.100s
+3D acceleration is not available: %.100s	3D-Beschleunigung nicht verfügbar: %.100s
+From: %s	Von: %s
+Selected: %s	Gewählt: %s
+Now pick the other end. Esc cancels.	Jetzt das andere Ende wählen. Esc bricht ab.
+Pick a mass, rocket or mesh, then the other end	Masse, Rakete oder Netz wählen, dann das andere Ende
 Left: use tool. Right: orbit. Wheel: zoom.	Links: Werkzeug. Rechts: drehen. Rad: Zoom.
 Analyze	Analysieren
 Axis	Achse
 Back to scene	Zurück zur Szene
 Center	Zentrieren
 Connector	Verbinder
-Drag from one node to another	Von einem Knoten zum anderen ziehen
 Export OBJ	OBJ exportieren
 Export...	Exportieren...
 Free	Frei

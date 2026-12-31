@@ -2,6 +2,7 @@
 /* SPDX-License-Identifier: GPL-3.0-or-later */
 
 #include "config.h"
+#include "accel.h"
 
 #include <stdio.h>
 #include <stdlib.h>
@@ -54,6 +55,9 @@ void config_load(App *app)
             snprintf(app->print_command, sizeof app->print_command, "%.255s", line + 14);
         } else if (!strcmp(line, "gtk_dialogs=1")) {
             app->gtk_dialogs = true;
+        } else if (!strcmp(line, "accel=1")) {
+            char info[120];
+            app->accel = accel_enable(info, sizeof info);
         } else if (!strncmp(line, "scale=", 6)) {
             for (int i = 0; i <= SCALE_MAX; i++)
                 if (!strcmp(line + 6, scale_names[i]))
@@ -71,8 +75,8 @@ bool config_save(const App *app)
     FILE *f = fopen(app->config_path, "w");
     if (!f)
         return false;
-    bool ok = fprintf(f, "theme=%s\nprint_command=%s\ngtk_dialogs=%d\nscale=%s\n",
+    bool ok = fprintf(f, "theme=%s\nprint_command=%s\ngtk_dialogs=%d\nscale=%s\naccel=%d\n",
                       theme_names[app->theme], app->print_command, app->gtk_dialogs,
-                      scale_names[app->ui_scale]) > 0;
+                      scale_names[app->ui_scale], app->accel) > 0;
     return fclose(f) == 0 && ok;
 }

@@ -16,8 +16,10 @@ static double segment_distance(double px, double py, double ax, double ay, doubl
 static int pick_node(const Scene *s, int w, int h, double sx, double sy)
 {
     int best = -1;
-    double best_d = 12;
+    double best_d = 14;
     for (int i = 0; i < s->rig.nnodes; i++) {
+        if (s->rig.node[i].body)
+            continue;
         double x, y, depth;
         scene_project(s, w, h, scene_node_pos(s, i), &x, &y, &depth);
         double d = hypot(x - sx, y - sy);
@@ -62,7 +64,7 @@ bool scene_pick(const Scene *s, int w, int h, double sx, double sy, SceneSelKind
                 int *index)
 {
     for (int i = 0; i < s->rig.nrockets; i++)
-        if (link_distance(s, w, h, s->rig.rocket[i].bottom, s->rig.rocket[i].top, sx, sy) <= 10) {
+        if (link_distance(s, w, h, s->rig.rocket[i].bottom, s->rig.rocket[i].top, sx, sy) <= 14) {
             *kind = SEL_ROCKET;
             *index = i;
             return true;
@@ -75,7 +77,7 @@ bool scene_pick(const Scene *s, int w, int h, double sx, double sy, SceneSelKind
     }
     for (int i = 0; i < s->rig.nlinks; i++) {
         const SceneLink *l = &s->rig.link[i];
-        if (l->type != LINK_ROCKET && link_distance(s, w, h, l->a, l->b, sx, sy) <= 6) {
+        if (l->type != LINK_ROCKET && link_distance(s, w, h, l->a, l->b, sx, sy) <= 8) {
             *kind = SEL_LINK;
             *index = i;
             return true;
@@ -85,6 +87,70 @@ bool scene_pick(const Scene *s, int w, int h, double sx, double sy, SceneSelKind
     *kind = n >= 0 ? SEL_OBJECT : SEL_NONE;
     *index = n;
     return n >= 0;
+}
+
+static bool link_tool(SceneTool tool)
+{
+    return tool == STOOL_STRUT || tool == STOOL_CONNECTOR || tool == STOOL_THRUSTER;
+}
+
+static SceneSelKind link_target(const Scene *s, int w, int h, int x, int y, int *index)
+{
+    int node = pick_node(s, w, h, x, y);
+    if (node >= 0 && !s->rig.node[node].rocket) {
+        *index = node;
+        return SEL_NODE;
+    }
+    if (node >= 0) {
+        double nx, ny, depth;
+        scene_project(s, w, h, scene_node_pos(s, node), &nx, &ny, &depth);
+        if (hypot(nx - x, ny - y) < 9) {
+            *index = node;
+            return SEL_NODE;
+        }
+    }
+    for (int i = 0; i < s->rig.nrockets; i++)
+        if (link_distance(s, w, h, s->rig.rocket[i].bottom, s->rig.rocket[i].top, x, y) <= 14) {
+            *index = i;
+            return SEL_ROCKET;
+        }
+    *index = pick_object(s, w, h, x, y);
+    return *index >= 0 ? SEL_OBJECT : SEL_NONE;
+}
+
+static void join(Scene *s, SceneSelKind kind, int index)
+{
+    static const SceneLinkType types[3] = {LINK_STRUT, LINK_CONNECTOR, LINK_THRUSTER};
+    if (kind == s->from_kind && index == s->from_index)
+        return;
+    int before = s->rig.nnodes;
+    int a = scene_node_for(s, s->from_kind, s->from_index);
+    int b = scene_node_for(s, kind, index);
+    int link = a >= 0 && b >= 0
+                   ? scene_add_link(s, a, b, types[s->tool - STOOL_STRUT], s->action_key)
+                   : -1;
+    if (link >= 0)
+        scene_select(s, SEL_LINK, link);
+    else
+        s->rig.nnodes = before;
+    s->from_kind = SEL_NONE;
+}
+
+static bool hover(Scene *s, int x, int y, int w, int h)
+{
+    SceneSelKind kind = SEL_NONE;
+    int index = -1;
+    if (link_tool(s->tool) && !s->running)
+        kind = link_target(s, w, h, x, y, &index);
+    else if (!scene_pick(s, w, h, x, y, &kind, &index))
+        kind = SEL_NONE;
+    bool changed = kind != s->hover_kind || index != s->hover_index;
+    s->hover_kind = kind;
+    s->hover_index = index;
+    bool banding = link_tool(s->tool) && s->from_kind != SEL_NONE;
+    s->last_x = x;
+    s->last_y = y;
+    return changed || banding;
 }
 
 static V3 work_point(const Scene *s, int w, int h, int x, int y)
@@ -184,11 +250,19 @@ static void press(Scene *s, int x, int y, unsigned mods, int w, int h)
     case STOOL_STRUT:
     case STOOL_CONNECTOR:
     case STOOL_THRUSTER:
-        s->link_from = pick_node(s, w, h, x, y);
-        if (s->link_from >= 0)
-            s->button = DRAG_LINK;
-        else
-            s->status = _("Drag from one node to another");
+        kind = link_target(s, w, h, x, y, &index);
+        if (kind == SEL_NONE) {
+            s->from_kind = SEL_NONE;
+            s->status = _("Pick a mass, rocket or mesh, then the other end");
+            break;
+        }
+        s->button = DRAG_LINK;
+        if (s->from_kind != SEL_NONE) {
+            join(s, kind, index);
+        } else {
+            s->from_kind = kind;
+            s->from_index = index;
+        }
         break;
     default:
         break;
@@ -231,14 +305,18 @@ static void drag(Scene *s, int x, int y, unsigned mods, int w, int h)
 bool scene_pointer(Scene *s, ScenePhase phase, int x, int y, int button, unsigned mods, int w,
                    int h)
 {
-    if (phase == SCENE_HOVER || w < 1 || h < 1)
+    if (w < 1 || h < 1)
         return false;
+    if (!link_tool(s->tool) || s->running)
+        s->from_kind = SEL_NONE;
+    if (phase == SCENE_HOVER)
+        return !s->down && hover(s, x, y, w, h);
     if (phase == SCENE_DOWN) {
         s->down = true;
         s->moved = false;
         s->down_x = s->last_x = x;
         s->down_y = s->last_y = y;
-        s->link_from = -1;
+        s->hover_kind = SEL_NONE;
         s->status = NULL;
         if (button == 1)
             press(s, x, y, mods, w, h);
@@ -251,22 +329,19 @@ bool scene_pointer(Scene *s, ScenePhase phase, int x, int y, int button, unsigne
     s->moved = s->moved || abs(x - s->down_x) > 3 || abs(y - s->down_y) > 3;
     if (s->moved)
         drag(s, x, y, mods, w, h);
+    if (s->button == DRAG_LINK && phase == SCENE_DRAG)
+        s->hover_kind = link_target(s, w, h, x, y, &s->hover_index);
     s->last_x = x;
     s->last_y = y;
     if (phase == SCENE_UP) {
-        if (s->button == DRAG_LINK && !s->running) {
-            static const SceneLinkType type[3] = {LINK_STRUT, LINK_CONNECTOR, LINK_THRUSTER};
-            int to = pick_node(s, w, h, x, y);
-            if (to >= 0 && to != s->link_from && s->tool >= STOOL_STRUT &&
-                s->tool <= STOOL_THRUSTER) {
-                int l = scene_add_link(s, s->link_from, to, type[s->tool - STOOL_STRUT],
-                                       s->action_key);
-                if (l >= 0)
-                    scene_select(s, SEL_LINK, l);
-            }
+        if (s->button == DRAG_LINK && s->moved && s->from_kind != SEL_NONE) {
+            int index;
+            SceneSelKind kind = link_target(s, w, h, x, y, &index);
+            if (kind != SEL_NONE)
+                join(s, kind, index);
         }
         s->down = false;
-        s->link_from = -1;
+        s->hover_kind = SEL_NONE;
     }
     return true;
 }

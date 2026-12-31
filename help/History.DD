@@ -1,0 +1,15 @@
+$WW,1$$FG,BLUE$$TX+CX,"History is a tree"$$FG$
+
+$LK,"Help index",A="FI:::/help/Index.DD"$
+
+Other programs throw your work away when you undo and then draw.  That is a crime.
+
+Here the old road stays.  Undo, draw something else, and you get a new branch.  Click any row in the History panel to jump there.
+
+$TR,"Reading the panel"$
+$ID,2$$FG,RED$>$FG$ is where you are.  $FG,RED$*$FG$ marks the path to it.  Indented rows are side branches.
+$ID,-2$$TR,"Keys"$
+$ID,2$Ctrl+Z and Ctrl+Y walk one branch.  Edit, Repeat does the last flip, rotate or script again.
+$ID,-2$$TR,"Limits"$
+$ID,2$History keeps about 96 MiB.  Past that, the branches you have not visited for longest are trimmed.  It is memory only: closing the program forgets it.  3D scene edits are not in it.
+$ID,-2$

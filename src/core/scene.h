@@ -46,6 +46,8 @@ typedef struct {
 typedef struct {
     V3 p, v;
     bool fixed, rocket;
+    int body;
+    double lift, radius;
 } SceneNode;
 
 typedef struct {
@@ -100,7 +102,9 @@ typedef struct Scene {
     uint32_t seed;
 
     bool down, moved;
-    int button, down_x, down_y, last_x, last_y, link_from;
+    int button, down_x, down_y, last_x, last_y;
+    SceneSelKind from_kind, hover_kind;
+    int from_index, hover_index;
     V3 grab, origin, origin_rot, origin_scale;
 
     float *zbuf;
@@ -149,6 +153,8 @@ void scene_render(Scene *s, Image *dst);
 bool scene_pointer(Scene *s, ScenePhase phase, int x, int y, int button, unsigned mods, int w,
                    int h);
 const char *scene_tool_name(SceneTool tool);
+void scene_describe(const Scene *s, SceneSelKind kind, int index, char *buf, size_t n);
+bool scene_cancel(Scene *s);
 
 bool scene_save(const Scene *s, const char *path);
 bool scene_load(Scene *s, const char *path);

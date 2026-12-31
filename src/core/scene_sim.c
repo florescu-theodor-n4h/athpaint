@@ -45,6 +45,21 @@ V3 scene_rocket_thrust(const Scene *s, const SceneRocket *r, V3 bottom, V3 top)
     return vmul(dir, r->guided ? GUIDED_THRUST : ROCKET_THRUST);
 }
 
+static void push_bodies(const SceneRig *r, int i, int j, V3 d, V3 *a)
+{
+    double ri = r->node[i].body ? r->node[i].radius : SCENE_RADIUS;
+    double rj = r->node[j].body ? r->node[j].radius : SCENE_RADIUS;
+    double len = vlen(d);
+    if (len >= ri + rj)
+        return;
+    for (int k = 0; k < r->nlinks; k++)
+        if ((r->link[k].a == i && r->link[k].b == j) || (r->link[k].a == j && r->link[k].b == i))
+            return;
+    V3 f = vmul(len > 1e-9 ? vmul(d, 1 / len) : vmake(0, 1, 0), (ri + rj - len) * 200);
+    a[j] = vadd(a[j], f);
+    a[i] = vsub(a[i], f);
+}
+
 static void derive(const Scene *s, const V3 *p, const V3 *v, V3 *a)
 {
     const SceneRig *r = &s->rig;
@@ -72,6 +87,10 @@ static void derive(const Scene *s, const V3 *p, const V3 *v, V3 *a)
     for (int i = 0; i < n; i++)
         for (int j = i + 1; j < n; j++) {
             V3 d = vsub(p[j], p[i]);
+            if (r->node[i].body || r->node[j].body) {
+                push_bodies(r, i, j, d, a);
+                continue;
+            }
             double dd = vdot(d, d), reach = 4 * SCENE_RADIUS * SCENE_RADIUS;
             if (dd > reach)
                 continue;
@@ -127,8 +146,9 @@ static void integrate(Scene *s)
         double speed = vlen(nv);
         if (speed > SPEED_LIMIT)
             nv = vmul(nv, SPEED_LIMIT / speed);
-        if (s->ground && np.y < SCENE_RADIUS) {
-            np.y = SCENE_RADIUS;
+        double floor_at = node[i].body ? node[i].lift : SCENE_RADIUS;
+        if (s->ground && np.y < floor_at) {
+            np.y = floor_at;
             nv.y = fmax(nv.y, 0);
             nv.x *= 0.99;
             nv.z *= 0.99;
@@ -236,6 +256,8 @@ bool scene_step(Scene *s, double seconds)
         }
         stepped = true;
     }
+    if (stepped)
+        scene_sync_bodies(s);
     return stepped;
 }
 
@@ -265,7 +287,9 @@ void scene_reset(Scene *s)
     if (s->has_saved) {
         s->rig = s->saved;
         s->has_saved = false;
+        s->from_kind = s->hover_kind = SEL_NONE;
         scene_select(s, SEL_NONE, -1);
+        scene_sync_bodies(s);
     }
     s->nsmoke = s->smoke_next = 0;
     s->pending = s->clock = 0;

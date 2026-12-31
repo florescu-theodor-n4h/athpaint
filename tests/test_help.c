@@ -194,6 +194,26 @@ static void test_documents(App *app)
             temple += img_get(out, x, y) == 0xffffff55u;
     CHECK(temple > 30);
     CHECK(io_save(out, "manual.png"));
+    static const char *const pages[] = {
+        "Start", "Keys", "Screen", "Tools", "Shapes", "Select", "Colors", "View", "Image",
+        "Layers", "History", "Files", "Documents", "Print", "Scene", "Struts", "Rockets",
+        "Towing", "Mesh", "Graph", "Lua", "DolDoc", "Forms", "Library", "Trouble", "Build",
+        "Architecture", "Hacking", "Testing", "Accel", "Requirements", "Design",
+        "Implementation", "Verification",
+    };
+    for (size_t i = 0; i < sizeof pages / sizeof pages[0]; i++) {
+        char name[32], link[48];
+        snprintf(name, sizeof name, "%s.DD", pages[i]);
+        snprintf(link, sizeof link, "FI:::/help/%s", name);
+        help_open_manual(&other, "Index.DD");
+        view_render(&other, out);
+        CHECK(click_link(&other, link));
+        CHECK(!strcmp(help_page(&other), name));
+        view_render(&other, out);
+        CHECK(click_link(&other, "FI:::/help/Index.DD"));
+    }
+    help_open_manual(&other, "Index.DD");
+    view_render(&other, out);
     CHECK(click_link(&other, "FI:::/help/Layers.DD"));
     CHECK(!strcmp(help_page(&other), "Layers.DD"));
     app_key(&other, KEY_LEFT, 0);

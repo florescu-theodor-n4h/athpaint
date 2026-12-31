@@ -5,15 +5,25 @@ $CM+CX,-5,0$$SP,"",BI=1$
 
 
 
-$TX+CX,"A paint program in the spirit of TempleOS."$
+$TX+CX,"A paint program in the spirit of TempleOS.  Small, loud, 16 colors."$
+$TX+CX,"Click a link.  Esc goes back to painting."$
 
-Click a link.  Click $FG,5$+]$FG$ to open a tree.  The bar on top goes back, shows your drawing's document, or returns to painting.  $FG,RED$Esc$FG$ closes, $FG,RED$Left$FG$ goes back.
+$FG,RED$Start$FG$   $LK,"First five minutes",A="FI:::/help/Start.DD"$  $LK,"All keys",A="FI:::/help/Keys.DD"$  $LK,"Screen and settings",A="FI:::/help/Screen.DD"$
 
-$LK,"Painting and tools",A="FI:::/help/Tools.DD"$
-$LK,"Layers and history",A="FI:::/help/Layers.DD"$
-$LK,"3D scene, struts and rockets",A="FI:::/help/Scene.DD"$
-$LK,"Saving, DolDoc files and printing",A="FI:::/help/Files.DD"$
-$LK,"DolDoc commands",A="FI:::/help/DolDoc.DD"$
+$FG,RED$Paint$FG$   $LK,"Drawing",A="FI:::/help/Tools.DD"$  $LK,"Shapes",A="FI:::/help/Shapes.DD"$  $LK,"Selections",A="FI:::/help/Select.DD"$  $LK,"Colors",A="FI:::/help/Colors.DD"$
+        $LK,"View and measure",A="FI:::/help/View.DD"$  $LK,"Whole image",A="FI:::/help/Image.DD"$  $LK,"Layers",A="FI:::/help/Layers.DD"$  $LK,"History",A="FI:::/help/History.DD"$
+
+$FG,RED$Keep$FG$    $LK,"Files",A="FI:::/help/Files.DD"$  $LK,"Documents",A="FI:::/help/Documents.DD"$  $LK,"Printing",A="FI:::/help/Print.DD"$
+
+$FG,RED$3D$FG$      $LK,"Scene",A="FI:::/help/Scene.DD"$  $LK,"Struts",A="FI:::/help/Struts.DD"$  $LK,"Rockets",A="FI:::/help/Rockets.DD"$  $LK,"Towing",A="FI:::/help/Towing.DD"$  $LK,"Mesh inspector",A="FI:::/help/Mesh.DD"$
+
+$FG,RED$Brain$FG$   $LK,"Graphs",A="FI:::/help/Graph.DD"$  $LK,"Lua turtle",A="FI:::/help/Lua.DD"$  $LK,"DolDoc",A="FI:::/help/DolDoc.DD"$  $LK,"Forms and macros",A="FI:::/help/Forms.DD"$  $LK,"libdoldoc",A="FI:::/help/Library.DD"$
+
+$FG,RED$Oops$FG$    $LK,"When things go wrong",A="FI:::/help/Trouble.DD"$
+
+$FG,RED$Deep$FG$    $LK,"Build and install",A="FI:::/help/Build.DD"$  $LK,"Architecture",A="FI:::/help/Architecture.DD"$  $LK,"Hacking",A="FI:::/help/Hacking.DD"$  $LK,"Testing",A="FI:::/help/Testing.DD"$  $LK,"3D acceleration",A="FI:::/help/Accel.DD"$
+
+$FG,RED$Law$FG$     $LK,"Requirements",A="FI:::/help/Requirements.DD"$  $LK,"Design",A="FI:::/help/Design.DD"$  $LK,"Implementation",A="FI:::/help/Implementation.DD"$  $LK,"Verification",A="FI:::/help/Verification.DD"$
 
 $LK,"[Paint]",A="cmd:paint"$ $LK,"[About]",A="cmd:about"$
 

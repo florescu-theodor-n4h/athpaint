@@ -141,6 +141,7 @@ static const MenuEntry settings_menu[] = {
     {"Classic text", "", CMD_THEME, THEME_CLASSIC},
     {"Ribbon icons", "", CMD_THEME, THEME_RIBBON},
     {"GTK file dialogs", "", CMD_GTKFILES, 0},
+    {"3D API acceleration", "", CMD_ACCEL, 0},
     {"Scale: auto", "", CMD_SCALE, 0},
     {"Scale: 1x", "", CMD_SCALE, 1},
     {"Scale: 2x", "", CMD_SCALE, 2},
@@ -188,6 +189,8 @@ bool ui_menu_checked(const App *app, const MenuEntry *e)
         return l10n_index() == e->arg;
     case CMD_THEME:
         return (int)app->theme == e->arg;
+    case CMD_ACCEL:
+        return app->accel;
     case CMD_GTKFILES:
         return app->gtk_dialogs;
     case CMD_SCALE:
@@ -303,6 +306,19 @@ static void option_items(const App *app, Item *items, int *n)
                   app_scene_active(app) ? _("Left: use tool. Right: orbit. Wheel: zoom.")
                                         : _("Drag: rotate. Click: pick vertex."),
                   19);
+    if (t == TOOL_MESH && app_scene_active(app)) {
+        const Scene *s = app->ms.scene;
+        char name[32], line[64];
+        bool linking = s->from_kind != SEL_NONE;
+        scene_describe(s, linking ? s->from_kind : s->sel,
+                       linking ? s->from_index : s->sel_index, name, sizeof name);
+        if (name[0]) {
+            snprintf(line, sizeof line, linking ? _("From: %s") : _("Selected: %s"), name);
+            wrap_text(items, n, line, 19);
+        }
+        if (linking)
+            wrap_text(items, n, _("Now pick the other end. Esc cancels."), 19);
+    }
     if (!*n)
         add_wide(items, n, ITEM_LABEL, _(tool_names[t]), CMD_NONE, 0, false);
 }

@@ -1,6 +1,7 @@
 /* SPDX-FileCopyrightText: 2026 Florescu Theodor-Adrian and contributors */
 /* SPDX-License-Identifier: GPL-3.0-or-later */
 
+#include "accel.h"
 #include "draw.h"
 #include "scene_draw.h"
 
@@ -39,6 +40,12 @@ static uint32_t shade(uint32_t c, double k)
 
 static void clear_depth(Scene *s, Image *dst)
 {
+    if (s->rig.nnodes || s->nsmoke) {
+        size_t n = (size_t)dst->w * (size_t)dst->h;
+        for (size_t i = 0; i < n; i++)
+            s->zbuf[i] = -INFINITY;
+        return;
+    }
     double x0 = dst->w, y0 = dst->h, x1 = -1, y1 = -1;
     for (int i = 0; i < s->nobjects; i++) {
         const SceneObject *o = &s->object[i];
@@ -64,7 +71,39 @@ static void clear_depth(Scene *s, Image *dst)
             s->zbuf[(size_t)y * (size_t)dst->w + (size_t)x] = -INFINITY;
 }
 
-static void draw_object(Scene *s, Image *dst, const SceneObject *o, V3 light)
+typedef struct {
+    float *xyz;
+    uint32_t *colors;
+    int count, cap;
+} Batch;
+
+static Batch batch;
+
+static bool batch_add(const double x[3], const double y[3], const double z[3], uint32_t color)
+{
+    if (batch.count == batch.cap) {
+        int cap = batch.cap ? batch.cap * 2 : 1024;
+        float *xyz = realloc(batch.xyz, (size_t)cap * 9 * sizeof *xyz);
+        if (xyz)
+            batch.xyz = xyz;
+        uint32_t *colors = realloc(batch.colors, (size_t)cap * sizeof *colors);
+        if (colors)
+            batch.colors = colors;
+        if (!xyz || !colors)
+            return false;
+        batch.cap = cap;
+    }
+    float *out = batch.xyz + (size_t)batch.count * 9;
+    for (int k = 0; k < 3; k++) {
+        out[k * 3] = (float)x[k];
+        out[k * 3 + 1] = (float)y[k];
+        out[k * 3 + 2] = (float)z[k];
+    }
+    batch.colors[batch.count++] = color;
+    return true;
+}
+
+static bool draw_object(Scene *s, Image *dst, const SceneObject *o, V3 light, bool collect)
 {
     const Mesh *m = o->mesh;
     double *p = s->proj;
@@ -89,8 +128,28 @@ static void draw_object(Scene *s, Image *dst, const SceneObject *o, V3 light)
         V3 n = vunit(vcross(vsub(o->world[v[1]], a), vsub(o->world[v[2]], a)));
         if (vdot(n, s->cam.persp ? vsub(a, eye) : forward) > 0)
             n = vmul(n, -1);
-        sd_triangle(dst, s->zbuf, x, y, z, shade(o->color, 0.35 + 0.65 * fmax(0, vdot(n, light))));
+        uint32_t color = shade(o->color, 0.35 + 0.65 * fmax(0, vdot(n, light)));
+        if (!collect)
+            sd_triangle(dst, s->zbuf, x, y, z, color);
+        else if (!batch_add(x, y, z, color))
+            return false;
     }
+    return true;
+}
+
+static void draw_objects(Scene *s, Image *dst, V3 light)
+{
+    if (accel_active() && s->nobjects) {
+        batch.count = 0;
+        bool ok = true;
+        for (int i = 0; ok && i < s->nobjects; i++)
+            ok = draw_object(s, dst, &s->object[i], light, true);
+        float *depth = s->rig.nnodes || s->nsmoke ? s->zbuf : NULL;
+        if (ok && accel_triangles(dst, depth, batch.xyz, batch.colors, batch.count))
+            return;
+    }
+    for (int i = 0; i < s->nobjects; i++)
+        draw_object(s, dst, &s->object[i], light, false);
 }
 
 static void draw_floor(const Scene *s, Image *dst)
@@ -118,7 +177,7 @@ static void draw_sky(Image *dst)
     }
 }
 
-static void draw_bounds(const Scene *s, Image *dst, const SceneObject *o)
+void sd_bounds(const Scene *s, Image *dst, const SceneObject *o, uint32_t color)
 {
     V3 lo = o->world[0], hi = o->world[0];
     for (int i = 1; i < o->mesh->nv; i++) {
@@ -134,7 +193,7 @@ static void draw_bounds(const Scene *s, Image *dst, const SceneObject *o)
             sd_line3(s, dst, vmake(corner & 1 ? hi.x : lo.x, corner & 2 ? hi.y : lo.y,
                                    corner & 4 ? hi.z : lo.z),
                      vmake(to & 1 ? hi.x : lo.x, to & 2 ? hi.y : lo.y, to & 4 ? hi.z : lo.z), 2,
-                     0xffffaa00u);
+                     color);
         }
 }
 
@@ -158,9 +217,8 @@ void scene_render(Scene *s, Image *dst)
     scene_ray(s, dst->w, dst->h, dst->w / 2.0, dst->h / 2.0, &eye, &forward);
     V3 light = vunit(vsub(vmake(0.3, 0.8, 0.2), forward));
     clear_depth(s, dst);
-    for (int i = 0; i < s->nobjects; i++)
-        draw_object(s, dst, &s->object[i], light);
+    draw_objects(s, dst, light);
     if (s->sel == SEL_OBJECT)
-        draw_bounds(s, dst, &s->object[s->sel_index]);
+        sd_bounds(s, dst, &s->object[s->sel_index], 0xffffaa00u);
     scene_render_rig(s, dst);
 }

@@ -54,7 +54,7 @@ typedef enum {
     CMD_GRAPH_ALGO, CMD_GRAPH_CLEAR, CMD_GRAPH_DIRECTED, CMD_GRAPH_STAMP, CMD_REGIONS, CMD_MAZE,
     CMD_MESH_PRIM, CMD_MESH_IMPORT, CMD_MESH_OP, CMD_LANG,
     CMD_THEME, CMD_PRINTDLG, CMD_GTKFILES, CMD_SCALE, CMD_LAYER_OPACITY, CMD_MANUAL,
-    CMD_DOCUMENT, CMD_NOTE, CMD_SCENE_TOOL, CMD_SCENE_ADD, CMD_SCENE_OP
+    CMD_DOCUMENT, CMD_NOTE, CMD_SCENE_TOOL, CMD_SCENE_ADD, CMD_SCENE_OP, CMD_ACCEL
 } Command;
 
 typedef enum {
@@ -143,7 +143,6 @@ typedef struct {
     char info_text[96];
     struct Scene *scene;
     SceneOp file_op;
-    unsigned held;
 } MeshState;
 
 typedef struct Help Help;
@@ -212,6 +211,7 @@ typedef struct App {
     char config_path[512];
     char print_command[256];
     bool gtk_dialogs;
+    bool accel;
     int ui_scale;
     Help *help;
     char *notes;

@@ -1,0 +1,15 @@
+$WW,1$$FG,BLUE$$TX+CX,"Printing"$$FG$
+
+$LK,"Help index",A="FI:::/help/Index.DD"$
+
+Ink on paper.  A real artifact.
+
+$TR,"Print"$
+$ID,2$Ctrl+P.  Type a command or click one: lp, lpr, lp -o fit-to-page, lp -d PDF, lpr -P PDF.  The program writes PostScript and hands your command the file name.  Your command is remembered.
+$ID,-2$$TR,"GTK print"$
+$ID,2$When GTK 3 is there, a button opens its printer dialog.
+$ID,-2$$TR,"Print to PS"$
+$ID,2$Only writes the file.  Take it wherever you want.
+$ID,-2$$TR,"True size"$
+$ID,2$The page is as big as your pixels divided by the DPI.  Set DPI in the $LK,"Measure panel",A="FI:::/help/View.DD"$ first.
+$ID,-2$

@@ -54,6 +54,9 @@ and integration suites. GIF files were also read with ImageMagick `identify`.
 | F37 | screenshot at 2x under Xvfb |
 | F38 | `doldoc` (forms, macros, sprites, every `.DD` and `.HC` under `/opt/tos`), `help` |
 | F39, F40 | `scene`, `shell` |
+| F41, F42, F43 | `scene` (depth, towing, hover, two clicks) |
+| F44, F47 | `help` opens every page from the index and returns |
+| F45, F46 | `gles` (symbols, driver choice, blend and scene against the processor), `gles-manual-load` |
 
 ## Not covered by automation
 

@@ -1,13 +1,20 @@
-$FG,BLUE$$TX+CX,"Saving and printing"$$FG$
+$WW,1$$FG,BLUE$$TX+CX,"Files"$$FG$
 
-$LK,"Help index",A="FI:::/help/Index.DD"$
+$LK,"Help index",A="FI:::/help/Index.DD"$  $LK,"Documents",A="FI:::/help/Documents.DD"$
 
-A $FG,RED$.DD$FG$ file is the native format: a DolDoc with the picture and all layers inside.  Open it here to get the drawing back.  PNG, BMP, PPM and ATHL still work.
+The file name ending picks the format.  That is the whole rule.
 
-$TR,"The drawing's document"$
-$ID,2$File > Document shows the current drawing with links for New, Open, Save, Print and every tool.  Add note writes a line into the document; it is saved with the drawing.
-$ID,-2$$TR,"Printing"$
-$ID,2$File > Print sends PostScript to a print command, for example lp or lpr.  The command is remembered.  When GTK 3 is installed, its print dialog is offered too.
+$TR,"Open"$
+$ID,2$DD, PNG, BMP (24-bit) and ATHL.
+$ID,-2$$TR,"Save"$
+$ID,2$$FG,RED$.DD$FG$ keeps picture, layers and notes.  This is the one.
+$FG,RED$.athl$FG$ keeps layers.
+$FG,RED$.png$FG$ is flat with transparency.
+$FG,RED$.bmp$FG$ and $FG,RED$.ppm$FG$ are flat on white.
+$ID,-2$$TR,"Safety"$
+$ID,2$Overwriting another file asks twice.  Quitting or opening with unsaved work asks first.
+$ID,-2$$TR,"Export GIF"$
+$ID,2$Each visible top layer is one frame.  Choose the delay in milliseconds.  Cumulative 1 stacks the frames, so a drawing builds itself.  Up to 256 frames.
 $ID,-2$$TR,"GTK file dialogs"$
-$ID,2$Settings > GTK file dialogs uses GTK 3 for Open and Save As.
+$ID,2$If GTK 3 is on the machine, Settings, GTK file dialogs gives Open and Save As the friendly file chooser.  Without GTK nothing breaks.
 $ID,-2$
