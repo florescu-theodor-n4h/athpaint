@@ -7,7 +7,10 @@
 #include "app.h"
 
 #define HELP_BAR 18
+#define ABOUT_W 216
+#define ABOUT_H 163
 
+const Image *help_about_picture(void);
 void help_open_manual(App *app, const char *name);
 void help_open_home(App *app);
 bool help_open_file(App *app, const char *path);

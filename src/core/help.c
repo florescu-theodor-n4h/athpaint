@@ -96,6 +96,33 @@ static const HelpDoc *find_doc(const char *name)
     return NULL;
 }
 
+const Image *help_about_picture(void)
+{
+    static Image *small;
+    const HelpDoc *d = find_doc("templeos.png");
+    if (small || !d)
+        return small;
+    Image *full = io_decode_png((const unsigned char *)d->text, d->len);
+    small = full ? img_new(ABOUT_W, ABOUT_H, 0xffffffffu) : NULL;
+    for (int y = 0; small && y < ABOUT_H; y++)
+        for (int x = 0; x < ABOUT_W; x++) {
+            int x0 = x * full->w / ABOUT_W, x1 = (x + 1) * full->w / ABOUT_W;
+            int y0 = y * full->h / ABOUT_H, y1 = (y + 1) * full->h / ABOUT_H;
+            unsigned sum[3] = {0}, n = 0;
+            for (int j = y0; j < y1; j++)
+                for (int i = x0; i < x1; i++, n++) {
+                    uint32_t c = img_get(full, i, j);
+                    for (int k = 0; k < 3; k++)
+                        sum[k] += c >> (16 - 8 * k) & 255;
+                }
+            if (n)
+                img_set(small, x, y,
+                        0xff000000u | sum[0] / n << 16 | sum[1] / n << 8 | sum[2] / n);
+        }
+    img_free(full);
+    return small;
+}
+
 static bool load_picture(void *ud, const char *name, const unsigned char *bin, size_t size,
                          DolDocImage *out)
 {

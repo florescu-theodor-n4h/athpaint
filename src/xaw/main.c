@@ -639,18 +639,15 @@ static void quit_action(Widget w, XEvent *event, String *params, Cardinal *n)
 
 static void add_temple(Widget form, Widget below)
 {
-    enum { SCALE = 4, SIDE = ICON_SIZE * SCALE };
-    Image *img = img_new(SIDE, SIDE, 0xffffffff);
+    const Image *img = help_about_picture();
     if (!img)
         return;
-    icon_temple(img, 0, 0, SCALE);
     if (temple_pixmap)
         XFreePixmap(display, temple_pixmap);
-    temple_pixmap = XCreatePixmap(display, DefaultRootWindow(display), (unsigned)(SIDE * ui),
-                                  (unsigned)(SIDE * ui),
+    temple_pixmap = XCreatePixmap(display, DefaultRootWindow(display), (unsigned)(ABOUT_W * ui),
+                                  (unsigned)(ABOUT_H * ui),
                                   (unsigned)DefaultDepthOfScreen(XtScreen(top)));
     put_image(temple_pixmap, img);
-    img_free(img);
     XtVaCreateManagedWidget("temple", labelWidgetClass, form, XtNbitmap, temple_pixmap,
                             XtNfromVert, below, XtNborderWidth, 0, NULL);
 }

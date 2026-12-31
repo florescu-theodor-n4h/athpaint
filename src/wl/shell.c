@@ -2,6 +2,7 @@
 /* SPDX-License-Identifier: GPL-3.0-or-later */
 
 #include "shell.h"
+#include "help.h"
 #include "view.h"
 #include "font.h"
 #include "ribbon.h"
@@ -15,8 +16,7 @@
 #define DIALOG_W 460
 #define DIALOG_COLS 70
 #define ROW_H 24
-#define ICON_SCALE 4
-#define ICON_SPACE (ICON_SIZE * ICON_SCALE + 8)
+#define ICON_SPACE (ABOUT_H + 8)
 #define CHOICE_H 18
 
 #define BLUE 0xff0000aa
@@ -284,8 +284,8 @@ static void render_dialog(Shell *s, Image *out)
         draw_text(out, r.x + 12, y, line, 1, BLACK);
         y += 12;
     }
-    if (d->icon)
-        icon_temple(out, r.x + (r.w - ICON_SIZE * ICON_SCALE) / 2, y + 4, ICON_SCALE);
+    if (d->icon && help_about_picture())
+        img_blit(out, help_about_picture(), r.x + (r.w - ABOUT_W) / 2, y + 4);
     for (int i = 0; i < d->nchoices; i++) {
         Rect c = shell_dialog_choice_rect(s, i);
         bool chosen = d->nfields && !strcmp(d->choices[i], d->values[0]);
