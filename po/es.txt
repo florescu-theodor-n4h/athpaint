@@ -95,7 +95,16 @@ Edit	Editar
 Edit background...	Editar fondo...
 Edit foreground...	Editar primer plano...
 Ellipse	Elipse
-Enter #rrggbb.	Introduzca #rrggbb.
+Enter #rrggbb or #rrggbbaa. Alpha 0 is clear, 255 is solid.	Introduzca #rrggbb o #rrggbbaa. Alfa 0 es transparente, 255 opaco.
+Alpha	Alfa
+Keep color	Guardar color
+Pick from screen	Tomar color de pantalla
+Click a color. Right click for background. Esc leaves.	Clic en un color. Clic derecho para el fondo. Esc sale.
+Picked #%06x	Elegido #%06x
+Screen capture failed	Falló la captura de pantalla
+Screen capture is not available	Captura de pantalla no disponible
+Show the window you want. Grabbing in 3 seconds...	Muestre la ventana deseada. Captura en 3 segundos...
+Lua is not built in	Lua no está incluido
 Eraser	Borrador
 Euler %d, genus %s	Euler %d, género %s
 Exit	Salir

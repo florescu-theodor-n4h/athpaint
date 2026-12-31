@@ -248,7 +248,9 @@ static void test_documents(App *app)
     img_clear(other.image, 0xffffffffu);
     view_render(&other, out);
     CHECK(click_link(&other, "lua:line(1,1,20,1)"));
+#ifdef HAVE_LUA
     CHECK(img_get(other.image, 10, 1) == other.fg);
+#endif
     img_free(out);
     app_free(&other);
 }

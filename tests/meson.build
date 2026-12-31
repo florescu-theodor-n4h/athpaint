@@ -2,12 +2,13 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 
 unit_tests = ['core', 'graph', 'mesh', 'gif', 'layers', 'hist', 'l10n', 'features', 'help',
-  'doldoc', 'scene']
-integration_tests = ['script', 'shell']
+  'doldoc', 'scene', 'tools']
+integration_tests = lua_dep.found() ? ['script', 'shell'] : ['shell']
 
 foreach name : unit_tests + integration_tests
   deps = name == 'shell' ? [shell_dep] : [core_dep]
-  test(name, executable('test_' + name, 'test_' + name + '.c', dependencies: deps),
+  test(name, executable('test_' + name, 'test_' + name + '.c', dependencies: deps,
+      c_args: feature_args + ['-DTEMPLE_PNG="' + meson.project_source_root() / 'help/templeos.png' + '"']),
     suite: unit_tests.contains(name) ? 'unit' : 'integration',
     workdir: meson.current_build_dir())
 endforeach

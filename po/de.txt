@@ -95,7 +95,16 @@ Edit	Bearbeiten
 Edit background...	Hintergrund ändern...
 Edit foreground...	Vordergrund ändern...
 Ellipse	Ellipse
-Enter #rrggbb.	#rrggbb eingeben.
+Enter #rrggbb or #rrggbbaa. Alpha 0 is clear, 255 is solid.	#rrggbb oder #rrggbbaa eingeben. Alpha 0 ist klar, 255 ist deckend.
+Alpha	Alpha
+Keep color	Farbe behalten
+Pick from screen	Farbe vom Bildschirm
+Click a color. Right click for background. Esc leaves.	Farbe anklicken. Rechtsklick für Hintergrund. Esc beendet.
+Picked #%06x	Gewählt #%06x
+Screen capture failed	Bildschirmaufnahme fehlgeschlagen
+Screen capture is not available	Bildschirmaufnahme nicht verfügbar
+Show the window you want. Grabbing in 3 seconds...	Zeigen Sie das Fenster. Aufnahme in 3 Sekunden...
+Lua is not built in	Lua ist nicht eingebaut
 Eraser	Radierer
 Euler %d, genus %s	Euler %d, Geschlecht %s
 Exit	Beenden

@@ -95,7 +95,16 @@ Edit	Édition
 Edit background...	Modifier l'arrière-plan...
 Edit foreground...	Modifier le premier plan...
 Ellipse	Ellipse
-Enter #rrggbb.	Saisir #rrggbb.
+Enter #rrggbb or #rrggbbaa. Alpha 0 is clear, 255 is solid.	Saisir #rrggbb ou #rrggbbaa. Alpha 0 est transparent, 255 opaque.
+Alpha	Alpha
+Keep color	Garder la couleur
+Pick from screen	Prélever à l'écran
+Click a color. Right click for background. Esc leaves.	Cliquez une couleur. Clic droit pour le fond. Échap quitte.
+Picked #%06x	Prélevé #%06x
+Screen capture failed	La capture d'écran a échoué
+Screen capture is not available	Capture d'écran indisponible
+Show the window you want. Grabbing in 3 seconds...	Montrez la fenêtre voulue. Capture dans 3 secondes...
+Lua is not built in	Lua n'est pas inclus
 Eraser	Gomme
 Euler %d, genus %s	Euler %d, genre %s
 Exit	Quitter

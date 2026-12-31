@@ -95,7 +95,16 @@ Edit	Editare
 Edit background...	Editează fundalul...
 Edit foreground...	Editează prim-planul...
 Ellipse	Elipsă
-Enter #rrggbb.	Introduceți #rrggbb.
+Enter #rrggbb or #rrggbbaa. Alpha 0 is clear, 255 is solid.	Introduceți #rrggbb sau #rrggbbaa. Alfa 0 e transparent, 255 e opac.
+Alpha	Alfa
+Keep color	Păstrează culoarea
+Pick from screen	Ia culoare de pe ecran
+Click a color. Right click for background. Esc leaves.	Clic pe o culoare. Clic dreapta pentru fundal. Esc iese.
+Picked #%06x	Ales #%06x
+Screen capture failed	Captura ecranului a eșuat
+Screen capture is not available	Captura ecranului nu este disponibilă
+Show the window you want. Grabbing in 3 seconds...	Arată fereastra dorită. Capturez în 3 secunde...
+Lua is not built in	Lua nu este inclus
 Eraser	Radieră
 Euler %d, genus %s	Euler %d, gen %s
 Exit	Ieșire
