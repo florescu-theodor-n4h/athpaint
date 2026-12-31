@@ -6,6 +6,7 @@
 #include "layers.h"
 #include "minigles.h"
 #include "scene.h"
+#include "zoom.h"
 
 #include <EGL/egl.h>
 #include <GLES2/gl2.h>
@@ -110,6 +111,39 @@ static void test_blend(void)
     img_free(base);
 }
 
+static void test_zoom(void)
+{
+    char info[120];
+    Image *src = img_new(400, 300, 0);
+    uint32_t seed = 11;
+    for (int i = 0; i < 400 * 300; i++)
+        src->px[i] = noise(&seed);
+    static const double zooms[] = {0.4, 1, 1.25, 7.3};
+    for (size_t k = 0; k < sizeof zooms / sizeof zooms[0]; k++) {
+        Image *cpu = img_new(520, 410, 0), *gpu = img_new(520, 410, 0);
+        Rect vis = {20, 23, 450, 350};
+        int ox = -31, oy = -17, cols[450], rows[350];
+        if ((int)((vis.x + vis.w - ox) / zooms[k]) > src->w)
+            vis.w = (int)(src->w * zooms[k]) + ox - vis.x;
+        if ((int)((vis.y + vis.h - oy) / zooms[k]) > src->h)
+            vis.h = (int)(src->h * zooms[k]) + oy - vis.y;
+        accel_disable();
+        zoom_blit(cpu, vis, src, ox, oy, zooms[k]);
+        CHECK(accel_enable(info, sizeof info));
+        zoom_map(cols, vis.w, vis.x - ox, zooms[k], src->w);
+        zoom_map(rows, vis.h, vis.y - oy, zooms[k], src->h);
+        if ((size_t)vis.w * (size_t)vis.h >= 65536) {
+            CHECK(accel_zoom(gpu, vis, src, cols, rows));
+            CHECK(worst_channel(cpu, gpu) == 0);
+            zoom_blit(gpu, vis, src, ox, oy, zooms[k]);
+            CHECK(worst_channel(cpu, gpu) == 0);
+        }
+        img_free(cpu);
+        img_free(gpu);
+    }
+    img_free(src);
+}
+
 static void test_scene(void)
 {
     char info[120];
@@ -146,6 +180,7 @@ int main(int argc, char **argv)
         }
         printf("renderer: %s\n", info);
         test_blend();
+        test_zoom();
         test_scene();
         CHECK(setenv("ATHPAINT_ACCEL_DIR", "no_such_dir", 1) == 0);
         CHECK(!accel_enable(info, sizeof info));

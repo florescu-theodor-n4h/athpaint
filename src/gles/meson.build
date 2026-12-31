@@ -37,7 +37,7 @@ if build_gles
     c_args: gles_args + '-DMINIGLES_NO_CTOR', include_directories: gles_inc,
     dependencies: [dl_dep], build_by_default: false)
 
-  render_gles = shared_module('render_gles', files('render_gles.c'),
+  render_gles = shared_module('render_gles', files('render_gles.c', 'zoom_gles.c'),
     name_prefix: '',
     include_directories: [gles_inc, core_inc],
     dependencies: [m_dep],

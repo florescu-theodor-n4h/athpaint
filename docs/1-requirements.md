@@ -68,6 +68,9 @@ and classic UNIX widgets.
 | F55 | Graph results open as a DolDoc report with tables and links; search and spanning trees can be drawn as tidy trees onto a new layer. |
 | F56 | A graph can be read from a picture's regions, from a 3D strut structure, and, under Demos, from a directory tree, the process tree, network routes and the device tree. |
 | F57 | Zoom is a fraction from 1/8 to 32; zoom steps glide toward their target and keep the point under the pointer still. |
+| F58 | With 3D API acceleration on, zoomed drawing may use the GPU when that is faster. |
+| F59 | Brush, size, pattern, shape and fractal choices show small preview icons. |
+| F60 | If two gliding frames in a row take over 40 ms, zoom switches to whole, unanimated steps until 100% is chosen. |
 
 ## Non-functional requirements
 

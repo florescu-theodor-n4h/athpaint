@@ -7,6 +7,7 @@ Settings, $FG,RED$3D API acceleration$FG$.  Off until you ask.  Your choice is r
 $TR,"What the graphics chip takes over"$
 $ID,2$Filling the triangles of the 3D scene.
 Mixing large layers: normal, multiply, screen and add.
+Zoomed drawing, but only if the chip beats the processor when they are timed.
 Everything else stays on the processor.
 $ID,-2$$TR,"Is it faster?"$
 $ID,2$Not always.  Pixels have to travel to the chip and back.  Big scenes and big pictures can gain; small ones may lose.  Try it, and switch it off if it drags.

@@ -98,6 +98,8 @@ core = static_library('athcore',
     'src/core/ui.c',
     'src/core/units.c',
     'src/core/view.c',
+    'src/core/zoom.c',
+    'src/core/opticon.c',
   ) + files(lua_dep.found() ? 'src/core/script.c' : 'src/core/script_none.c') +
     [scripts_h, catalogs_h, docs_h],
   c_args: feature_args + ['-DACCEL_INSTALL_DIR="' + get_option('prefix') / get_option('libdir') / 'athpaint' + '"'],

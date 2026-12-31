@@ -8,7 +8,7 @@
 
 #include <stddef.h>
 
-#define ACCEL_ABI 1
+#define ACCEL_ABI 2
 
 typedef struct {
     int abi;
@@ -17,12 +17,15 @@ typedef struct {
     bool (*blend)(Image *dst, const Image *src, int opacity, int mode);
     bool (*triangles)(Image *dst, float *zbuf, const float *xyz, const uint32_t *colors,
                       int count);
+    bool (*zoom)(Image *out, Rect vis, const Image *src, const int *cols, const int *rows);
 } AccelModule;
 
 bool accel_enable(char *info, size_t n);
 void accel_disable(void);
 bool accel_active(void);
+unsigned accel_session(void);
 bool accel_blend(Image *dst, const Image *src, int opacity, int mode);
+bool accel_zoom(Image *out, Rect vis, const Image *src, const int *cols, const int *rows);
 bool accel_triangles(Image *dst, float *zbuf, const float *xyz, const uint32_t *colors,
                      int count);
 

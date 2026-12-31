@@ -217,6 +217,9 @@ typedef struct App {
 
     double zoom, zoom_goal, zoom_x, zoom_y;
     int zoom_vx, zoom_vy;
+    double zoom_budget;
+    int zoom_slow;
+    bool zoom_whole;
     double scroll_x, scroll_y, vel_x, vel_y;
     int view_w, view_h;
     bool rulers, pixel_grid, unit_grid, thumbnail;
@@ -284,6 +287,8 @@ void app_status(const App *app, char *buf, size_t n);
 void app_info(App *app, const char *title, const char *message);
 void app_sync(App *app);
 const Image *app_flat(App *app);
+const Image *app_flat_recent(App *app);
+extern const char *const brush_names[BRUSH_COUNT];
 void app_mesh_refresh(App *app);
 bool app_scene_active(const App *app);
 void graph_draw(const GraphState *gs, Image *dst, int ox, int oy, double zoom, bool markers);

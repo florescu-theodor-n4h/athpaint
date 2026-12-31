@@ -201,6 +201,14 @@ draw the tree on a new layer, draw the graph, save the page. `core/sysgraph.c`
 fills a graph with vertex labels from the file system, `/proc` or `/sys`; a
 missing file only means an empty result.
 
+## Zoom
+
+`core/zoom.c` turns the view into a source column and row per screen pixel and
+copies repeated rows. The same maps feed `gles/zoom_gles.c`, so both sample the
+same pixels. Reading frames back from the GPU is slow on some hardware, so the
+two are timed once per view size and the faster one is kept. Option icons are
+drawn by `core/opticon.c` for both frontends and the ribbon.
+
 ## Docking
 
 `ui_drag_*` hold the whole drag in `App.drag`: threshold, floating position, the

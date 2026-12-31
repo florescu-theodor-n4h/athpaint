@@ -16,6 +16,7 @@
 #endif
 
 static const AccelModule *module;
+static unsigned session;
 
 static void *open_in(const char *dir)
 {
@@ -64,7 +65,13 @@ bool accel_enable(char *info, size_t n)
         return false;
     }
     module = found;
+    session++;
     return true;
+}
+
+unsigned accel_session(void)
+{
+    return session;
 }
 
 void accel_disable(void)
@@ -83,6 +90,12 @@ bool accel_blend(Image *dst, const Image *src, int opacity, int mode)
 {
     return module && (size_t)dst->w * (size_t)dst->h >= MIN_PIXELS &&
            module->blend(dst, src, opacity, mode);
+}
+
+bool accel_zoom(Image *out, Rect vis, const Image *src, const int *cols, const int *rows)
+{
+    return module && (size_t)vis.w * (size_t)vis.h >= MIN_PIXELS &&
+           module->zoom(out, vis, src, cols, rows);
 }
 
 bool accel_triangles(Image *dst, float *zbuf, const float *xyz, const uint32_t *colors, int count)

@@ -4,11 +4,13 @@
 #include "view.h"
 #include "help.h"
 #include "pick.h"
+#include "zoom.h"
 #include "scene.h"
 
 #include <math.h>
 #include <stdio.h>
 #include <stdlib.h>
+#include <time.h>
 
 #define MARGIN 32
 #define GRIP 8
@@ -222,16 +224,11 @@ static Rect scroll_thumb(const App *app, bool vertical)
     return (Rect){r + off, app->view_h - SCROLL_SIZE, len, SCROLL_SIZE};
 }
 
-static uint32_t over_checker(uint32_t c, int x, int y)
+static double seconds(void)
 {
-    unsigned a = c >> 24;
-    if (a == 255)
-        return c;
-    uint32_t back = ((x >> 3) + (y >> 3)) & 1 ? 0xffaaaaaau : 0xffffffffu;
-    uint32_t out = 0xff000000u;
-    for (int sh = 16; sh >= 0; sh -= 8)
-        out |= (uint32_t)(((c >> sh & 255) * a + (back >> sh & 255) * (255 - a)) / 255) << sh;
-    return out;
+    struct timespec ts;
+    clock_gettime(CLOCK_MONOTONIC, &ts);
+    return (double)ts.tv_sec + (double)ts.tv_nsec / 1e9;
 }
 
 void view_render(App *app, Image *out)
@@ -248,9 +245,10 @@ void view_render(App *app, Image *out)
         help_render(app, out);
         return;
     }
+    double start = app->zoom_goal > 0 ? seconds() : 0;
     view_from_image(app, 0, 0, &ox, &oy);
     img_clear(out, 0xffaaaaaa);
-    const Image *flat = app_flat(app);
+    const Image *flat = app->zoom_goal > 0 && !app->down ? app_flat_recent(app) : app_flat(app);
     if (app->tool == TOOL_MESH)
         app_mesh_refresh(app);
     const Image *mesh = app->tool == TOOL_MESH ? app->ms.render : NULL;
@@ -262,7 +260,12 @@ void view_render(App *app, Image *out)
     x1 = x1 < out->w ? x1 : out->w;
     y1 = y1 < out->h ? y1 : out->h;
     const Selection *s = &app->sel;
-    int *column = x1 > x0 ? malloc((size_t)(x1 - x0) * sizeof *column) : NULL;
+    bool live = app->down && app->painting && app->base && flat == app->image &&
+                ((app->fg & app->bg) >> 24) < 255;
+    bool plain = !(s->active && s->lifted) && !mesh && !live;
+    if (plain)
+        zoom_blit(out, (Rect){x0, y0, x1 - x0, y1 - y0}, flat, ox, oy, z);
+    int *column = !plain && x1 > x0 ? malloc((size_t)(x1 - x0) * sizeof *column) : NULL;
     for (int x = x0; column && x < x1; x++) {
         int ix = (int)((x - ox) / z);
         column[x - x0] = ix < flat->w ? ix : flat->w - 1;
@@ -287,10 +290,9 @@ void view_render(App *app, Image *out)
                 if (mc >> 24)
                     c = mc;
             }
-            if (app->down && app->painting && app->base && flat == app->image && (c >> 24) < 255 &&
-                ((app->fg & app->bg) >> 24) < 255 && c != img_get(app->base, ix, iy))
+            if (live && (c >> 24) < 255 && c != img_get(app->base, ix, iy))
                 c = img_over(img_get(app->base, ix, iy), c);
-            out->px[(size_t)y * (size_t)out->w + (size_t)x] = over_checker(c, x, y);
+            out->px[(size_t)y * (size_t)out->w + (size_t)x] = zoom_checker(c, x, y);
         }
     }
     free(column);
@@ -393,6 +395,8 @@ void view_render(App *app, Image *out)
     extent(app, &w, &h, &vw, &vh);
     img_fill_rect(out, scroll_thumb(app, false), w > vw ? 0xff0000aa : 0xffaaaaaa);
     img_fill_rect(out, scroll_thumb(app, true), h > vh ? 0xff0000aa : 0xffaaaaaa);
+    if (start > 0)
+        app->zoom_slow = seconds() - start > app->zoom_budget ? app->zoom_slow + 1 : 0;
 }
 
 static void scroll_to_bar(App *app, bool vertical, int pos)

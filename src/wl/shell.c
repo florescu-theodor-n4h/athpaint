@@ -3,6 +3,7 @@
 
 #include "shell.h"
 #include "help.h"
+#include "opticon.h"
 #include "view.h"
 #include "font.h"
 #include "ribbon.h"
@@ -241,6 +242,11 @@ static void render_panel(Shell *s, Image *out, Panel panel, Rect r)
             bevel(out, c, seen, true);
             unsigned luma = (seen >> 16 & 255) + (seen >> 8 & 255) * 2 + (seen & 255);
             label(out, c, it->label, luma > 510 ? BLACK : WHITE, true);
+        } else if (option_has_icon(it->cmd, it->arg)) {
+            bevel(out, c, it->active ? BLUE : GREY, it->active);
+            option_icon(out, c.x + 3, c.y + (c.h - OPTION_ICON) / 2, it->cmd, it->arg);
+            label(out, (Rect){c.x + OPTION_ICON + 3, c.y, c.w - OPTION_ICON - 4, c.h}, it->label,
+                  it->active ? YELLOW : BLACK, false);
         } else {
             bevel(out, c, it->active ? BLUE : GREY, it->active);
             label(out, c, it->label, it->active ? YELLOW : BLACK, true);

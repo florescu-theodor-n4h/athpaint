@@ -6,6 +6,7 @@
 #include "cursor.h"
 #include "help.h"
 #include "io.h"
+#include "opticon.h"
 #include "ribbon.h"
 #include "script.h"
 #include "ui.h"
@@ -427,6 +428,32 @@ static bool same_item(const Item *a, const Item *b)
            a->rect.x == b->rect.x;
 }
 
+static Pixmap option_pixmap(Command cmd, int arg)
+{
+    static struct {
+        Command cmd;
+        int arg;
+        Pixmap pixmap;
+    } cache[64];
+    static int count;
+    for (int i = 0; i < count; i++)
+        if (cache[i].cmd == cmd && cache[i].arg == arg)
+            return cache[i].pixmap;
+    Image *img = count < 64 ? img_new(OPTION_ICON, OPTION_ICON, 0xffffffffu) : NULL;
+    if (!img)
+        return None;
+    option_icon(img, 0, 0, cmd, arg);
+    Pixmap pixmap = XCreatePixmap(display, DefaultRootWindow(display),
+                                  (unsigned)(OPTION_ICON * ui), (unsigned)(OPTION_ICON * ui),
+                                  (unsigned)DefaultDepthOfScreen(XtScreen(top)));
+    put_image(pixmap, img);
+    img_free(img);
+    cache[count].cmd = cmd;
+    cache[count].arg = arg;
+    cache[count++].pixmap = pixmap;
+    return pixmap;
+}
+
 static void style_item(Widget w, const Item *it)
 {
     uint32_t back = it->active ? 0xff0000aa : it->kind == ITEM_LABEL ? 0xffffffff : 0xffaaaaaa;
@@ -438,6 +465,10 @@ static void style_item(Widget w, const Item *it)
     }
     XtVaSetValues(w, XtNlabel, lat(it->label), XtNbackground, pixel_of(back), XtNforeground,
                   pixel_of(fore), NULL);
+    if (it->kind == ITEM_BUTTON)
+        XtVaSetValues(w, XtNleftBitmap,
+                      option_has_icon(it->cmd, it->arg) ? option_pixmap(it->cmd, it->arg) : None,
+                      NULL);
 }
 
 static void update_panel(int index, Rect rect, bool visible)
