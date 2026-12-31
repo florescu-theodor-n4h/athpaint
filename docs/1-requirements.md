@@ -45,6 +45,12 @@ and classic UNIX widgets.
 | F32 | The DolDoc engine is a separate library with a public header and a pkg-config file, installed with the programs under `/usr/local` by default. |
 | F33 | `.DD` is the default save format: a DolDoc holding the picture and all layers, plus notes. |
 | F34 | The drawing's document is the start screen when no file is given, with links for the file, edit, print and tool commands. |
+| F35 | Pointer movement stays responsive on dense screens. |
+| F36 | The ribbon has captioned sections, drop-down galleries and the palette. |
+| F37 | The Athena frontend scales its interface. |
+| F38 | DolDoc reads TempleOS documents and saves them unchanged, draws sprites, runs forms, hands macros to the host (Lua now, a HolyC runtime later) and reads and writes 2D and 3D sprites. |
+| F39 | 3D scene with several objects, transforms, picking, snapping, save, load and export. |
+| F40 | Strut style physics and rockets after the TempleOS Strut and rocket programs. |
 
 ## Non-functional requirements
 

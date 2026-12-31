@@ -11,6 +11,7 @@ Click a link.  Click $FG,5$+]$FG$ to open a tree.  The bar on top goes back, sho
 
 $LK,"Painting and tools",A="FI:::/help/Tools.DD"$
 $LK,"Layers and history",A="FI:::/help/Layers.DD"$
+$LK,"3D scene, struts and rockets",A="FI:::/help/Scene.DD"$
 $LK,"Saving, DolDoc files and printing",A="FI:::/help/Files.DD"$
 $LK,"DolDoc commands",A="FI:::/help/DolDoc.DD"$
 

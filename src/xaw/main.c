@@ -912,10 +912,10 @@ static void tick(XtPointer client, XtIntervalId *id)
     (void)id;
     bool moving = view_tick(&app);
     bool spraying = app.down && app.tool == TOOL_AIRBRUSH;
-    app_tick(&app);
+    bool animating = app_tick(&app);
     if (app_poll_job(&app))
         refresh();
-    else if (moving || spraying)
+    else if (moving || spraying || animating)
         paint_canvas();
     XtAppAddTimeOut(context, TICK_MS, tick, client);
 }

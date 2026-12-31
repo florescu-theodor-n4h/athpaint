@@ -2,7 +2,7 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 
 unit_tests = ['core', 'graph', 'mesh', 'gif', 'layers', 'hist', 'l10n', 'features', 'help',
-  'doldoc']
+  'doldoc', 'scene']
 integration_tests = ['script', 'shell']
 
 foreach name : unit_tests + integration_tests

@@ -169,7 +169,6 @@ New layer	Nouveau calque
 New...	Nouveau...
 Ngon	N-gone
 No mesh loaded	Aucun maillage chargé
-No mesh. Pick a shape or import OBJ or STL.	Aucun maillage. Choisissez une forme ou importez un OBJ ou STL.
 No path from %d to %d	Aucun chemin de %d à %d
 Nodes %d, leaves %d	Noeuds %d, feuilles %d
 Normal	Normal
@@ -219,7 +218,6 @@ Rect	Rectangle
 Redo	Rétablir
 Regions	Régions
 Regions colored with %d colors	Régions coloriées avec %d couleurs
-Remove	Retirer
 Repeat	Répéter
 Resolution	Résolution
 Rotate	Pivoter
@@ -308,6 +306,44 @@ shape	forme
 sides	côtés
 untitled	sans titre
 yes	oui
+Left: use tool. Right: orbit. Wheel: zoom.	Gauche : outil. Droit : tourner. Molette : zoom.
+Analyze	Analyser
+Axis	Axe
+Back to scene	Retour à la scène
+Center	Centrer
+Connector	Connecteur
+Drag from one node to another	Glissez d'un noeud à un autre
+Export OBJ	Exporter en OBJ
+Export...	Exporter...
+Free	Libre
+Gravity	Gravité
+Grid	Grille
+Ground	Sol
+Guide	Guidage
+Load scene	Charger la scène
+Load...	Charger...
+Mass	Masse
+Move	Déplacer
+OBJ, STL or a DolDoc file with a mesh sprite.	OBJ, STL ou un fichier DolDoc avec un maillage.
+Pin	Fixer
+Reset	Réinit.
+Rocket	Fusée
+Run	Lancer
+Save scene	Enregistrer la scène
+Save...	Enregistrer...
+Scene	Scène
+Scene is full	La scène est pleine
+Scene text file.	Fichier texte de scène.
+Select an object first	Sélectionnez d'abord un objet
+Snap	Aimanter
+Spring	Ressort
+Step	Pas
+Stop	Arrêter
+Target hit	Cible touchée
+Thruster	Propulseur
+X	X
+Y	Y
+Z	Z
 Restart to apply the new scale	Redémarrez pour appliquer la nouvelle échelle
 Brushes	Pinceaux
 Clipboard	Presse-papiers

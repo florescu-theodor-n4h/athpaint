@@ -169,7 +169,6 @@ New layer	Capa nueva
 New...	Nuevo...
 Ngon	N-gono
 No mesh loaded	Ninguna malla cargada
-No mesh. Pick a shape or import OBJ or STL.	Sin malla. Elija una forma o importe OBJ o STL.
 No path from %d to %d	No hay camino de %d a %d
 Nodes %d, leaves %d	Nodos %d, hojas %d
 Normal	Normal
@@ -219,7 +218,6 @@ Rect	Rectáng.
 Redo	Rehacer
 Regions	Regiones
 Regions colored with %d colors	Regiones coloreadas con %d colores
-Remove	Quitar
 Repeat	Repetir
 Resolution	Resolución
 Rotate	Girar
@@ -308,6 +306,44 @@ shape	forma
 sides	lados
 untitled	sin título
 yes	sí
+Left: use tool. Right: orbit. Wheel: zoom.	Izquierdo: herramienta. Derecho: girar. Rueda: zoom.
+Analyze	Analizar
+Axis	Eje
+Back to scene	Volver a la escena
+Center	Centrar
+Connector	Conector
+Drag from one node to another	Arrastre de un nodo a otro
+Export OBJ	Exportar OBJ
+Export...	Exportar...
+Free	Libre
+Gravity	Gravedad
+Grid	Rejilla
+Ground	Suelo
+Guide	Guiar
+Load scene	Cargar escena
+Load...	Cargar...
+Mass	Masa
+Move	Mover
+OBJ, STL or a DolDoc file with a mesh sprite.	OBJ, STL o un archivo DolDoc con una malla.
+Pin	Fijar
+Reset	Reiniciar
+Rocket	Cohete
+Run	Iniciar
+Save scene	Guardar escena
+Save...	Guardar...
+Scene	Escena
+Scene is full	La escena está llena
+Scene text file.	Archivo de texto de escena.
+Select an object first	Seleccione primero un objeto
+Snap	Ajustar
+Spring	Muelle
+Step	Paso
+Stop	Parar
+Target hit	Blanco alcanzado
+Thruster	Propulsor
+X	X
+Y	Y
+Z	Z
 Restart to apply the new scale	Reinicie para aplicar la nueva escala
 Brushes	Pinceles
 Clipboard	Portapapeles

@@ -159,6 +159,17 @@ is the text, a NUL byte, then TempleOS style records (`num`, `flags`, `size`,
 Notes follow an anchor named `notes`. Links whose target starts with `cmd:` run
 one of a fixed list of commands, none of which discards work without asking.
 
+## Redraw cost
+
+The Wayland frontend keeps a copy of what each buffer shows and only scales and
+damages the row bands that changed. The manual page is cached between events.
+
+## Scene
+
+`scene*.c` is GUI independent: objects, camera, picking, a z-buffered renderer and
+a fixed step (600 Hz) strut and rocket simulation. `appscene.c` connects it to
+commands, keys and files. The older mesh viewer remains as the inspector.
+
 ## Docking
 
 `ui_drag_*` hold the whole drag in `App.drag`: threshold, floating position, the

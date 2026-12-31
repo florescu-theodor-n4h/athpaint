@@ -21,16 +21,17 @@ manual.
 
 Save defaults to `.DD`, a DolDoc that holds the picture, all layers and the
 notes. Other `.DD` files open in the viewer. Text, colours, centring, indentation,
-trees, links, anchors and pictures are supported; TempleOS sprites, forms and
-macros are not run.
+trees, links, anchors, pictures, TempleOS sprites and forms are supported. `lua:`
+macros run in the drawing sandbox when clicked.
 
 ### Themes
 
 Pick one in the Settings menu:
 
 - **Classic text** (default): the Tools panel with text buttons.
-- **Ribbon icons**: a bar under the menu with 16-colour icons for files,
-  clipboard, undo and every tool. Hover to read the name in the status line.
+- **Ribbon icons**: captioned sections under the menu for clipboard, files and
+  tools, drop-down galleries for selection, brushes, shapes, size and more, and
+  the colour palette. It replaces the Tools and Colors panels.
 
 The choice is saved in `$XDG_CONFIG_HOME/athpaint/settings`, by default
 `~/.config/athpaint/settings`.
@@ -62,9 +63,12 @@ sudo ldconfig
 
 The DolDoc engine can be used on its own: `#include <doldoc.h>` and link with
 `pkg-config --cflags --libs doldoc`. It parses a document, lays it out to a
-width, draws it into an ARGB buffer, answers clicks and writes files. It can also
-be used as a Meson subproject (`dependency('doldoc')`). It is GPL-3.0-or-later,
-so programs that link it must be compatible with the GPL.
+width, draws it into an ARGB buffer, runs forms and saves without losing bytes.
+`doldoc_sprite.h` reads and writes TempleOS sprites, including 2D drawings and 3D
+meshes. Macros are passed to the host: AthPaint runs `lua:` ones in its sandbox,
+and `doldoc_set_compiler` is where a HolyC runtime would plug in.
+It can also be used as a Meson subproject (`dependency('doldoc')`). It is
+GPL-3.0-or-later, so programs that link it must be compatible with the GPL.
 
 GTK 3 is optional and only loaded at run time (`libgtk-3.so.0`).
 
@@ -137,14 +141,21 @@ bridges and cut vertices, and shows the result on the canvas. Draw puts it into 
 layer. Regions colours enclosed areas using graph colouring of the region
 adjacency graph. Maze fills the image or selection with a random spanning tree.
 
-### 3D mode
+### 3D scene
 
-Pick a shape in the Mesh panel or import an OBJ or STL file. Drag to rotate, wheel
-to zoom, click to pick vertices (two picks show the shortest path along edges).
-The panel shows vertices, edges, faces, Euler characteristic, genus, orientability
-and BVH size. Normalize, flip normals, subdivide, face colouring (graph colouring
-of the dual graph), wire, flat or both, orthographic or perspective. Stamp renders
-into the active layer.
+The Mesh tool is a small CAD. Add shapes or import OBJ, STL or a DolDoc mesh
+sprite; several objects share one scene with a ground grid. Left button uses the
+tool (select, move, rotate, scale), right orbits, middle pans, wheel zooms. Snap,
+axis locks, duplicate, save, load and OBJ export are in the panel.
+
+Struts follow TempleOS Strut: masses, springs, connectors and thrusters, with
+rockets and a guided mode. Gravity and the ground are on by default; turn gravity
+off for the original behaviour. `v m s n t` pick tools, digits switch thrusters,
+arrows switch the rocket engine, Space runs, Delete removes.
+
+Analyze opens the selected object in the mesh inspector: vertices, edges, faces,
+Euler characteristic, genus, orientability, BVH, shortest paths, face colouring,
+subdivide and normals. Stamp renders into the active layer.
 
 ### GIF
 
@@ -162,8 +173,11 @@ and Save As. File > Print to PS only writes the file.
 ## Interface scale
 
 The Wayland frontend follows the compositor's output scale. When that is 1, it
-uses 2x or 3x on dense, wide screens. Settings > Scale overrides this. The Athena
-frontend does not scale.
+uses 2x or 3x on dense, wide screens. The Athena frontend uses the same rule, or
+`Xft.dpi`, and applies it at start. Settings > Scale overrides both.
+
+`ATHPAINT_PROFILE=1` makes the Wayland frontend print frame timings, and
+`meson test -C build --benchmark` measures rendering.
 
 ## Lua turtle
 
@@ -199,8 +213,10 @@ are not installed.
 - Not included from jspaint: animation (only the GIF export), its themes,
   wallpaper.
 - Floating panels stay inside the main window.
-- The Athena frontend does not scale for HiDPI; Wayland scales in whole steps.
+- The Athena frontend picks its scale at start; both scale in whole steps.
 - The manual is in English only.
+- 3D scene edits have no undo.
+- TempleOS `.Z` compressed files are not read. HolyC macros do not run.
 - The Athena frontend needs a 24 or 32 bit TrueColor display.
 - Shapes are pixels once drawn; there are no re-editable vector objects.
 

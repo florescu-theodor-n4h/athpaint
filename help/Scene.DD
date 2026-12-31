@@ -1,0 +1,15 @@
+$FG,BLUE$$TX+CX,"3D scene, struts and rockets"$$FG$
+
+$LK,"Help index",A="FI:::/help/Index.DD"$
+
+Pick the Mesh tool.  Left button uses the chosen scene tool, right button orbits, middle button pans, the wheel zooms.
+
+$TR,"Building"$
+$ID,2$Add cubes, spheres and other shapes, or import OBJ, STL or a DolDoc file holding a mesh sprite.  Select, Move, Rotate and Scale work on the selected object.  $FG,RED$x y z$FG$ lock an axis.
+$ID,-2$$TR,"Struts"$
+$ID,2$Like the TempleOS Strut program: place masses, join them with springs, connectors or thrusters, then press Space.  Hold-keys became switches: press a digit once to fire and again to stop.
+$ID,-2$$TR,"Rockets"$
+$ID,2$Place a rocket and press Run.  The Up, Left and Right arrows switch its engine and nozzle.  Guide makes it chase the nearest still object.
+$ID,-2$$TR,"Keeping the result"$
+$ID,2$Stamp draws the view into the layer.  Save keeps the scene; Export writes OBJ.  Scene edits have no undo.
+$ID,-2$

@@ -3,6 +3,7 @@
 
 #include "view.h"
 #include "help.h"
+#include "scene.h"
 
 #include <math.h>
 #include <stdio.h>
@@ -229,7 +230,7 @@ void view_render(App *app, Image *out)
     const Image *flat = app_flat(app);
     if (app->tool == TOOL_MESH)
         app_mesh_refresh(app);
-    const Image *mesh = app->tool == TOOL_MESH && app->ms.mesh ? app->ms.render : NULL;
+    const Image *mesh = app->tool == TOOL_MESH ? app->ms.render : NULL;
     img_fill_rect(out, (Rect){ox + 4, oy + 4, flat->w * z, flat->h * z}, 0xff555555);
 
     int x0 = ox > r ? ox : r, y0 = oy > r ? oy : r;
@@ -459,6 +460,11 @@ void view_wheel(App *app, int vx, int vy, int dx, int dy, unsigned mods)
     }
     if (mods & MOD_CTRL) {
         app_zoom_to(app, dy < 0 ? app->zoom * 2 : app->zoom / 2, vx, vy);
+        return;
+    }
+    if (app_scene_active(app) && dy != 0 && !(mods & MOD_SHIFT)) {
+        scene_zoom(app->ms.scene, dy < 0 ? 1.25 : 0.8);
+        app->ms.dirty = true;
         return;
     }
     if (app->tool == TOOL_MESH && app->ms.mesh && dy != 0 && !(mods & MOD_SHIFT)) {

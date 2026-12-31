@@ -49,6 +49,11 @@ and integration suites. GIF files were also read with ImageMagick `identify`.
 | F28 | `help` (rule), `wayland` (saved 2x scale) |
 | F30, F31, F33, F34 | `help`, `xaw` (manual, Escape), screenshots |
 | F32 | staged `meson install` and a program built with `pkg-config doldoc` |
+| F35 | `bench_shell` benchmark, `ATHPAINT_PROFILE=1` on a real screen |
+| F36 | `shell`, `xaw` (galleries, swatches) |
+| F37 | screenshot at 2x under Xvfb |
+| F38 | `doldoc` (forms, macros, sprites, every `.DD` and `.HC` under `/opt/tos`), `help` |
+| F39, F40 | `scene`, `shell` |
 
 ## Not covered by automation
 

@@ -169,7 +169,6 @@ New layer	Strat nou
 New...	Nou...
 Ngon	N-gon
 No mesh loaded	Nicio plasă încărcată
-No mesh. Pick a shape or import OBJ or STL.	Nicio plasă. Alegeți o formă sau importați OBJ ori STL.
 No path from %d to %d	Niciun drum de la %d la %d
 Nodes %d, leaves %d	Noduri %d, frunze %d
 Normal	Normal
@@ -219,7 +218,6 @@ Rect	Drept.
 Redo	Refă
 Regions	Regiuni
 Regions colored with %d colors	Regiuni colorate cu %d culori
-Remove	Elimină
 Repeat	Repetă
 Resolution	Rezoluție
 Rotate	Rotește
@@ -308,6 +306,44 @@ shape	formă
 sides	laturi
 untitled	fără titlu
 yes	da
+Left: use tool. Right: orbit. Wheel: zoom.	Stânga: unealta. Dreapta: rotire. Rotiță: zoom.
+Analyze	Analizează
+Axis	Axă
+Back to scene	Înapoi la scenă
+Center	Centrează
+Connector	Conector
+Drag from one node to another	Trageți de la un nod la altul
+Export OBJ	Exportă OBJ
+Export...	Exportă...
+Free	Liberă
+Gravity	Gravitație
+Grid	Grilă
+Ground	Sol
+Guide	Ghidare
+Load scene	Încarcă scena
+Load...	Încarcă...
+Mass	Masă
+Move	Mută
+OBJ, STL or a DolDoc file with a mesh sprite.	OBJ, STL sau un fișier DolDoc cu o plasă.
+Pin	Fixează
+Reset	Resetează
+Rocket	Rachetă
+Run	Pornește
+Save scene	Salvează scena
+Save...	Salvează...
+Scene	Scenă
+Scene is full	Scena este plină
+Scene text file.	Fișier text de scenă.
+Select an object first	Selectați mai întâi un obiect
+Snap	Aliniere
+Spring	Resort
+Step	Pas
+Stop	Oprește
+Target hit	Țintă atinsă
+Thruster	Propulsor
+X	X
+Y	Y
+Z	Z
 Restart to apply the new scale	Reporniți pentru a aplica noua scară
 Brushes	Pensule
 Clipboard	Clipboard

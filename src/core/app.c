@@ -670,10 +670,13 @@ void app_pointer(App *app, PointerPhase phase, int x, int y, int button, unsigne
     }
 }
 
-void app_tick(App *app)
+bool app_tick(App *app)
 {
-    if (app->down && app->tool == TOOL_AIRBRUSH && !app->dialog.active)
+    if (app->dialog.active)
+        return false;
+    if (app->down && app->tool == TOOL_AIRBRUSH)
         stroke(app, app->last, app->last);
+    return scene_tick(app, 0.033);
 }
 
 void app_zoom_to(App *app, int zoom, int view_x, int view_y)
@@ -1636,6 +1639,31 @@ void app_command(App *app, Command cmd, int arg)
     case CMD_MESH_OP:
         mesh_op(app, (MeshOp)arg);
         break;
+    case CMD_SCENE_TOOL:
+        scene_select_tool(app, arg);
+        break;
+    case CMD_SCENE_ADD:
+        scene_add(app, arg);
+        break;
+    case CMD_SCENE_OP:
+        if (arg == SOP_IMPORT || arg == SOP_SAVE || arg == SOP_LOAD || arg == SOP_EXPORT) {
+            app->ms.file_op = (SceneOp)arg;
+            if (arg == SOP_IMPORT)
+                path_dialog(app, CMD_SCENE_OP, _("Import mesh"),
+                            _("OBJ, STL or a DolDoc file with a mesh sprite."), "");
+            else if (arg == SOP_SAVE)
+                path_dialog(app, CMD_SCENE_OP, _("Save scene"), _("Scene text file."),
+                            "scene.ascene");
+            else if (arg == SOP_LOAD)
+                path_dialog(app, CMD_SCENE_OP, _("Load scene"), _("Scene text file."),
+                            "scene.ascene");
+            else
+                path_dialog(app, CMD_SCENE_OP, _("Export OBJ"), _("OBJ or STL file."),
+                            "scene.obj");
+        } else {
+            scene_op(app, (SceneOp)arg);
+        }
+        break;
     case CMD_LANG:
         l10n_set(l10n_lang_code(arg));
         break;
@@ -1677,7 +1705,10 @@ static bool must_confirm_overwrite(App *app)
 {
     Command cmd = app->dialog.command;
     const char *path = app->dialog.values[0];
-    if (cmd != CMD_SAVEAS && cmd != CMD_PRINT && cmd != CMD_COPYTO && cmd != CMD_EXPORTGIF)
+    bool writes = cmd == CMD_SCENE_OP &&
+                  (app->ms.file_op == SOP_SAVE || app->ms.file_op == SOP_EXPORT);
+    if (cmd != CMD_SAVEAS && cmd != CMD_PRINT && cmd != CMD_COPYTO && cmd != CMD_EXPORTGIF &&
+        !writes)
         return false;
     if (!strcmp(path, app->path) || !strcmp(path, app->confirmed) || access(path, F_OK) != 0)
         return false;
@@ -1801,6 +1832,9 @@ void app_dialog_submit(App *app)
         img_free(img);
         break;
     }
+    case CMD_SCENE_OP:
+        scene_file(app, app->ms.file_op, path);
+        break;
     case CMD_MESH_IMPORT:
         mesh_import(app, path);
         break;
@@ -1866,6 +1900,8 @@ void app_key(App *app, int key, unsigned mods)
         return;
     }
     if (!(mods & MOD_CTRL) && help_key(app, key))
+        return;
+    if (!(mods & MOD_CTRL) && scene_key(app, key))
         return;
     if ((mods & MOD_CTRL) && key < 0x100 && tolower(key) == 's' && help_save(app))
         return;

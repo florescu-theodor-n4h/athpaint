@@ -1019,12 +1019,12 @@ static void run(Client *c)
         if (now - tick_at >= TICK_MS) {
             tick_at = now;
             bool spraying = c->app.down && c->app.tool == TOOL_AIRBRUSH;
-            app_tick(&c->app);
+            bool animating = app_tick(&c->app);
             if (app_poll_job(&c->app)) {
                 shell_resize(&c->shell, c->shell.w, c->shell.h);
                 c->dirty = true;
             }
-            if (view_tick(&c->app) || spraying)
+            if (view_tick(&c->app) || spraying || animating)
                 c->dirty = true;
         }
     }

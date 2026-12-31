@@ -169,7 +169,6 @@ New layer	Neue Ebene
 New...	Neu...
 Ngon	N-Eck
 No mesh loaded	Kein Netz geladen
-No mesh. Pick a shape or import OBJ or STL.	Kein Netz. Form wählen oder OBJ oder STL importieren.
 No path from %d to %d	Kein Pfad von %d nach %d
 Nodes %d, leaves %d	Knoten %d, Blätter %d
 Normal	Normal
@@ -219,7 +218,6 @@ Rect	Rechteck
 Redo	Wiederh.
 Regions	Regionen
 Regions colored with %d colors	Regionen mit %d Farben gefärbt
-Remove	Entfernen
 Repeat	Wiederholen
 Resolution	Auflösung
 Rotate	Drehen
@@ -308,6 +306,44 @@ shape	Form
 sides	Seiten
 untitled	unbenannt
 yes	ja
+Left: use tool. Right: orbit. Wheel: zoom.	Links: Werkzeug. Rechts: drehen. Rad: Zoom.
+Analyze	Analysieren
+Axis	Achse
+Back to scene	Zurück zur Szene
+Center	Zentrieren
+Connector	Verbinder
+Drag from one node to another	Von einem Knoten zum anderen ziehen
+Export OBJ	OBJ exportieren
+Export...	Exportieren...
+Free	Frei
+Gravity	Schwerkraft
+Grid	Raster
+Ground	Boden
+Guide	Lenken
+Load scene	Szene laden
+Load...	Laden...
+Mass	Masse
+Move	Bewegen
+OBJ, STL or a DolDoc file with a mesh sprite.	OBJ, STL oder eine DolDoc-Datei mit Netz-Sprite.
+Pin	Fixieren
+Reset	Zurücksetzen
+Rocket	Rakete
+Run	Start
+Save scene	Szene speichern
+Save...	Speichern...
+Scene	Szene
+Scene is full	Szene ist voll
+Scene text file.	Szenen-Textdatei.
+Select an object first	Zuerst ein Objekt wählen
+Snap	Einrasten
+Spring	Feder
+Step	Schritt
+Stop	Stopp
+Target hit	Ziel getroffen
+Thruster	Triebwerk
+X	X
+Y	Y
+Z	Z
 Restart to apply the new scale	Neu starten, um die Skalierung anzuwenden
 Brushes	Pinsel
 Clipboard	Ablage

@@ -54,8 +54,14 @@ typedef enum {
     CMD_GRAPH_ALGO, CMD_GRAPH_CLEAR, CMD_GRAPH_DIRECTED, CMD_GRAPH_STAMP, CMD_REGIONS, CMD_MAZE,
     CMD_MESH_PRIM, CMD_MESH_IMPORT, CMD_MESH_OP, CMD_LANG,
     CMD_THEME, CMD_PRINTDLG, CMD_GTKFILES, CMD_SCALE, CMD_LAYER_OPACITY, CMD_MANUAL,
-    CMD_DOCUMENT, CMD_NOTE
+    CMD_DOCUMENT, CMD_NOTE, CMD_SCENE_TOOL, CMD_SCENE_ADD, CMD_SCENE_OP
 } Command;
+
+typedef enum {
+    SOP_RUN, SOP_STEP, SOP_RESET, SOP_AXIS, SOP_SNAP, SOP_GRAVITY, SOP_GROUND, SOP_GRID,
+    SOP_PERSP, SOP_PIN, SOP_GUIDE, SOP_CENTER, SOP_DUPLICATE, SOP_DELETE, SOP_CLEAR,
+    SOP_INSPECT, SOP_STAMP, SOP_IMPORT, SOP_SAVE, SOP_LOAD, SOP_EXPORT, SOP_COUNT
+} SceneOp;
 
 typedef enum { THEME_CLASSIC, THEME_RIBBON, THEME_COUNT } Theme;
 
@@ -135,6 +141,9 @@ typedef struct {
     bool moved;
     char name[48];
     char info_text[96];
+    struct Scene *scene;
+    SceneOp file_op;
+    unsigned held;
 } MeshState;
 
 typedef struct Help Help;
@@ -218,7 +227,7 @@ void app_command(App *app, Command cmd, int arg);
 void app_dialog_submit(App *app);
 void app_dialog_cancel(App *app);
 void app_pointer(App *app, PointerPhase phase, int x, int y, int button, unsigned mods);
-void app_tick(App *app);
+bool app_tick(App *app);
 bool app_poll_job(App *app);
 void app_dialog_choose(App *app, int choice);
 void app_dialog_extra(App *app);
@@ -237,6 +246,7 @@ void app_info(App *app, const char *title, const char *message);
 void app_sync(App *app);
 const Image *app_flat(App *app);
 void app_mesh_refresh(App *app);
+bool app_scene_active(const App *app);
 void graph_draw(const GraphState *gs, Image *dst, int ox, int oy, int zoom, bool markers);
 uint32_t app_erase_color(const App *app);
 

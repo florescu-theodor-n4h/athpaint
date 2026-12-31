@@ -3,6 +3,7 @@
 
 #include "ui.h"
 #include "font.h"
+#include "scene.h"
 #include "script.h"
 
 #include <math.h>
@@ -111,14 +112,16 @@ static const MenuEntry graph_menu[] = {
     {"Draw to layer", "", CMD_GRAPH_STAMP, 0},
 };
 static const MenuEntry mesh_menu[] = {
-    {"Cube", "", CMD_MESH_PRIM, MESH_CUBE},
-    {"Tetra", "", CMD_MESH_PRIM, MESH_TETRA},
-    {"Octa", "", CMD_MESH_PRIM, MESH_OCTA},
-    {"Icosa", "", CMD_MESH_PRIM, MESH_ICOSA},
-    {"Sphere", "", CMD_MESH_PRIM, MESH_SPHERE},
-    {"Cylinder", "", CMD_MESH_PRIM, MESH_CYLINDER},
-    {"Torus", "", CMD_MESH_PRIM, MESH_TORUS},
-    {"Import...", "", CMD_MESH_IMPORT, 0},
+    {"Cube", "", CMD_SCENE_ADD, MESH_CUBE},
+    {"Tetra", "", CMD_SCENE_ADD, MESH_TETRA},
+    {"Octa", "", CMD_SCENE_ADD, MESH_OCTA},
+    {"Icosa", "", CMD_SCENE_ADD, MESH_ICOSA},
+    {"Sphere", "", CMD_SCENE_ADD, MESH_SPHERE},
+    {"Cylinder", "", CMD_SCENE_ADD, MESH_CYLINDER},
+    {"Torus", "", CMD_SCENE_ADD, MESH_TORUS},
+    {"Import...", "", CMD_SCENE_OP, SOP_IMPORT},
+    {"Run", " ", CMD_SCENE_OP, SOP_RUN},
+    {"Analyze", "", CMD_SCENE_OP, SOP_INSPECT},
     {"Normalize", "", CMD_MESH_OP, MOP_NORMALIZE},
     {"Flip normals", "", CMD_MESH_OP, MOP_FLIP},
     {"Subdivide", "", CMD_MESH_OP, MOP_SUBDIVIDE},
@@ -296,7 +299,10 @@ static void option_items(const App *app, Item *items, int *n)
     if (t == TOOL_GRAPH)
         wrap_text(items, n, _("Click: vertex. Drag: edge. Right click: delete."), 19);
     if (t == TOOL_MESH)
-        wrap_text(items, n, _("Drag: rotate. Click: pick vertex."), 19);
+        wrap_text(items, n,
+                  app_scene_active(app) ? _("Left: use tool. Right: orbit. Wheel: zoom.")
+                                        : _("Drag: rotate. Click: pick vertex."),
+                  19);
     if (!*n)
         add_wide(items, n, ITEM_LABEL, _(tool_names[t]), CMD_NONE, 0, false);
 }
@@ -345,14 +351,60 @@ static void graph_items(const App *app, Item *items, int *n)
         wrap_text(items, n, gs->info, 22);
 }
 
+static void scene_items(const App *app, Item *items, int *n)
+{
+    const Scene *s = app->ms.scene;
+    char label[48];
+    add_wide(items, n, ITEM_LABEL, _("Tools"), CMD_NONE, 0, false);
+    for (int i = 0; i < STOOL_COUNT; i++)
+        add(items, n, ITEM_BUTTON, _(scene_tool_name((SceneTool)i)), CMD_SCENE_TOOL, i,
+            (int)s->tool == i);
+    add_wide(items, n, ITEM_LABEL, _("Add"), CMD_NONE, 0, false);
+    for (int i = 0; i < MESH_PRIM_COUNT; i++)
+        add(items, n, ITEM_BUTTON, _(mesh_prim_names[i]), CMD_SCENE_ADD, i, false);
+    add(items, n, ITEM_BUTTON, _("Import..."), CMD_SCENE_OP, SOP_IMPORT, false);
+    add_wide(items, n, ITEM_LABEL, _("Scene"), CMD_NONE, 0, false);
+    static const char *const axes[SAXIS_COUNT] = {"Free", "X", "Y", "Z"};
+    add(items, n, ITEM_BUTTON, s->running ? _("Stop") : _("Run"), CMD_SCENE_OP, SOP_RUN,
+        s->running);
+    add(items, n, ITEM_BUTTON, _("Step"), CMD_SCENE_OP, SOP_STEP, false);
+    add(items, n, ITEM_BUTTON, _("Reset"), CMD_SCENE_OP, SOP_RESET, false);
+    snprintf(label, sizeof label, "%s: %s", _("Axis"), _(axes[s->axis]));
+    add(items, n, ITEM_BUTTON, label, CMD_SCENE_OP, SOP_AXIS, false);
+    const struct {
+        const char *label;
+        SceneOp op;
+        bool on;
+    } toggles[] = {
+        {_("Snap"), SOP_SNAP, s->snap},       {_("Gravity"), SOP_GRAVITY, s->gravity},
+        {_("Ground"), SOP_GROUND, s->ground}, {_("Grid"), SOP_GRID, s->grid},
+    };
+    for (int i = 0; i < COUNT(toggles); i++)
+        add(items, n, ITEM_BUTTON, toggles[i].label, CMD_SCENE_OP, toggles[i].op, toggles[i].on);
+    add(items, n, ITEM_BUTTON, s->cam.persp ? _("Perspective") : _("Ortho"), CMD_SCENE_OP,
+        SOP_PERSP, s->cam.persp);
+    add(items, n, ITEM_BUTTON, _("Center"), CMD_SCENE_OP, SOP_CENTER, false);
+    add(items, n, ITEM_BUTTON, _("Pin"), CMD_SCENE_OP, SOP_PIN, false);
+    add(items, n, ITEM_BUTTON, _("Guide"), CMD_SCENE_OP, SOP_GUIDE, false);
+    add(items, n, ITEM_BUTTON, _("Dup"), CMD_SCENE_OP, SOP_DUPLICATE, false);
+    add(items, n, ITEM_BUTTON, _("Delete"), CMD_SCENE_OP, SOP_DELETE, false);
+    add(items, n, ITEM_BUTTON, _("Clear"), CMD_SCENE_OP, SOP_CLEAR, false);
+    add(items, n, ITEM_BUTTON, _("Analyze"), CMD_SCENE_OP, SOP_INSPECT, false);
+    add(items, n, ITEM_BUTTON, _("Stamp"), CMD_SCENE_OP, SOP_STAMP, false);
+    add(items, n, ITEM_BUTTON, _("Save..."), CMD_SCENE_OP, SOP_SAVE, false);
+    add(items, n, ITEM_BUTTON, _("Load..."), CMD_SCENE_OP, SOP_LOAD, false);
+    add(items, n, ITEM_BUTTON, _("Export..."), CMD_SCENE_OP, SOP_EXPORT, false);
+}
+
 static void mesh_items(const App *app, Item *items, int *n)
 {
     const MeshState *ms = &app->ms;
     static const char *const styles[MSTYLE_COUNT] = {"Wire", "Flat", "Both"};
-    for (int i = 0; i < MESH_PRIM_COUNT; i++)
-        add(items, n, ITEM_BUTTON, _(mesh_prim_names[i]), CMD_MESH_PRIM, i,
-            ms->mesh && !strcmp(ms->name, mesh_prim_names[i]));
-    add(items, n, ITEM_BUTTON, _("Import..."), CMD_MESH_IMPORT, 0, false);
+    if (!ms->mesh && ms->scene) {
+        scene_items(app, items, n);
+        return;
+    }
+    add_wide(items, n, ITEM_BUTTON, _("Back to scene"), CMD_MESH_OP, MOP_CLEAR, false);
     static const struct {
         const char *label;
         MeshOp op;
@@ -370,11 +422,8 @@ static void mesh_items(const App *app, Item *items, int *n)
         MOP_PROJECTION, ms->cam.persp);
     add(items, n, ITEM_BUTTON, _("Clear picks"), CMD_MESH_OP, MOP_CLEAR_PICKS, false);
     add(items, n, ITEM_BUTTON, _("Stamp"), CMD_MESH_OP, MOP_STAMP, false);
-    add(items, n, ITEM_BUTTON, _("Remove"), CMD_MESH_OP, MOP_CLEAR, false);
-    if (!ms->mesh) {
-        wrap_text(items, n, _("No mesh. Pick a shape or import OBJ or STL."), 22);
+    if (!ms->mesh)
         return;
-    }
     const MeshInfo *in = &ms->info;
     snprintf(label, sizeof label, "%.40s", ms->name);
     add_wide(items, n, ITEM_LABEL, label, CMD_NONE, 0, false);
@@ -606,7 +655,8 @@ int ui_panel_items(const App *app, Panel panel, bool horizontal, Item *items, in
         break;
     case PANEL_MESH:
         mesh_items(app, items, &n);
-        cw = 76;
+        cols = 3;
+        cw = 72;
         ch = 20;
         rows = 3;
         break;

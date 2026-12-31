@@ -5,6 +5,7 @@
 #include "config.h"
 #include "io.h"
 #include "ribbon.h"
+#include "scene.h"
 #include "shell.h"
 #include "view.h"
 
@@ -104,6 +105,26 @@ int main(void)
     shell_render(&s, out);
     CHECK(io_save(out, "ui_mesh.png"));
     app_command(&app, CMD_MESH_OP, MOP_CLEAR);
+    app_command(&app, CMD_SCENE_ADD, MESH_TORUS);
+    app_command(&app, CMD_SCENE_OP, SOP_GRAVITY);
+    CHECK(app_scene_active(&app) && app.ms.scene->nobjects == 1);
+    shell_render(&s, out);
+    CHECK(io_save(out, "ui_scene.png"));
+    double yaw = app.ms.scene->cam.yaw;
+    Rect area = shell_canvas_rect(&s);
+    shell_pointer(&s, PTR_DOWN, area.x + 30, area.y + 30, 1, 0);
+    shell_pointer(&s, PTR_DRAG, area.x + 90, area.y + 50, 1, 0);
+    shell_pointer(&s, PTR_UP, area.x + 90, area.y + 50, 1, 0);
+    CHECK(app.ms.scene->cam.yaw != yaw);
+    shell_key(&s, 'm', 0);
+    CHECK(app.ms.scene->tool == STOOL_NODE);
+    shell_key(&s, ' ', 0);
+    CHECK(app.ms.scene->running);
+    for (int i = 0; i < 5; i++)
+        app_tick(&app);
+    shell_key(&s, ' ', 0);
+    CHECK(!app.ms.scene->running);
+    app_command(&app, CMD_SCENE_OP, SOP_CLEAR);
     app_command(&app, CMD_TOOL, TOOL_GRAPH);
     static const Point gp[4] = {{40, 40}, {150, 50}, {120, 140}, {40, 120}};
     for (int i = 0; i < 4; i++) {
