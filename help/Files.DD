@@ -1,0 +1,13 @@
+$FG,BLUE$$TX+CX,"Saving and printing"$$FG$
+
+$LK,"Help index",A="FI:::/help/Index.DD"$
+
+A $FG,RED$.DD$FG$ file is the native format: a DolDoc with the picture and all layers inside.  Open it here to get the drawing back.  PNG, BMP, PPM and ATHL still work.
+
+$TR,"The drawing's document"$
+$ID,2$File > Document shows the current drawing with links for New, Open, Save, Print and every tool.  Add note writes a line into the document; it is saved with the drawing.
+$ID,-2$$TR,"Printing"$
+$ID,2$File > Print sends PostScript to a print command, for example lp or lpr.  The command is remembered.  When GTK 3 is installed, its print dialog is offered too.
+$ID,-2$$TR,"GTK file dialogs"$
+$ID,2$Settings > GTK file dialogs uses GTK 3 for Open and Save As.
+$ID,-2$

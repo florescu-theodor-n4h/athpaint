@@ -1,0 +1,20 @@
+$WW,1$$FG,BLUE$$TX+CX,"AthPaint Help"$$FG$
+$CM+CX,-5,0$$SP,"",BI=1$
+
+
+
+
+
+$TX+CX,"A paint program in the spirit of TempleOS."$
+
+Click a link.  Click $FG,5$+]$FG$ to open a tree.  The bar on top goes back, shows your drawing's document, or returns to painting.  $FG,RED$Esc$FG$ closes, $FG,RED$Left$FG$ goes back.
+
+$LK,"Painting and tools",A="FI:::/help/Tools.DD"$
+$LK,"Layers and history",A="FI:::/help/Layers.DD"$
+$LK,"3D scene, struts and rockets",A="FI:::/help/Scene.DD"$
+$LK,"Saving, DolDoc files and printing",A="FI:::/help/Files.DD"$
+$LK,"DolDoc commands",A="FI:::/help/DolDoc.DD"$
+
+$LK,"[Paint]",A="cmd:paint"$ $LK,"[About]",A="cmd:about"$
+
+$BM+CX,"templeos.png"$

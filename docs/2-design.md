@@ -1,10 +1,11 @@
 # Phase 2: Design
 
 ```
+src/doldoc  libdoldoc: DolDoc parse, layout, drawing and saving, 5x7 font
 src/core    no GUI dependency
   image     ARGB raster and whole-image transforms
   draw      primitives, patterns, shapes, gradients, bitmap font text
-  font      5x7 font with composed accents, UTF-8 decoding
+  font      wrappers over the library font
   l10n      message catalogs (po/*.txt embedded at build time)
   io        PNG (alpha, files and memory), BMP, PPM, PostScript
   gif       octree colour quantiser, LZW, animated GIF writer
@@ -22,6 +23,9 @@ src/core    no GUI dependency
   script    sandboxed Lua and turtle
   ribbon    icon art, ribbon layout, hit test and rendering
   config    settings file in $XDG_CONFIG_HOME or ~/.config
+  help      manual and document viewer, links, history, .DD load and save
+  job       background child processes: print command and GTK 3 dialogs
+help        the manual (DolDoc), embedded by tools/embed_docs.lua
 src/xaw     Athena widgets over the core
 src/wl      shell.c (software widgets, testable headless) and main.c (Wayland)
 scripts     Lua drawings, embedded at build time by tools/embed.lua
@@ -110,7 +114,61 @@ Latin-1, so characters outside it are reduced to their base letter.
 
 The ribbon is rendered by the core into an image, so both frontends match. It
 replaces the Tools panel, wraps on narrow windows and shows the hovered name in
-the status line. Settings are `key=value` lines; only `theme` exists.
+the status line. Settings are `key=value` lines: `theme`, `print_command`,
+`gtk_dialogs` and `scale`.
+
+## Printing and GTK 3
+
+The print dialog writes PostScript to a temporary file and runs
+`sh -c '<command> "$1"; rm -f "$1"'` with the file as `$1`, so the file name is
+data and never code. The command itself is the user's own setting.
+
+GTK 3 is found with `dlopen` and `dlsym`; there are no headers and no link
+dependency. A GTK dialog runs in a forked child, so the GTK main loop never mixes
+with Xt or Wayland. The child returns the chosen path through a pipe and
+`app_tick` collects it. If the image changed while an Open dialog was up, the
+built-in dialog asks before discarding the changes.
+
+## Border resize
+
+`view` owns the handles, the preview outline and the canvas cursor. Releasing the
+drag resizes all layers through `doc_resize` as one history node.
+
+## Interface scale
+
+Only the Wayland frontend scales. The shell is rendered at logical size and each
+pixel is repeated. A compositor output scale is passed to `buffer_scale`. When it
+is 1, the automatic rule uses 2x for at least 144 DPI and 2560 pixels of width,
+and 3x for at least 240 DPI and 3840 pixels. This is separate from the document
+DPI used for printing.
+
+## DolDoc
+
+A C translation of the command grammar in TempleOS `Adam/DolDoc` (public
+domain): a two letter code, `+`/`-` flags and arguments, with each command's
+default flags deciding which arguments may be positional. Layout follows the TOS
+rules for indentation, trees, centring and word wrap on a character grid. Sprites,
+forms and macros are not run. `$BM,"file.bmp"$` is an AthPaint addition for
+pictures. While the manual is open it is drawn in the canvas area, so both
+frontends share it.
+
+The engine is its own library, `libdoldoc`, with no dependency beyond libc; it
+draws into a caller's ARGB buffer and asks a callback for pictures. A saved file
+is the text, a NUL byte, then TempleOS style records (`num`, `flags`, `size`,
+`use_cnt`, data). Record 1 is a PNG preview and record 2 the `.athl` layers.
+Notes follow an anchor named `notes`. Links whose target starts with `cmd:` run
+one of a fixed list of commands, none of which discards work without asking.
+
+## Redraw cost
+
+The Wayland frontend keeps a copy of what each buffer shows and only scales and
+damages the row bands that changed. The manual page is cached between events.
+
+## Scene
+
+`scene*.c` is GUI independent: objects, camera, picking, a z-buffered renderer and
+a fixed step (600 Hz) strut and rocket simulation. `appscene.c` connects it to
+commands, keys and files. The older mesh viewer remains as the inspector.
 
 ## Docking
 

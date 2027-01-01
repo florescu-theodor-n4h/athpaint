@@ -1,7 +1,8 @@
 # SPDX-FileCopyrightText: 2026 Florescu Theodor-Adrian and contributors
 # SPDX-License-Identifier: GPL-3.0-or-later
 
-unit_tests = ['core', 'graph', 'mesh', 'gif', 'layers', 'hist', 'l10n', 'features']
+unit_tests = ['core', 'graph', 'mesh', 'gif', 'layers', 'hist', 'l10n', 'features', 'help',
+  'doldoc', 'scene']
 integration_tests = ['script', 'shell']
 
 foreach name : unit_tests + integration_tests
@@ -28,3 +29,6 @@ if build_wl and labwc.found()
       meson.current_build_dir() / 'wayland'],
     suite: 'gui', is_parallel: false, timeout: 60)
 endif
+
+bench_shell = executable('bench_shell', 'bench_shell.c', dependencies: [shell_dep])
+benchmark('shell frame time', bench_shell, args: ['100'], workdir: meson.current_build_dir())

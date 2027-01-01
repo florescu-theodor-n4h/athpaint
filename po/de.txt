@@ -38,7 +38,6 @@ Cancel	Abbrechen
 Cannot color regions	Regionen lassen sich nicht färben
 Cannot import: %.80s	Import nicht möglich: %.80s
 Cannot open %.120s	%.120s kann nicht geöffnet werden
-Cannot save (png, bmp, ppm, athl)	Speichern nicht möglich (png, bmp, ppm, athl)
 Cannot write %.120s	%.120s kann nicht geschrieben werden
 Cannot write GIF: %.80s	GIF kann nicht geschrieben werden: %.80s
 Canvas size and print resolution.	Leinwandgröße und Druckauflösung.
@@ -170,7 +169,6 @@ New layer	Neue Ebene
 New...	Neu...
 Ngon	N-Eck
 No mesh loaded	Kein Netz geladen
-No mesh. Pick a shape or import OBJ or STL.	Kein Netz. Form wählen oder OBJ oder STL importieren.
 No path from %d to %d	Kein Pfad von %d nach %d
 Nodes %d, leaves %d	Knoten %d, Blätter %d
 Normal	Normal
@@ -194,8 +192,6 @@ Out of group	Aus Gruppe
 Out of memory	Speicher voll
 Outline	Umriss
 PNG or BMP file.	PNG- oder BMP-Datei.
-PNG, BMP or ATHL file.	PNG-, BMP- oder ATHL-Datei.
-PNG, BMP, PPM or ATHL (layers) file.	PNG-, BMP-, PPM- oder ATHL-Datei (Ebenen).
 Pan	Schieben
 Paste	Einfügen
 Paste From...	Einfügen aus...
@@ -222,7 +218,6 @@ Rect	Rechteck
 Redo	Wiederh.
 Regions	Regionen
 Regions colored with %d colors	Regionen mit %d Farben gefärbt
-Remove	Entfernen
 Repeat	Wiederholen
 Resolution	Auflösung
 Rotate	Drehen
@@ -311,3 +306,73 @@ shape	Form
 sides	Seiten
 untitled	unbenannt
 yes	ja
+Left: use tool. Right: orbit. Wheel: zoom.	Links: Werkzeug. Rechts: drehen. Rad: Zoom.
+Analyze	Analysieren
+Axis	Achse
+Back to scene	Zurück zur Szene
+Center	Zentrieren
+Connector	Verbinder
+Drag from one node to another	Von einem Knoten zum anderen ziehen
+Export OBJ	OBJ exportieren
+Export...	Exportieren...
+Free	Frei
+Gravity	Schwerkraft
+Grid	Raster
+Ground	Boden
+Guide	Lenken
+Load scene	Szene laden
+Load...	Laden...
+Mass	Masse
+Move	Bewegen
+OBJ, STL or a DolDoc file with a mesh sprite.	OBJ, STL oder eine DolDoc-Datei mit Netz-Sprite.
+Pin	Fixieren
+Reset	Zurücksetzen
+Rocket	Rakete
+Run	Start
+Save scene	Szene speichern
+Save...	Speichern...
+Scene	Szene
+Scene is full	Szene ist voll
+Scene text file.	Szenen-Textdatei.
+Select an object first	Zuerst ein Objekt wählen
+Snap	Einrasten
+Spring	Feder
+Step	Schritt
+Stop	Stopp
+Target hit	Ziel getroffen
+Thruster	Triebwerk
+X	X
+Y	Y
+Z	Z
+Restart to apply the new scale	Neu starten, um die Skalierung anzuwenden
+Brushes	Pinsel
+Clipboard	Ablage
+More	Mehr
+Shapes	Formen
+Size	Größe
+%d x %d px, %d layers	%d x %d px, %d Ebenen
+Add note...	Notiz hinzufügen...
+Another job is still running	Ein anderer Auftrag läuft noch
+Back	Zurück
+Cannot save (dd, png, bmp, ppm, athl)	Speichern nicht möglich (dd, png, bmp, ppm, athl)
+Command	Befehl
+DD (document), PNG, BMP, PPM or ATHL file.	DD- (Dokument), PNG-, BMP-, PPM- oder ATHL-Datei.
+DD, PNG, BMP or ATHL file.	DD-, PNG-, BMP- oder ATHL-Datei.
+Document	Dokument
+GTK 3 is not available	GTK 3 ist nicht verfügbar
+GTK dialog failed	GTK-Dialog fehlgeschlagen
+GTK file dialogs	GTK-Dateidialoge
+GTK print...	GTK-Druck...
+Link not available: %.100s	Link nicht verfügbar: %.100s
+Manual	Handbuch
+Paint	Malen
+Print	Drucken
+Print...	Drucken...
+Printing failed	Drucken fehlgeschlagen
+Printing...	Druckt...
+Scale: auto	Skalierung: auto
+Scale: 1x	Skalierung: 1x
+Scale: 2x	Skalierung: 2x
+Scale: 3x	Skalierung: 3x
+Sent to the printer	An den Drucker gesendet
+The note is saved in the document.	Die Notiz wird im Dokument gespeichert.

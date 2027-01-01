@@ -2,6 +2,7 @@
 /* SPDX-License-Identifier: GPL-3.0-or-later */
 
 #include "app_internal.h"
+#include "scene.h"
 
 #include <math.h>
 #include <stdio.h>
@@ -46,6 +47,7 @@ void ms_init(MeshState *ms)
     ms->style = MSTYLE_BOTH;
     ms->pick[0] = ms->pick[1] = ms->hot_face = -1;
     graph_init(&ms->edges, false);
+    ms->scene = scene_new();
 }
 
 void ms_free(MeshState *ms)
@@ -53,6 +55,8 @@ void ms_free(MeshState *ms)
     release_mesh(ms);
     img_free(ms->render);
     ms->render = NULL;
+    scene_free(ms->scene);
+    ms->scene = NULL;
 }
 
 static void analyze(MeshState *ms)
@@ -71,7 +75,7 @@ static void analyze(MeshState *ms)
     ms->dirty = true;
 }
 
-static void install(App *app, Mesh *m, const char *name)
+void mesh_install(App *app, Mesh *m, const char *name)
 {
     MeshState *ms = &app->ms;
     bvh_free(ms->bvh);
@@ -91,7 +95,7 @@ void mesh_prim(App *app, int prim)
         snprintf(app->message, sizeof app->message, "%s", _("Out of memory"));
         return;
     }
-    install(app, m, mesh_prim_names[prim]);
+    mesh_install(app, m, mesh_prim_names[prim]);
 }
 
 bool mesh_import(App *app, const char *path)
@@ -104,7 +108,7 @@ bool mesh_import(App *app, const char *path)
     }
     mesh_normalize(m);
     const char *slash = strrchr(path, '/');
-    install(app, m, slash ? slash + 1 : path);
+    mesh_install(app, m, slash ? slash + 1 : path);
     snprintf(app->message, sizeof app->message, _("Imported %.60s"), app->ms.name);
     return true;
 }
@@ -260,9 +264,8 @@ void mesh_pointer(App *app, PointerPhase phase, Point p, int button, unsigned mo
     (void)mods;
     MeshState *ms = &app->ms;
     if (!ms->mesh) {
-        if (phase == PTR_DOWN)
-            mesh_prim(app, MESH_CUBE);
-        app->down = false;
+        if (ms->scene)
+            scene_pointer_app(app, phase, p, button, mods);
         return;
     }
     if (phase == PTR_DOWN) {
@@ -288,7 +291,7 @@ void mesh_pointer(App *app, PointerPhase phase, Point p, int button, unsigned mo
 void app_mesh_refresh(App *app)
 {
     MeshState *ms = &app->ms;
-    if (!ms->mesh || !ms->dirty)
+    if ((!ms->mesh && !ms->scene) || !ms->dirty)
         return;
     if (!ms->render || ms->render->w != app->doc.w || ms->render->h != app->doc.h) {
         img_free(ms->render);
@@ -296,6 +299,11 @@ void app_mesh_refresh(App *app)
     }
     if (!ms->render)
         return;
+    if (!ms->mesh) {
+        scene_render(ms->scene, ms->render);
+        ms->dirty = false;
+        return;
+    }
     uint32_t base = 0xff000000u | (app->fg & 0xffffffu);
     unsigned luma = (base >> 16 & 255) + (base >> 8 & 255) * 2 + (base & 255);
     if (luma < 200)

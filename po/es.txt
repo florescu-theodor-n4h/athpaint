@@ -38,7 +38,6 @@ Cancel	Cancelar
 Cannot color regions	No se pueden colorear las regiones
 Cannot import: %.80s	No se puede importar: %.80s
 Cannot open %.120s	No se puede abrir %.120s
-Cannot save (png, bmp, ppm, athl)	No se puede guardar (png, bmp, ppm, athl)
 Cannot write %.120s	No se puede escribir %.120s
 Cannot write GIF: %.80s	No se puede escribir el GIF: %.80s
 Canvas size and print resolution.	Tamaño del lienzo y resolución de impresión.
@@ -170,7 +169,6 @@ New layer	Capa nueva
 New...	Nuevo...
 Ngon	N-gono
 No mesh loaded	Ninguna malla cargada
-No mesh. Pick a shape or import OBJ or STL.	Sin malla. Elija una forma o importe OBJ o STL.
 No path from %d to %d	No hay camino de %d a %d
 Nodes %d, leaves %d	Nodos %d, hojas %d
 Normal	Normal
@@ -194,8 +192,6 @@ Out of group	Fuera del grupo
 Out of memory	Memoria agotada
 Outline	Contorno
 PNG or BMP file.	Archivo PNG o BMP.
-PNG, BMP or ATHL file.	Archivo PNG, BMP o ATHL.
-PNG, BMP, PPM or ATHL (layers) file.	Archivo PNG, BMP, PPM o ATHL (capas).
 Pan	Mover
 Paste	Pegar
 Paste From...	Pegar desde...
@@ -222,7 +218,6 @@ Rect	Rectáng.
 Redo	Rehacer
 Regions	Regiones
 Regions colored with %d colors	Regiones coloreadas con %d colores
-Remove	Quitar
 Repeat	Repetir
 Resolution	Resolución
 Rotate	Girar
@@ -311,3 +306,73 @@ shape	forma
 sides	lados
 untitled	sin título
 yes	sí
+Left: use tool. Right: orbit. Wheel: zoom.	Izquierdo: herramienta. Derecho: girar. Rueda: zoom.
+Analyze	Analizar
+Axis	Eje
+Back to scene	Volver a la escena
+Center	Centrar
+Connector	Conector
+Drag from one node to another	Arrastre de un nodo a otro
+Export OBJ	Exportar OBJ
+Export...	Exportar...
+Free	Libre
+Gravity	Gravedad
+Grid	Rejilla
+Ground	Suelo
+Guide	Guiar
+Load scene	Cargar escena
+Load...	Cargar...
+Mass	Masa
+Move	Mover
+OBJ, STL or a DolDoc file with a mesh sprite.	OBJ, STL o un archivo DolDoc con una malla.
+Pin	Fijar
+Reset	Reiniciar
+Rocket	Cohete
+Run	Iniciar
+Save scene	Guardar escena
+Save...	Guardar...
+Scene	Escena
+Scene is full	La escena está llena
+Scene text file.	Archivo de texto de escena.
+Select an object first	Seleccione primero un objeto
+Snap	Ajustar
+Spring	Muelle
+Step	Paso
+Stop	Parar
+Target hit	Blanco alcanzado
+Thruster	Propulsor
+X	X
+Y	Y
+Z	Z
+Restart to apply the new scale	Reinicie para aplicar la nueva escala
+Brushes	Pinceles
+Clipboard	Portapapeles
+More	Más
+Shapes	Formas
+Size	Tamaño
+%d x %d px, %d layers	%d x %d px, %d capas
+Add note...	Añadir nota...
+Another job is still running	Otra tarea sigue en marcha
+Back	Atrás
+Cannot save (dd, png, bmp, ppm, athl)	No se puede guardar (dd, png, bmp, ppm, athl)
+Command	Orden
+DD (document), PNG, BMP, PPM or ATHL file.	Archivo DD (documento), PNG, BMP, PPM o ATHL.
+DD, PNG, BMP or ATHL file.	Archivo DD, PNG, BMP o ATHL.
+Document	Documento
+GTK 3 is not available	GTK 3 no está disponible
+GTK dialog failed	Falló el diálogo GTK
+GTK file dialogs	Diálogos de archivo GTK
+GTK print...	Imprimir con GTK...
+Link not available: %.100s	Enlace no disponible: %.100s
+Manual	Manual
+Paint	Pintar
+Print	Imprimir
+Print...	Imprimir...
+Printing failed	Falló la impresión
+Printing...	Imprimiendo...
+Scale: auto	Escala: automática
+Scale: 1x	Escala: 1x
+Scale: 2x	Escala: 2x
+Scale: 3x	Escala: 3x
+Sent to the printer	Enviado a la impresora
+The note is saved in the document.	La nota se guarda en el documento.

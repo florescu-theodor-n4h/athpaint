@@ -5,6 +5,7 @@
 #include "app_internal.h"
 #include "config.h"
 #include "gif.h"
+#include "help.h"
 #include "io.h"
 #include "pixgraph.h"
 #include "script.h"
@@ -73,6 +74,7 @@ bool app_init(App *app, int w, int h)
     app->zoom = 1;
     app->rulers = true;
     app->dpi = 96;
+    snprintf(app->print_command, sizeof app->print_command, "lp");
     app->view_w = 640;
     app->view_h = 480;
     app->docks[PANEL_TOOLS] = (Dock){DOCK_LEFT, true, 60, 60, 0};
@@ -100,6 +102,9 @@ static void drop_selection(App *app)
 
 void app_free(App *app)
 {
+    help_close(app);
+    job_abort(&app->job);
+    free(app->notes);
     drop_selection(app);
     free_doc_ptr(app->stack_before);
     hist_free(&app->hist);
@@ -522,6 +527,7 @@ static void select_pointer(App *app, PointerPhase phase, Point p, unsigned mods)
 static void open_dialog(App *app, Command cmd, const char *title, const char *message)
 {
     memset(&app->dialog, 0, sizeof app->dialog);
+    app->ribbon_open = 0;
     app->down = false;
     app->dialog.active = true;
     app->dialog.command = cmd;
@@ -664,10 +670,13 @@ void app_pointer(App *app, PointerPhase phase, int x, int y, int button, unsigne
     }
 }
 
-void app_tick(App *app)
+bool app_tick(App *app)
 {
-    if (app->down && app->tool == TOOL_AIRBRUSH && !app->dialog.active)
+    if (app->dialog.active)
+        return false;
+    if (app->down && app->tool == TOOL_AIRBRUSH)
         stroke(app, app->last, app->last);
+    return scene_tick(app, 0.033);
 }
 
 void app_zoom_to(App *app, int zoom, int view_x, int view_y)
@@ -706,10 +715,28 @@ static void reset_history(App *app)
     view_clamp(app);
 }
 
+static void set_notes(App *app, char *notes)
+{
+    free(app->notes);
+    app->notes = notes;
+}
+
 bool app_open(App *app, const char *path)
 {
     app_finish_pending(app);
-    if (has_ext(path, ".athl")) {
+    char *notes = NULL;
+    if (has_ext(path, ".dd")) {
+        bool has_drawing;
+        Doc *d = dd_read(path, &notes, &has_drawing);
+        if (!d) {
+            if (!has_drawing && help_open_file(app, path))
+                return true;
+            snprintf(app->message, sizeof app->message, _("Cannot open %.120s"), path);
+            return false;
+        }
+        drop_selection(app);
+        doc_replace(&app->doc, d);
+    } else if (has_ext(path, ".athl")) {
         Doc *d = doc_load(path);
         if (!d) {
             snprintf(app->message, sizeof app->message, _("Cannot open %.120s"), path);
@@ -731,7 +758,12 @@ bool app_open(App *app, const char *path)
         app->doc = fresh;
     }
     reset_history(app);
+    set_notes(app, notes);
     snprintf(app->path, sizeof app->path, "%s", path);
+    if (has_ext(path, ".dd"))
+        help_open_home(app);
+    else
+        help_close(app);
     snprintf(app->message, sizeof app->message, _("Opened %.120s"), path);
     return true;
 }
@@ -740,13 +772,15 @@ bool app_save(App *app, const char *path)
 {
     app_finish_pending(app);
     bool ok;
-    if (has_ext(path, ".athl")) {
+    if (has_ext(path, ".dd")) {
+        ok = dd_save(app, path);
+    } else if (has_ext(path, ".athl")) {
         ok = doc_save(&app->doc, path);
     } else {
         ok = io_save(app_flat(app), path);
     }
     if (!ok) {
-        snprintf(app->message, sizeof app->message, "%s", _("Cannot save (png, bmp, ppm, athl)"));
+        snprintf(app->message, sizeof app->message, "%s", _("Cannot save (dd, png, bmp, ppm, athl)"));
         return false;
     }
     snprintf(app->path, sizeof app->path, "%s", path);
@@ -1066,6 +1100,166 @@ static void export_gif(App *app, const char *path, double delay_ms, bool cumulat
     img_free(acc);
 }
 
+static void save_settings(App *app)
+{
+    if (!config_save(app))
+        snprintf(app->message, sizeof app->message, "%s", _("Cannot save settings"));
+}
+
+static const char print_presets[DIALOG_CHOICES][24] = {
+    "lp", "lpr", "lp -o fit-to-page", "lp -d PDF", "lpr -P PDF",
+};
+
+static void print_dialog(App *app)
+{
+    char msg[200];
+    snprintf(msg, sizeof msg, _("PostScript at true size: %.2f x %.2f cm at %g DPI."),
+             app->doc.w / units_px(UNIT_CM, app->dpi), app->doc.h / units_px(UNIT_CM, app->dpi),
+             app->dpi);
+    open_dialog(app, CMD_PRINTDLG, _("Print"), msg);
+    add_field(app, _("Command"), app->print_command);
+    Dialog *d = &app->dialog;
+    d->nchoices = DIALOG_CHOICES;
+    for (int i = 0; i < DIALOG_CHOICES; i++)
+        snprintf(d->choices[i], sizeof d->choices[i], "%.23s", print_presets[i]);
+    if (job_gtk_available())
+        snprintf(d->extra, sizeof d->extra, "%s", _("GTK print..."));
+}
+
+static bool job_busy(App *app)
+{
+    if (app->job.kind == JOB_NONE)
+        return false;
+    snprintf(app->message, sizeof app->message, "%s", _("Another job is still running"));
+    return true;
+}
+
+static void send_to_printer(App *app, const char *command)
+{
+    if (!command[0]) {
+        snprintf(app->message, sizeof app->message, "%s", _("Invalid value, nothing changed"));
+        return;
+    }
+    snprintf(app->print_command, sizeof app->print_command, "%s", command);
+    save_settings(app);
+    if (job_busy(app))
+        return;
+    const char *dir = getenv("TMPDIR");
+    char file[512];
+    int n = snprintf(file, sizeof file, "%s/athpaint-XXXXXX", dir && dir[0] ? dir : "/tmp");
+    int fd = n > 0 && (size_t)n < sizeof file ? mkstemp(file) : -1;
+    if (fd >= 0)
+        close(fd);
+    app_finish_pending(app);
+    if (fd < 0 || !io_save_postscript(app_flat(app), file, app->dpi) ||
+        !job_print_command(&app->job, app->print_command, file)) {
+        if (fd >= 0)
+            remove(file);
+        snprintf(app->message, sizeof app->message, "%s", _("Printing failed"));
+        return;
+    }
+    snprintf(app->message, sizeof app->message, "%s", _("Printing..."));
+}
+
+static bool gtk_file_dialog(App *app, bool save)
+{
+    if (!app->gtk_dialogs || !job_gtk_available() || job_busy(app))
+        return false;
+    const char *current = app->path[0] ? app->path : save ? "untitled.DD" : "";
+    return job_gtk_file(&app->job, save, save ? _("Save as") : _("Open"), current);
+}
+
+static void save_as_dialog(App *app)
+{
+    path_dialog(app, CMD_SAVEAS, _("Save as"),
+                _("DD (document), PNG, BMP, PPM or ATHL file."),
+                app->path[0] ? app->path : "untitled.DD");
+}
+
+static void open_file_dialog(App *app, const char *path)
+{
+    path_dialog(app, CMD_OPEN, _("Open"),
+                app->modified ? _("Unsaved changes will be lost.")
+                              : _("DD, PNG, BMP or ATHL file."),
+                path);
+}
+
+bool app_poll_job(App *app)
+{
+    if (app->job.kind == JOB_NONE || app->dialog.active)
+        return false;
+    JobState state = job_poll(&app->job);
+    if (state == JOB_RUNNING)
+        return false;
+    JobKind kind = app->job.kind;
+    app->job.kind = JOB_NONE;
+    if (state == JOB_CANCELLED)
+        return false;
+    if (state == JOB_FAILED) {
+        snprintf(app->message, sizeof app->message, "%s",
+                 kind == JOB_GTK_OPEN || kind == JOB_GTK_SAVE ? _("GTK dialog failed")
+                                                              : _("Printing failed"));
+    } else if (kind == JOB_GTK_SAVE) {
+        app_save(app, app->job.out);
+    } else if (kind == JOB_GTK_OPEN) {
+        if (app->modified)
+            open_file_dialog(app, app->job.out);
+        else
+            app_open(app, app->job.out);
+    } else {
+        snprintf(app->message, sizeof app->message, "%s", _("Sent to the printer"));
+    }
+    return true;
+}
+
+void app_dialog_choose(App *app, int choice)
+{
+    Dialog *d = &app->dialog;
+    if (d->active && choice >= 0 && choice < d->nchoices && d->nfields)
+        snprintf(d->values[0], sizeof d->values[0], "%s", d->choices[choice]);
+}
+
+void app_dialog_extra(App *app)
+{
+    Dialog *d = &app->dialog;
+    if (!d->active || !d->extra[0] || d->command != CMD_PRINTDLG)
+        return;
+    d->active = false;
+    if (job_busy(app))
+        return;
+    app_finish_pending(app);
+    if (!job_gtk_print(&app->job, app_flat(app), app->dpi))
+        snprintf(app->message, sizeof app->message, "%s", _("Printing failed"));
+}
+
+void app_resize_canvas(App *app, int w, int h)
+{
+    w = w < 1 ? 1 : w > IMG_MAX_SIDE ? IMG_MAX_SIDE : w;
+    h = h < 1 ? 1 : h > IMG_MAX_SIDE ? IMG_MAX_SIDE : h;
+    if (w == app->doc.w && h == app->doc.h)
+        return;
+    app_finish_pending(app);
+    if (app_stack_begin(app) && doc_resize(&app->doc, w, h, app->bg))
+        app_stack_end(app, "Attributes");
+    else
+        stack_abort(app);
+    view_clamp(app);
+}
+
+static void layer_opacity(App *app, int opacity)
+{
+    Layer *a = app->doc.active;
+    opacity = opacity < 0 ? 0 : opacity > 100 ? 100 : opacity;
+    if (!a || a->opacity == opacity)
+        return;
+    app_finish_pending(app);
+    a = app->doc.active;
+    if (!app_stack_begin(app))
+        return;
+    a->opacity = opacity;
+    app_stack_end(app, "Opacity");
+}
+
 void app_command(App *app, Command cmd, int arg)
 {
     if (app->dialog.active)
@@ -1076,6 +1270,7 @@ void app_command(App *app, Command cmd, int arg)
         if (arg < 0 || arg >= TOOL_COUNT || (Tool)arg == app->tool)
             break;
         app_finish_pending(app);
+        help_close(app);
         app->prev_tool = app->tool;
         app->tool = (Tool)arg;
         if (app->tool == TOOL_GRAPH)
@@ -1121,21 +1316,18 @@ void app_command(App *app, Command cmd, int arg)
         break;
     case CMD_OPEN:
         app_finish_pending(app);
-        path_dialog(app, CMD_OPEN, _("Open"),
-                    app->modified ? _("Unsaved changes will be lost.")
-                                  : _("PNG, BMP or ATHL file."),
-                    app->path);
+        if (!gtk_file_dialog(app, false))
+            open_file_dialog(app, app->path);
         break;
     case CMD_SAVE:
         if (app->path[0])
             app_save(app, app->path);
-        else
-            path_dialog(app, CMD_SAVEAS, _("Save as"), _("PNG, BMP, PPM or ATHL (layers) file."),
-                        "untitled.png");
+        else if (!gtk_file_dialog(app, true))
+            save_as_dialog(app);
         break;
     case CMD_SAVEAS:
-        path_dialog(app, CMD_SAVEAS, _("Save as"), _("PNG, BMP, PPM or ATHL (layers) file."),
-                    app->path[0] ? app->path : "untitled.png");
+        if (!gtk_file_dialog(app, true))
+            save_as_dialog(app);
         break;
     case CMD_EXPORTGIF:
         open_dialog(app, CMD_EXPORTGIF, _("Export GIF"),
@@ -1305,8 +1497,38 @@ void app_command(App *app, Command cmd, int arg)
         if (arg < 0 || arg >= THEME_COUNT)
             break;
         app->theme = (Theme)arg;
-        if (!config_save(app))
-            snprintf(app->message, sizeof app->message, "%s", _("Cannot save settings"));
+        save_settings(app);
+        break;
+    case CMD_PRINTDLG:
+        app_finish_pending(app);
+        print_dialog(app);
+        break;
+    case CMD_GTKFILES:
+        if (!app->gtk_dialogs && !job_gtk_available()) {
+            snprintf(app->message, sizeof app->message, "%s", _("GTK 3 is not available"));
+            break;
+        }
+        app->gtk_dialogs = !app->gtk_dialogs;
+        save_settings(app);
+        break;
+    case CMD_SCALE:
+        if (arg < 0 || arg > SCALE_MAX)
+            break;
+        app->ui_scale = arg;
+        save_settings(app);
+        break;
+    case CMD_LAYER_OPACITY:
+        layer_opacity(app, arg);
+        break;
+    case CMD_MANUAL:
+        help_open_manual(app, NULL);
+        break;
+    case CMD_DOCUMENT:
+        help_open_home(app);
+        break;
+    case CMD_NOTE:
+        open_dialog(app, CMD_NOTE, _("Add note..."), _("The note is saved in the document."));
+        add_field(app, _("Text"), "");
         break;
     case CMD_KEYS:
         app_info(app, _("Keys"),
@@ -1417,6 +1639,31 @@ void app_command(App *app, Command cmd, int arg)
     case CMD_MESH_OP:
         mesh_op(app, (MeshOp)arg);
         break;
+    case CMD_SCENE_TOOL:
+        scene_select_tool(app, arg);
+        break;
+    case CMD_SCENE_ADD:
+        scene_add(app, arg);
+        break;
+    case CMD_SCENE_OP:
+        if (arg == SOP_IMPORT || arg == SOP_SAVE || arg == SOP_LOAD || arg == SOP_EXPORT) {
+            app->ms.file_op = (SceneOp)arg;
+            if (arg == SOP_IMPORT)
+                path_dialog(app, CMD_SCENE_OP, _("Import mesh"),
+                            _("OBJ, STL or a DolDoc file with a mesh sprite."), "");
+            else if (arg == SOP_SAVE)
+                path_dialog(app, CMD_SCENE_OP, _("Save scene"), _("Scene text file."),
+                            "scene.ascene");
+            else if (arg == SOP_LOAD)
+                path_dialog(app, CMD_SCENE_OP, _("Load scene"), _("Scene text file."),
+                            "scene.ascene");
+            else
+                path_dialog(app, CMD_SCENE_OP, _("Export OBJ"), _("OBJ or STL file."),
+                            "scene.obj");
+        } else {
+            scene_op(app, (SceneOp)arg);
+        }
+        break;
     case CMD_LANG:
         l10n_set(l10n_lang_code(arg));
         break;
@@ -1458,7 +1705,10 @@ static bool must_confirm_overwrite(App *app)
 {
     Command cmd = app->dialog.command;
     const char *path = app->dialog.values[0];
-    if (cmd != CMD_SAVEAS && cmd != CMD_PRINT && cmd != CMD_COPYTO && cmd != CMD_EXPORTGIF)
+    bool writes = cmd == CMD_SCENE_OP &&
+                  (app->ms.file_op == SOP_SAVE || app->ms.file_op == SOP_EXPORT);
+    if (cmd != CMD_SAVEAS && cmd != CMD_PRINT && cmd != CMD_COPYTO && cmd != CMD_EXPORTGIF &&
+        !writes)
         return false;
     if (!strcmp(path, app->path) || !strcmp(path, app->confirmed) || access(path, F_OK) != 0)
         return false;
@@ -1507,6 +1757,7 @@ void app_dialog_submit(App *app)
             app->doc = fresh;
             app->path[0] = 0;
             reset_history(app);
+            set_notes(app, NULL);
         } else {
             app->dpi = c;
             if ((int)a != app->doc.w || (int)b != app->doc.h) {
@@ -1532,6 +1783,32 @@ void app_dialog_submit(App *app)
                                                                    : _("Cannot write %.120s"),
                  path);
         break;
+    case CMD_PRINTDLG:
+        send_to_printer(app, path);
+        break;
+    case CMD_NOTE: {
+        if (!path[0])
+            break;
+        size_t old = app->notes ? strlen(app->notes) : 0;
+        size_t need = old + strlen(path) * 2 + 2;
+        char *grown = need < 65536 ? realloc(app->notes, need) : NULL;
+        if (!grown) {
+            snprintf(app->message, sizeof app->message, "%s", _("Out of memory"));
+            break;
+        }
+        char *at = grown + old;
+        for (const char *p = path; *p; p++) {
+            if (*p == '$')
+                *at++ = '$';
+            *at++ = *p;
+        }
+        *at++ = '\n';
+        *at = 0;
+        app->notes = grown;
+        app->saved_id = -1;
+        app->modified = true;
+        break;
+    }
     case CMD_EXPORTGIF:
         bad = !parse_number(d.values[1], 20, 60000, &a) || !parse_number(d.values[2], 0, 1, &b);
         if (!bad)
@@ -1555,6 +1832,9 @@ void app_dialog_submit(App *app)
         img_free(img);
         break;
     }
+    case CMD_SCENE_OP:
+        scene_file(app, app->ms.file_op, path);
+        break;
     case CMD_MESH_IMPORT:
         mesh_import(app, path);
         break;
@@ -1615,12 +1895,22 @@ void app_key(App *app, int key, unsigned mods)
             app_dialog_submit(app);
         return;
     }
+    if (key == KEY_ESCAPE && app->ribbon_open) {
+        app->ribbon_open = 0;
+        return;
+    }
+    if (!(mods & MOD_CTRL) && help_key(app, key))
+        return;
+    if (!(mods & MOD_CTRL) && scene_key(app, key))
+        return;
+    if ((mods & MOD_CTRL) && key < 0x100 && tolower(key) == 's' && help_save(app))
+        return;
     if (mods & MOD_CTRL) {
         static const struct {
             char key;
             Command cmd;
         } map[] = {
-            {'n', CMD_NEW},    {'o', CMD_OPEN},      {'s', CMD_SAVE},  {'p', CMD_PRINT},
+            {'n', CMD_NEW},    {'o', CMD_OPEN},      {'s', CMD_SAVE},  {'p', CMD_PRINTDLG},
             {'q', CMD_QUIT},   {'z', CMD_UNDO},      {'y', CMD_REDO},  {'x', CMD_CUT},
             {'c', CMD_COPY},   {'v', CMD_PASTE},     {'a', CMD_SELECTALL},
             {'i', CMD_INVERT}, {'g', CMD_PIXELGRID}, {'r', CMD_RULERS}, {'u', CMD_UNIT},

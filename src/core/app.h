@@ -8,6 +8,7 @@
 #include "draw.h"
 #include "graph.h"
 #include "hist.h"
+#include "job.h"
 #include "l10n.h"
 #include "layers.h"
 #include "mesh.h"
@@ -52,8 +53,15 @@ typedef enum {
     CMD_HIST_GOTO, CMD_SIDES, CMD_GRADMODE,
     CMD_GRAPH_ALGO, CMD_GRAPH_CLEAR, CMD_GRAPH_DIRECTED, CMD_GRAPH_STAMP, CMD_REGIONS, CMD_MAZE,
     CMD_MESH_PRIM, CMD_MESH_IMPORT, CMD_MESH_OP, CMD_LANG,
-    CMD_THEME
+    CMD_THEME, CMD_PRINTDLG, CMD_GTKFILES, CMD_SCALE, CMD_LAYER_OPACITY, CMD_MANUAL,
+    CMD_DOCUMENT, CMD_NOTE, CMD_SCENE_TOOL, CMD_SCENE_ADD, CMD_SCENE_OP
 } Command;
+
+typedef enum {
+    SOP_RUN, SOP_STEP, SOP_RESET, SOP_AXIS, SOP_SNAP, SOP_GRAVITY, SOP_GROUND, SOP_GRID,
+    SOP_PERSP, SOP_PIN, SOP_GUIDE, SOP_CENTER, SOP_DUPLICATE, SOP_DELETE, SOP_CLEAR,
+    SOP_INSPECT, SOP_STAMP, SOP_IMPORT, SOP_SAVE, SOP_LOAD, SOP_EXPORT, SOP_COUNT
+} SceneOp;
 
 typedef enum { THEME_CLASSIC, THEME_RIBBON, THEME_COUNT } Theme;
 
@@ -62,6 +70,8 @@ enum { KEY_ESCAPE = 0x100, KEY_ENTER, KEY_DELETE, KEY_LEFT, KEY_RIGHT, KEY_UP, K
 typedef enum { PTR_DOWN, PTR_DRAG, PTR_UP, PTR_MOVE } PointerPhase;
 
 #define DIALOG_FIELDS 4
+#define DIALOG_CHOICES 5
+#define SCALE_MAX 3
 #define PALETTE_SIZE 28
 #define HIST_LIMIT ((size_t)96 << 20)
 #define POLY_MAX 512
@@ -74,6 +84,9 @@ typedef struct {
     int nfields;
     char labels[DIALOG_FIELDS][32];
     char values[DIALOG_FIELDS][256];
+    int nchoices;
+    char choices[DIALOG_CHOICES][64];
+    char extra[48];
     bool icon;
 } Dialog;
 
@@ -128,7 +141,12 @@ typedef struct {
     bool moved;
     char name[48];
     char info_text[96];
+    struct Scene *scene;
+    SceneOp file_op;
+    unsigned held;
 } MeshState;
+
+typedef struct Help Help;
 
 typedef struct App {
     Doc doc;
@@ -190,7 +208,14 @@ typedef struct App {
     Command repeat;
     Command pending;
     Theme theme;
+    int ribbon_open;
     char config_path[512];
+    char print_command[256];
+    bool gtk_dialogs;
+    int ui_scale;
+    Help *help;
+    char *notes;
+    Job job;
 } App;
 
 extern const char *const tool_names[TOOL_COUNT];
@@ -202,7 +227,11 @@ void app_command(App *app, Command cmd, int arg);
 void app_dialog_submit(App *app);
 void app_dialog_cancel(App *app);
 void app_pointer(App *app, PointerPhase phase, int x, int y, int button, unsigned mods);
-void app_tick(App *app);
+bool app_tick(App *app);
+bool app_poll_job(App *app);
+void app_dialog_choose(App *app, int choice);
+void app_dialog_extra(App *app);
+void app_resize_canvas(App *app, int w, int h);
 void app_key(App *app, int key, unsigned mods);
 bool app_open(App *app, const char *path);
 bool app_save(App *app, const char *path);
@@ -217,6 +246,7 @@ void app_info(App *app, const char *title, const char *message);
 void app_sync(App *app);
 const Image *app_flat(App *app);
 void app_mesh_refresh(App *app);
+bool app_scene_active(const App *app);
 void graph_draw(const GraphState *gs, Image *dst, int ox, int oy, int zoom, bool markers);
 uint32_t app_erase_color(const App *app);
 

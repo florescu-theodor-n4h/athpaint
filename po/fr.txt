@@ -38,7 +38,6 @@ Cancel	Annuler
 Cannot color regions	Impossible de colorier les régions
 Cannot import: %.80s	Import impossible : %.80s
 Cannot open %.120s	Impossible d'ouvrir %.120s
-Cannot save (png, bmp, ppm, athl)	Enregistrement impossible (png, bmp, ppm, athl)
 Cannot write %.120s	Impossible d'écrire %.120s
 Cannot write GIF: %.80s	Impossible d'écrire le GIF : %.80s
 Canvas size and print resolution.	Taille de la toile et résolution d'impression.
@@ -170,7 +169,6 @@ New layer	Nouveau calque
 New...	Nouveau...
 Ngon	N-gone
 No mesh loaded	Aucun maillage chargé
-No mesh. Pick a shape or import OBJ or STL.	Aucun maillage. Choisissez une forme ou importez un OBJ ou STL.
 No path from %d to %d	Aucun chemin de %d à %d
 Nodes %d, leaves %d	Noeuds %d, feuilles %d
 Normal	Normal
@@ -194,8 +192,6 @@ Out of group	Hors du groupe
 Out of memory	Mémoire insuffisante
 Outline	Contour
 PNG or BMP file.	Fichier PNG ou BMP.
-PNG, BMP or ATHL file.	Fichier PNG, BMP ou ATHL.
-PNG, BMP, PPM or ATHL (layers) file.	Fichier PNG, BMP, PPM ou ATHL (calques).
 Pan	Déplacer
 Paste	Coller
 Paste From...	Coller depuis...
@@ -222,7 +218,6 @@ Rect	Rectangle
 Redo	Rétablir
 Regions	Régions
 Regions colored with %d colors	Régions coloriées avec %d couleurs
-Remove	Retirer
 Repeat	Répéter
 Resolution	Résolution
 Rotate	Pivoter
@@ -311,3 +306,73 @@ shape	forme
 sides	côtés
 untitled	sans titre
 yes	oui
+Left: use tool. Right: orbit. Wheel: zoom.	Gauche : outil. Droit : tourner. Molette : zoom.
+Analyze	Analyser
+Axis	Axe
+Back to scene	Retour à la scène
+Center	Centrer
+Connector	Connecteur
+Drag from one node to another	Glissez d'un noeud à un autre
+Export OBJ	Exporter en OBJ
+Export...	Exporter...
+Free	Libre
+Gravity	Gravité
+Grid	Grille
+Ground	Sol
+Guide	Guidage
+Load scene	Charger la scène
+Load...	Charger...
+Mass	Masse
+Move	Déplacer
+OBJ, STL or a DolDoc file with a mesh sprite.	OBJ, STL ou un fichier DolDoc avec un maillage.
+Pin	Fixer
+Reset	Réinit.
+Rocket	Fusée
+Run	Lancer
+Save scene	Enregistrer la scène
+Save...	Enregistrer...
+Scene	Scène
+Scene is full	La scène est pleine
+Scene text file.	Fichier texte de scène.
+Select an object first	Sélectionnez d'abord un objet
+Snap	Aimanter
+Spring	Ressort
+Step	Pas
+Stop	Arrêter
+Target hit	Cible touchée
+Thruster	Propulseur
+X	X
+Y	Y
+Z	Z
+Restart to apply the new scale	Redémarrez pour appliquer la nouvelle échelle
+Brushes	Pinceaux
+Clipboard	Presse-papiers
+More	Plus
+Shapes	Formes
+Size	Taille
+%d x %d px, %d layers	%d x %d px, %d calques
+Add note...	Ajouter une note...
+Another job is still running	Une autre tâche est en cours
+Back	Retour
+Cannot save (dd, png, bmp, ppm, athl)	Enregistrement impossible (dd, png, bmp, ppm, athl)
+Command	Commande
+DD (document), PNG, BMP, PPM or ATHL file.	Fichier DD (document), PNG, BMP, PPM ou ATHL.
+DD, PNG, BMP or ATHL file.	Fichier DD, PNG, BMP ou ATHL.
+Document	Document
+GTK 3 is not available	GTK 3 n'est pas disponible
+GTK dialog failed	La boîte de dialogue GTK a échoué
+GTK file dialogs	Fichiers avec GTK
+GTK print...	Impression GTK...
+Link not available: %.100s	Lien indisponible : %.100s
+Manual	Manuel
+Paint	Dessin
+Print	Imprimer
+Print...	Imprimer...
+Printing failed	Échec de l'impression
+Printing...	Impression...
+Scale: auto	Échelle : auto
+Scale: 1x	Échelle : 1x
+Scale: 2x	Échelle : 2x
+Scale: 3x	Échelle : 3x
+Sent to the printer	Envoyé à l'imprimante
+The note is saved in the document.	La note est enregistrée dans le document.

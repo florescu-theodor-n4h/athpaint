@@ -20,7 +20,9 @@ AddressSanitizer crashes during its own startup on the development machine
 ## Layout
 
 See `docs/2-design.md`. Behaviour goes in `src/core`; frontends only show pixels,
-create widgets and forward input. Panel dragging and its dock hint live in
+create widgets and forward input. `src/doldoc` is the installable DolDoc library:
+keep it free of `src/core` includes and prefix its public names with `doldoc_`.
+The manual is in `help/*.DD`; list new pages in `meson.build`. Panel dragging and its dock hint live in
 `ui_drag_*`; both frontends just draw `App.drag.hint`.
 
 ## Conventions
@@ -59,6 +61,13 @@ create widgets and forward input. Panel dragging and its dock hint live in
 
 ## Pitfalls
 
+- `tools/catalog.lua` treats `const char *const name[] = {...}` and
+  `{"text", CMD_...}` as translatable strings; use `char name[][N]` or put the
+  command first for tables that are not shown.
+- GTK 3 is only used through `dlopen` in a forked child (`src/core/job.c`). Run
+  Valgrind with `ATHPAINT_NO_GTK=1`.
+- The frontends open the document screen at start; `--snapshot`, `--screenshot`,
+  `--selftest` and tests must not.
 - Only frontends call `config_load`; tests and `--selftest` must not read or
   write the user's settings.
 - Panel visibility for drawing and hit testing is `ui_panel_visible`, not

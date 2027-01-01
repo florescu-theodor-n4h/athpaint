@@ -330,23 +330,8 @@ void draw_replace_color(Image *img, int x, int y, int size, uint32_t from, uint3
 
 void draw_text(Image *img, int x, int y, const char *text, int scale, uint32_t color)
 {
-    int cx = x;
-    const char *p = text;
-    int cp;
-    while ((cp = utf8_next(&p)) != 0) {
-        if (cp == '\n') {
-            cx = x;
-            y += 8 * scale;
-            continue;
-        }
-        unsigned char g[5];
-        font_glyph_cp(cp, g);
-        for (int i = 0; i < 5; i++)
-            for (int j = 0; j < 8; j++)
-                if (g[i] >> j & 1)
-                    img_fill_rect(img, (Rect){cx + i * scale, y + j * scale, scale, scale}, color);
-        cx += 6 * scale;
-    }
+    DolDocImage surface = {img->w, img->h, img->px};
+    doldoc_draw_text(&surface, x, y, text, scale, color);
 }
 
 int draw_text_width(const char *text, int scale)

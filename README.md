@@ -9,15 +9,29 @@ widgets. One C11 core, two frontends:
 Highlights: all the jspaint tools, layer trees with groups and blend modes, a
 history tree, system clipboard, rulers in px/in/cm, dockable panels with a drop
 hint, a graph-theory tool, a simple 3D mesh mode, layer-to-GIF export, Lua
-drawings, and five languages.
+drawings, five languages, and TempleOS DolDoc documents as the native format,
+start screen and help manual.
+
+### Documents
+
+Without a file argument AthPaint opens on the drawing's document: the picture,
+links for New, Open, Save, Print and every tool, and your notes. Press Escape or
+click Paint to draw. File > Document brings it back and Help > Manual opens the
+manual.
+
+Save defaults to `.DD`, a DolDoc that holds the picture, all layers and the
+notes. Other `.DD` files open in the viewer. Text, colours, centring, indentation,
+trees, links, anchors, pictures, TempleOS sprites and forms are supported. `lua:`
+macros run in the drawing sandbox when clicked.
 
 ### Themes
 
 Pick one in the Settings menu:
 
 - **Classic text** (default): the Tools panel with text buttons.
-- **Ribbon icons**: a bar under the menu with 16-colour icons for files,
-  clipboard, undo and every tool. Hover to read the name in the status line.
+- **Ribbon icons**: captioned sections under the menu for clipboard, files and
+  tools, drop-down galleries for selection, brushes, shapes, size and more, and
+  the colour palette. It replaces the Tools and Colors panels.
 
 The choice is saved in `$XDG_CONFIG_HOME/athpaint/settings`, by default
 `~/.config/athpaint/settings`.
@@ -38,6 +52,26 @@ meson compile -C build
 
 Either frontend can be turned off with `-Dxaw=disabled` or `-Dwayland=disabled`.
 
+To install both programs and the DolDoc library under `/usr/local`:
+
+```sh
+sudo meson install -C build
+sudo ldconfig
+```
+
+### libdoldoc
+
+The DolDoc engine can be used on its own: `#include <doldoc.h>` and link with
+`pkg-config --cflags --libs doldoc`. It parses a document, lays it out to a
+width, draws it into an ARGB buffer, runs forms and saves without losing bytes.
+`doldoc_sprite.h` reads and writes TempleOS sprites, including 2D drawings and 3D
+meshes. Macros are passed to the host: AthPaint runs `lua:` ones in its sandbox,
+and `doldoc_set_compiler` is where a HolyC runtime would plug in.
+It can also be used as a Meson subproject (`dependency('doldoc')`). It is
+GPL-3.0-or-later, so programs that link it must be compatible with the GPL.
+
+GTK 3 is optional and only loaded at run time (`libgtk-3.so.0`).
+
 ## Run
 
 ```sh
@@ -49,8 +83,8 @@ build/src/wl/athpaint-wl   [--lang CODE] [--script FILE.lua] [--snapshot OUT.png
 or `LANG` unless `--lang` or the Help menu says otherwise (`en`, `ro`, `de`, `fr`,
 `es`).
 
-Files: PNG (with transparency), 24-bit BMP and PPM for flat images; `.athl` keeps
-all layers. Meshes: OBJ and STL (ASCII and binary).
+Files: DD (DolDoc with layers), PNG (with transparency), 24-bit BMP and PPM for
+flat images; `.athl` keeps all layers. Meshes: OBJ and STL (ASCII and binary).
 
 ## Using it
 
@@ -65,6 +99,8 @@ all layers. Meshes: OBJ and STL (ASCII and binary).
 | Copy a selection while dragging | Hold Ctrl |
 | Pan | Middle drag or the Pan tool; release to glide |
 | Scroll, scroll sideways, zoom | Wheel, Shift+wheel, Ctrl+wheel |
+| Resize the image | Drag its right edge, bottom edge or corner |
+| Change layer opacity | `-`, `+` or a preset in the Layers panel |
 | Change units (px, in, cm) | Click the ruler corner, or Ctrl+U |
 | Dock or float a panel | Drag its title; a yellow frame shows the target edge |
 | Hide or show a panel | Window menu |
@@ -105,14 +141,21 @@ bridges and cut vertices, and shows the result on the canvas. Draw puts it into 
 layer. Regions colours enclosed areas using graph colouring of the region
 adjacency graph. Maze fills the image or selection with a random spanning tree.
 
-### 3D mode
+### 3D scene
 
-Pick a shape in the Mesh panel or import an OBJ or STL file. Drag to rotate, wheel
-to zoom, click to pick vertices (two picks show the shortest path along edges).
-The panel shows vertices, edges, faces, Euler characteristic, genus, orientability
-and BVH size. Normalize, flip normals, subdivide, face colouring (graph colouring
-of the dual graph), wire, flat or both, orthographic or perspective. Stamp renders
-into the active layer.
+The Mesh tool is a small CAD. Add shapes or import OBJ, STL or a DolDoc mesh
+sprite; several objects share one scene with a ground grid. Left button uses the
+tool (select, move, rotate, scale), right orbits, middle pans, wheel zooms. Snap,
+axis locks, duplicate, save, load and OBJ export are in the panel.
+
+Struts follow TempleOS Strut: masses, springs, connectors and thrusters, with
+rockets and a guided mode. Gravity and the ground are on by default; turn gravity
+off for the original behaviour. `v m s n t` pick tools, digits switch thrusters,
+arrows switch the rocket engine, Space runs, Delete removes.
+
+Analyze opens the selected object in the mesh inspector: vertices, edges, faces,
+Euler characteristic, genus, orientability, BVH, shortest paths, face colouring,
+subdivide and normals. Stamp renders into the active layer.
 
 ### GIF
 
@@ -121,8 +164,20 @@ frames). Colours are reduced with an octree quantiser; transparency is kept.
 
 ### Printing
 
-Set the DPI (Measure panel), then File > Print to PS. The page has the true
-physical size. Send the file to your printer with `lp print.ps`.
+Set the DPI (Measure panel), then File > Print. The page has the true physical
+size. Type a command or pick one (`lp`, `lpr` and variants); it is remembered and
+run with the PostScript file as its last argument. When GTK 3 is installed the
+dialog also offers GTK print, and Settings > GTK file dialogs uses GTK for Open
+and Save As. File > Print to PS only writes the file.
+
+## Interface scale
+
+The Wayland frontend follows the compositor's output scale. When that is 1, it
+uses 2x or 3x on dense, wide screens. The Athena frontend uses the same rule, or
+`Xft.dpi`, and applies it at start. Settings > Scale overrides both.
+
+`ATHPAINT_PROFILE=1` makes the Wayland frontend print frame timings, and
+`meson test -C build --benchmark` measures rendering.
 
 ## Lua turtle
 
@@ -158,7 +213,10 @@ are not installed.
 - Not included from jspaint: animation (only the GIF export), its themes,
   wallpaper.
 - Floating panels stay inside the main window.
-- The Wayland frontend does not scale for HiDPI.
+- The Athena frontend picks its scale at start; both scale in whole steps.
+- The manual is in English only.
+- 3D scene edits have no undo.
+- TempleOS `.Z` compressed files are not read. HolyC macros do not run.
 - The Athena frontend needs a 24 or 32 bit TrueColor display.
 - Shapes are pixels once drawn; there are no re-editable vector objects.
 
@@ -174,3 +232,5 @@ version. It is distributed without any warranty. See [LICENSE](LICENSE).
 SPDX-License-Identifier: `GPL-3.0-or-later`
 
 AthPaint is inspired by TempleOS by Terry A. Davis and is not affiliated with it.
+The DolDoc code is a C translation of the public domain TempleOS sources, and
+`help/templeos.png` is a TempleOS picture.

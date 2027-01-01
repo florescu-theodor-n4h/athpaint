@@ -5,6 +5,7 @@
 #include "config.h"
 #include "io.h"
 #include "ribbon.h"
+#include "scene.h"
 #include "shell.h"
 #include "view.h"
 
@@ -104,6 +105,26 @@ int main(void)
     shell_render(&s, out);
     CHECK(io_save(out, "ui_mesh.png"));
     app_command(&app, CMD_MESH_OP, MOP_CLEAR);
+    app_command(&app, CMD_SCENE_ADD, MESH_TORUS);
+    app_command(&app, CMD_SCENE_OP, SOP_GRAVITY);
+    CHECK(app_scene_active(&app) && app.ms.scene->nobjects == 1);
+    shell_render(&s, out);
+    CHECK(io_save(out, "ui_scene.png"));
+    double yaw = app.ms.scene->cam.yaw;
+    Rect area = shell_canvas_rect(&s);
+    shell_pointer(&s, PTR_DOWN, area.x + 30, area.y + 30, 1, 0);
+    shell_pointer(&s, PTR_DRAG, area.x + 90, area.y + 50, 1, 0);
+    shell_pointer(&s, PTR_UP, area.x + 90, area.y + 50, 1, 0);
+    CHECK(app.ms.scene->cam.yaw != yaw);
+    shell_key(&s, 'm', 0);
+    CHECK(app.ms.scene->tool == STOOL_NODE);
+    shell_key(&s, ' ', 0);
+    CHECK(app.ms.scene->running);
+    for (int i = 0; i < 5; i++)
+        app_tick(&app);
+    shell_key(&s, ' ', 0);
+    CHECK(!app.ms.scene->running);
+    app_command(&app, CMD_SCENE_OP, SOP_CLEAR);
     app_command(&app, CMD_TOOL, TOOL_GRAPH);
     static const Point gp[4] = {{40, 40}, {150, 50}, {120, 140}, {40, 120}};
     for (int i = 0; i < 4; i++) {
@@ -159,10 +180,26 @@ int main(void)
     choose(&s, settings, THEME_RIBBON);
     CHECK(app.theme == THEME_RIBBON && !ui_panel_visible(&app, PANEL_TOOLS));
     CHECK(shell_canvas_rect(&s).y > classic_top);
-    Rect icon = ribbon_item_rect(s.w, RIBBON_ACTIONS + TOOL_BRUSH);
+    Rect icon = ribbon_item_rect(s.w, RIBBON_DROP + 1);
     icon.y += SHELL_TITLE_H + UI_MENU_H;
     click(&s, icon);
-    CHECK(app.tool == TOOL_BRUSH);
+    CHECK(app.ribbon_open == 2);
+    Rect gallery = ribbon_drop_rect(&app, s.w);
+    gallery.y += SHELL_TITLE_H + UI_MENU_H;
+    CHECK(shell_cursor(&s, gallery.x + 5, gallery.y + 5) == CUR_ARROW);
+    shell_render(&s, out);
+    CHECK(io_save(out, "ui_ribbon_drop.png"));
+    click(&s, (Rect){gallery.x, gallery.y + 2, gallery.w, 20});
+    CHECK(app.tool == TOOL_BRUSH && !app.ribbon_open);
+    click(&s, icon);
+    shell_key(&s, KEY_ESCAPE, 0);
+    CHECK(!app.ribbon_open);
+    Rect swatch = ribbon_item_rect(s.w, RIBBON_COLOR + 2);
+    swatch.y += SHELL_TITLE_H + UI_MENU_H;
+    shell_pointer(&s, PTR_DOWN, swatch.x + 2, swatch.y + 2, 3, 0);
+    CHECK(app.bg == app.palette[2]);
+    app.bg = 0xffffffff;
+    CHECK(!ui_panel_visible(&app, PANEL_COLORS));
     shell_render(&s, out);
     CHECK(io_save(out, "ui_ribbon.png"));
 
@@ -187,6 +224,15 @@ int main(void)
     CHECK(!app.dialog.active);
     choose(&s, settings, THEME_CLASSIC);
     CHECK(shell_canvas_rect(&s).y == classic_top);
+
+    app_command(&app, CMD_PRINTDLG, 0);
+    CHECK(app.dialog.active);
+    click(&s, shell_dialog_choice_rect(&s, 2));
+    CHECK(!strcmp(app.dialog.values[0], "lp -o fit-to-page"));
+    shell_render(&s, out);
+    CHECK(io_save(out, "ui_print.png"));
+    click(&s, shell_dialog_button_rect(&s, true));
+    CHECK(!app.dialog.active);
 
     CHECK(shell_pointer(&s, PTR_DOWN, 100, 5, 1, 0) == SHELL_MOVE);
     CHECK(shell_pointer(&s, PTR_DOWN, s.w - 5, s.h - 5, 1, 0) == SHELL_RESIZE);

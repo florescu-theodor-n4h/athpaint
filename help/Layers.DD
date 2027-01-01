@@ -1,0 +1,13 @@
+$FG,BLUE$$TX+CX,"Layers and history"$$FG$
+
+$LK,"Help index",A="FI:::/help/Index.DD"$
+
+The Layers panel shows a tree of layers and groups.  $FG,RED$o$FG$ toggles visibility and a click selects.
+
+$TR,"Opacity"$
+$ID,2$Use $FG,RED$-$FG$ and $FG,RED$+$FG$ beside the opacity, or one of the preset buttons.
+$ID,-2$$TR,"Blend and lock"$
+$ID,2$Blend cycles normal, multiply, screen, add and xor.  A locked layer refuses drawing.
+$ID,-2$$TR,"History"$
+$ID,2$History is a tree.  Drawing after an undo starts a new branch; click a row to jump to it.
+$ID,-2$

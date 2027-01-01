@@ -4,8 +4,21 @@
 #ifndef ATH_FONT_H
 #define ATH_FONT_H
 
-int utf8_next(const char **p);
-int utf8_count(const char *s);
-void font_glyph_cp(int cp, unsigned char out[5]);
+#include "doldoc.h"
+
+static inline int utf8_next(const char **p)
+{
+    return doldoc_utf8_next(p);
+}
+
+static inline int utf8_count(const char *s)
+{
+    return doldoc_utf8_count(s);
+}
+
+static inline void font_glyph_cp(int cp, unsigned char out[5])
+{
+    doldoc_glyph(cp, out);
+}
 
 #endif

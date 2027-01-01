@@ -10,7 +10,7 @@
 
 typedef enum {
     CUR_ARROW, CUR_CROSS, CUR_MOVE, CUR_TEXT, CUR_ZOOM, CUR_PICK, CUR_PENCIL, CUR_FILL,
-    CUR_ERASER, CUR_COUNT
+    CUR_ERASER, CUR_RESIZE_H, CUR_RESIZE_V, CUR_RESIZE_D, CUR_COUNT
 } CursorKind;
 
 void cursor_hotspot(CursorKind kind, int *x, int *y);

@@ -5,6 +5,7 @@
 #define ATH_VIEW_H
 
 #include "app.h"
+#include "cursor.h"
 
 #define RULER_SIZE 20
 #define SCROLL_SIZE 10
@@ -17,5 +18,6 @@ void view_render(App *app, Image *out);
 void view_input(App *app, PointerPhase phase, int vx, int vy, int button, unsigned mods);
 void view_wheel(App *app, int vx, int vy, int dx, int dy, unsigned mods);
 bool view_tick(App *app);
+CursorKind view_cursor(App *app, int vx, int vy);
 
 #endif

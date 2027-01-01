@@ -2,6 +2,7 @@
 /* SPDX-License-Identifier: GPL-3.0-or-later */
 
 #include "config.h"
+#include "help.h"
 #include "io.h"
 #include "script.h"
 #include "shell.h"
@@ -27,13 +28,20 @@
 #define BUTTON_MIDDLE 0x112
 #define CLIP_LIMIT (64u << 20)
 #define CLIP_TIMEOUT_MS 1500
+#define OUTPUT_MAX 8
 
 typedef struct {
     struct wl_buffer *buffer;
     uint32_t *data;
     int w, h;
     bool busy;
+    Image *shown;
 } Buffer;
+
+typedef struct {
+    struct wl_output *output;
+    int scale, width_px, width_mm;
+} Output;
 
 typedef struct {
     struct wl_display *display;
@@ -72,6 +80,12 @@ typedef struct {
     int repeat_rate, repeat_delay, repeat_key;
     unsigned repeat_mods;
     long long repeat_at;
+    Output outputs[OUTPUT_MAX];
+    int noutputs;
+    struct wl_output *current;
+    int ui, out_scale;
+    int surface_w, surface_h;
+    char title[256];
 } Client;
 
 static long long now_ms(void)
@@ -79,6 +93,45 @@ static long long now_ms(void)
     struct timespec ts;
     clock_gettime(CLOCK_MONOTONIC, &ts);
     return ts.tv_sec * 1000LL + ts.tv_nsec / 1000000;
+}
+
+typedef struct {
+    bool on;
+    long long last_print;
+    long long motions, draws, busy_skips, wakes;
+    double motion_us, motion_max, render_us, render_max, copy_us, copy_max, age_max;
+    long long first_dirty;
+    double latency_max;
+} Profile;
+
+static Profile prof;
+
+static double now_us(void)
+{
+    struct timespec ts;
+    clock_gettime(CLOCK_MONOTONIC, &ts);
+    return ts.tv_sec * 1e6 + ts.tv_nsec / 1e3;
+}
+
+static void profile_report(const Client *c)
+{
+    long long now = now_ms();
+    if (!prof.on || now - prof.last_print < 1000)
+        return;
+    fprintf(stderr,
+            "prof: %lldx%lld surface, ui %d scale %d | motion %lld (avg %.0f max %.0f us, "
+            "age max %.0f us) | draw %lld (render avg %.0f max %.0f us, copy avg %.0f max %.0f "
+            "us) busy-skips %lld wakes %lld | event->frame max %.0f us\n",
+            (long long)c->shell.w * c->ui * c->out_scale,
+            (long long)c->shell.h * c->ui * c->out_scale, c->ui, c->out_scale, prof.motions,
+            prof.motions ? prof.motion_us / (double)prof.motions : 0, prof.motion_max, prof.age_max,
+            prof.draws, prof.draws ? prof.render_us / (double)prof.draws : 0, prof.render_max,
+            prof.draws ? prof.copy_us / (double)prof.draws : 0, prof.copy_max, prof.busy_skips,
+            prof.wakes, prof.latency_max);
+    bool on = prof.on;
+    memset(&prof, 0, sizeof prof);
+    prof.on = on;
+    prof.last_print = now;
 }
 
 static void buffer_release(void *data, struct wl_buffer *buffer)
@@ -95,7 +148,30 @@ static void buffer_destroy(Buffer *b)
         wl_buffer_destroy(b->buffer);
     if (b->data)
         munmap(b->data, (size_t)b->w * (size_t)b->h * 4);
+    img_free(b->shown);
     memset(b, 0, sizeof *b);
+}
+
+static void upscale(const Image *src, Rect r, int factor, uint32_t *dst, int dst_w)
+{
+    size_t span = (size_t)r.w * (size_t)factor;
+    for (int y = r.y; y < r.y + r.h; y++) {
+        const uint32_t *from = src->px + (size_t)y * (size_t)src->w + (size_t)r.x;
+        uint32_t *first = dst + (size_t)y * (size_t)factor * (size_t)dst_w +
+                          (size_t)r.x * (size_t)factor;
+        if (factor == 1) {
+            memcpy(first, from, span * 4);
+            continue;
+        }
+        uint32_t *out = first;
+        for (int x = 0; x < r.w; x++) {
+            uint32_t px = from[x];
+            for (int k = 0; k < factor; k++)
+                *out++ = px;
+        }
+        for (int k = 1; k < factor; k++)
+            memcpy(first + (size_t)k * (size_t)dst_w, first, span * 4);
+    }
 }
 
 static bool buffer_create(Client *c, Buffer *b, int w, int h, uint32_t format)
@@ -134,26 +210,93 @@ static void update_cursor(Client *c, bool force)
     if (!force && kind == c->cursor_kind)
         return;
     Buffer *b = &c->cursors[kind];
+    int factor = c->ui * c->out_scale, side = CURSOR_SIZE * factor;
+    if (b->buffer && b->w != side)
+        buffer_destroy(b);
     if (!b->buffer) {
-        if (!buffer_create(c, b, CURSOR_SIZE, CURSOR_SIZE, WL_SHM_FORMAT_ARGB8888))
+        if (!buffer_create(c, b, side, side, WL_SHM_FORMAT_ARGB8888))
             return;
-        cursor_render(kind, b->data);
+        uint32_t art[CURSOR_SIZE * CURSOR_SIZE];
+        cursor_render(kind, art);
+        for (int y = 0; y < side; y++)
+            for (int x = 0; x < side; x++)
+                b->data[y * side + x] = art[y / factor * CURSOR_SIZE + x / factor];
     }
     c->cursor_kind = kind;
     int hot_x, hot_y;
     cursor_hotspot(kind, &hot_x, &hot_y);
-    wl_pointer_set_cursor(c->pointer, c->enter_serial, c->cursor_surface, hot_x, hot_y);
+    wl_pointer_set_cursor(c->pointer, c->enter_serial, c->cursor_surface, hot_x * c->ui,
+                          hot_y * c->ui);
+    wl_surface_set_buffer_scale(c->cursor_surface, c->out_scale);
     wl_surface_attach(c->cursor_surface, b->buffer, 0, 0);
-    wl_surface_damage_buffer(c->cursor_surface, 0, 0, CURSOR_SIZE, CURSOR_SIZE);
+    wl_surface_damage_buffer(c->cursor_surface, 0, 0, side, side);
     wl_surface_commit(c->cursor_surface);
+}
+
+static const Output *current_output(const Client *c)
+{
+    for (int i = 0; i < c->noutputs; i++)
+        if (c->outputs[i].output == c->current)
+            return &c->outputs[i];
+    return c->noutputs ? &c->outputs[0] : NULL;
+}
+
+static void apply_size(Client *c)
+{
+    shell_resize(&c->shell, c->surface_w / c->ui, c->surface_h / c->ui);
+    c->dirty = true;
+}
+
+static void rescale(Client *c)
+{
+    const Output *o = current_output(c);
+    int scale = o && o->scale > 0 ? o->scale : 1;
+    int ui = units_ui_scale(c->app.ui_scale, scale, o ? o->width_px : 0, o ? o->width_mm : 0);
+    if (ui == c->ui && scale == c->out_scale)
+        return;
+    c->ui = ui;
+    c->out_scale = scale;
+    xdg_toplevel_set_min_size(c->toplevel, SHELL_MIN_W * ui, SHELL_MIN_H * ui);
+    if (c->configured)
+        apply_size(c);
+    update_cursor(c, true);
+}
+
+static void present(Client *c, Buffer *b, int factor, int width)
+{
+    const Image *now = c->image;
+    if (b->shown && (b->shown->w != now->w || b->shown->h != now->h)) {
+        img_free(b->shown);
+        b->shown = NULL;
+    }
+    if (!b->shown) {
+        upscale(now, (Rect){0, 0, now->w, now->h}, factor, b->data, width);
+        wl_surface_damage_buffer(c->surface, 0, 0, now->w * factor, now->h * factor);
+        b->shown = img_clone(now);
+        return;
+    }
+    Rect r;
+    for (int from = 0; img_diff_band(b->shown, now, &from, &r);) {
+        upscale(now, r, factor, b->data, width);
+        wl_surface_damage_buffer(c->surface, r.x * factor, r.y * factor, r.w * factor,
+                                 r.h * factor);
+        for (int y = r.y; y < r.y + r.h; y++) {
+            size_t at = (size_t)y * (size_t)now->w + (size_t)r.x;
+            memcpy(b->shown->px + at, now->px + at, (size_t)r.w * sizeof *now->px);
+        }
+    }
 }
 
 static void draw(Client *c)
 {
     Buffer *b = !c->buffers[0].busy ? &c->buffers[0] : &c->buffers[1];
-    if (b->busy)
+    if (b->busy) {
+        prof.busy_skips++;
         return;
-    int w = c->shell.w, h = c->shell.h;
+    }
+    double t0 = now_us();
+    int factor = c->ui * c->out_scale;
+    int w = c->shell.w * factor, h = c->shell.h * factor;
     if (b->w != w || b->h != h) {
         buffer_destroy(b);
         if (!buffer_create(c, b, w, h, WL_SHM_FORMAT_XRGB8888)) {
@@ -162,22 +305,42 @@ static void draw(Client *c)
             return;
         }
     }
-    if (!c->image || c->image->w != w || c->image->h != h) {
+    if (!c->image || c->image->w != c->shell.w || c->image->h != c->shell.h) {
         img_free(c->image);
-        c->image = img_new(w, h, 0);
+        c->image = img_new(c->shell.w, c->shell.h, 0);
         if (!c->image)
             return;
     }
+    double t1 = now_us();
     shell_render(&c->shell, c->image);
-    memcpy(b->data, c->image->px, (size_t)w * (size_t)h * 4);
+    double t2 = now_us();
+    wl_surface_set_buffer_scale(c->surface, c->out_scale);
+    wl_surface_attach(c->surface, b->buffer, 0, 0);
+    present(c, b, factor, w);
     char title[256];
     app_title(&c->app, title, sizeof title);
-    xdg_toplevel_set_title(c->toplevel, title);
-    wl_surface_attach(c->surface, b->buffer, 0, 0);
-    wl_surface_damage_buffer(c->surface, 0, 0, w, h);
+    if (strcmp(title, c->title)) {
+        snprintf(c->title, sizeof c->title, "%s", title);
+        xdg_toplevel_set_title(c->toplevel, title);
+    }
     wl_surface_commit(c->surface);
     b->busy = true;
     c->dirty = false;
+    if (prof.on) {
+        double t3 = now_us();
+        prof.draws++;
+        prof.render_us += t2 - t1;
+        prof.copy_us += t3 - t2;
+        prof.render_max = t2 - t1 > prof.render_max ? t2 - t1 : prof.render_max;
+        prof.copy_max = t3 - t2 > prof.copy_max ? t3 - t2 : prof.copy_max;
+        if (prof.first_dirty) {
+            double lat = (double)now_ms() - (double)prof.first_dirty;
+            lat *= 1000;
+            prof.latency_max = lat > prof.latency_max ? lat : prof.latency_max;
+            prof.first_dirty = 0;
+        }
+        (void)t0;
+    }
 }
 
 static unsigned modifiers(const Client *c)
@@ -199,8 +362,8 @@ static void pointer_enter(void *data, struct wl_pointer *p, uint32_t serial,
     (void)surface;
     Client *c = data;
     c->enter_serial = serial;
-    c->x = wl_fixed_to_int(x);
-    c->y = wl_fixed_to_int(y);
+    c->x = wl_fixed_to_int(x) / c->ui;
+    c->y = wl_fixed_to_int(y) / c->ui;
     update_cursor(c, true);
 }
 
@@ -217,13 +380,24 @@ static void pointer_motion(void *data, struct wl_pointer *p, uint32_t time, wl_f
                            wl_fixed_t y)
 {
     (void)p;
-    (void)time;
     Client *c = data;
-    c->x = wl_fixed_to_int(x);
-    c->y = wl_fixed_to_int(y);
+    double start = prof.on ? now_us() : 0;
+    c->x = wl_fixed_to_int(x) / c->ui;
+    c->y = wl_fixed_to_int(y) / c->ui;
     shell_pointer(&c->shell, c->held ? PTR_DRAG : PTR_MOVE, c->x, c->y, c->held, modifiers(c));
     update_cursor(c, false);
     c->dirty = true;
+    if (prof.on) {
+        double spent = now_us() - start;
+        double age = (double)(now_ms() - (long long)time) * 1000;
+        prof.motions++;
+        prof.motion_us += spent;
+        prof.motion_max = spent > prof.motion_max ? spent : prof.motion_max;
+        if (age >= 0 && age < 1e7)
+            prof.age_max = age > prof.age_max ? age : prof.age_max;
+        if (!prof.first_dirty)
+            prof.first_dirty = now_ms();
+    }
 }
 
 static void pointer_button(void *data, struct wl_pointer *p, uint32_t serial, uint32_t time,
@@ -253,6 +427,7 @@ static void pointer_button(void *data, struct wl_pointer *p, uint32_t serial, ui
         shell_pointer(&c->shell, PTR_UP, c->x, c->y, button, modifiers(c));
         c->held = 0;
     }
+    rescale(c);
     update_cursor(c, false);
     c->dirty = true;
 }
@@ -364,6 +539,7 @@ static void keyboard_key(void *data, struct wl_keyboard *k, uint32_t serial, uin
         return;
     c->repeat_mods = modifiers(c);
     shell_key(&c->shell, translated, c->repeat_mods);
+    rescale(c);
     c->repeat_key = (c->repeat_mods & MOD_CTRL) ? 0 : translated;
     c->repeat_at = now_ms() + c->repeat_delay;
     c->dirty = true;
@@ -624,9 +800,10 @@ static void surface_configure(void *data, struct xdg_surface *surface, uint32_t 
 {
     Client *c = data;
     xdg_surface_ack_configure(surface, serial);
-    shell_resize(&c->shell, c->next_w ? c->next_w : c->width, c->next_h ? c->next_h : c->height);
+    c->surface_w = c->next_w ? c->next_w : c->width * c->ui;
+    c->surface_h = c->next_h ? c->next_h : c->height * c->ui;
+    apply_size(c);
     c->configured = true;
-    c->dirty = true;
 }
 
 static const struct xdg_surface_listener surface_listener = {.configure = surface_configure};
@@ -669,6 +846,70 @@ static const struct zxdg_toplevel_decoration_v1_listener decoration_listener = {
     .configure = decoration_configure,
 };
 
+static void output_geometry(void *data, struct wl_output *output, int32_t x, int32_t y,
+                            int32_t width_mm, int32_t height_mm, int32_t subpixel,
+                            const char *make, const char *model, int32_t transform)
+{
+    (void)output;
+    (void)x;
+    (void)y;
+    (void)height_mm;
+    (void)subpixel;
+    (void)make;
+    (void)model;
+    (void)transform;
+    ((Output *)data)->width_mm = width_mm;
+}
+
+static void output_mode(void *data, struct wl_output *output, uint32_t flags, int32_t width,
+                        int32_t height, int32_t refresh)
+{
+    (void)output;
+    (void)height;
+    (void)refresh;
+    if (flags & WL_OUTPUT_MODE_CURRENT)
+        ((Output *)data)->width_px = width;
+}
+
+static void output_done(void *data, struct wl_output *output)
+{
+    (void)data;
+    (void)output;
+}
+
+static void output_scale(void *data, struct wl_output *output, int32_t factor)
+{
+    (void)output;
+    ((Output *)data)->scale = factor;
+}
+
+static const struct wl_output_listener output_listener = {
+    .geometry = output_geometry,
+    .mode = output_mode,
+    .done = output_done,
+    .scale = output_scale,
+};
+
+static void surface_enter(void *data, struct wl_surface *surface, struct wl_output *output)
+{
+    (void)surface;
+    Client *c = data;
+    c->current = output;
+    rescale(c);
+}
+
+static void surface_leave(void *data, struct wl_surface *surface, struct wl_output *output)
+{
+    (void)data;
+    (void)surface;
+    (void)output;
+}
+
+static const struct wl_surface_listener window_listener = {
+    .enter = surface_enter,
+    .leave = surface_leave,
+};
+
 static void registry_global(void *data, struct wl_registry *reg, uint32_t name,
                             const char *iface, uint32_t version)
 {
@@ -677,6 +918,11 @@ static void registry_global(void *data, struct wl_registry *reg, uint32_t name,
         c->compositor = wl_registry_bind(reg, name, &wl_compositor_interface, 4);
     } else if (!strcmp(iface, wl_shm_interface.name)) {
         c->shm = wl_registry_bind(reg, name, &wl_shm_interface, 1);
+    } else if (!strcmp(iface, wl_output_interface.name) && c->noutputs < OUTPUT_MAX) {
+        Output *o = &c->outputs[c->noutputs++];
+        o->scale = 1;
+        o->output = wl_registry_bind(reg, name, &wl_output_interface, version < 2 ? version : 2);
+        wl_output_add_listener(o->output, &output_listener, o);
     } else if (!strcmp(iface, wl_seat_interface.name) && !c->seat) {
         c->seat = wl_registry_bind(reg, name, &wl_seat_interface, version < 4 ? version : 4);
         wl_seat_add_listener(c->seat, &seat_listener, c);
@@ -718,7 +964,9 @@ static bool connect_window(Client *c)
         fprintf(stderr, "athpaint-wl: compositor lacks required interfaces\n");
         return false;
     }
+    wl_display_roundtrip(c->display);
     c->surface = wl_compositor_create_surface(c->compositor);
+    wl_surface_add_listener(c->surface, &window_listener, c);
     c->cursor_surface = wl_compositor_create_surface(c->compositor);
     maybe_data_device(c);
     c->xdg_surface = xdg_wm_base_get_xdg_surface(c->wm, c->surface);
@@ -727,6 +975,7 @@ static bool connect_window(Client *c)
     xdg_toplevel_add_listener(c->toplevel, &toplevel_listener, c);
     xdg_toplevel_set_app_id(c->toplevel, "athpaint");
     xdg_toplevel_set_min_size(c->toplevel, SHELL_MIN_W, SHELL_MIN_H);
+    rescale(c);
     if (c->decorations) {
         c->decoration = zxdg_decoration_manager_v1_get_toplevel_decoration(c->decorations,
                                                                            c->toplevel);
@@ -760,6 +1009,8 @@ static void run(Client *c)
         if (wl_display_dispatch_pending(c->display) < 0)
             break;
         long long now = now_ms();
+        prof.wakes++;
+        profile_report(c);
         if (c->repeat_key && c->repeat_rate > 0 && now >= c->repeat_at) {
             shell_key(&c->shell, c->repeat_key, c->repeat_mods);
             c->repeat_at = now + 1000 / c->repeat_rate;
@@ -768,8 +1019,12 @@ static void run(Client *c)
         if (now - tick_at >= TICK_MS) {
             tick_at = now;
             bool spraying = c->app.down && c->app.tool == TOOL_AIRBRUSH;
-            app_tick(&c->app);
-            if (view_tick(&c->app) || spraying)
+            bool animating = app_tick(&c->app);
+            if (app_poll_job(&c->app)) {
+                shell_resize(&c->shell, c->shell.w, c->shell.h);
+                c->dirty = true;
+            }
+            if (view_tick(&c->app) || spraying || animating)
                 c->dirty = true;
         }
     }
@@ -808,6 +1063,7 @@ int main(int argc, char **argv)
             return EXIT_FAILURE;
         }
     }
+    prof.on = getenv("ATHPAINT_PROFILE") != NULL;
     l10n_init_from_env();
     if (lang && !l10n_set(lang))
         fprintf(stderr, "athpaint-wl: unknown language %s\n", lang);
@@ -825,6 +1081,9 @@ int main(int argc, char **argv)
     c.height = 760;
     c.repeat_rate = 25;
     c.repeat_delay = 500;
+    c.ui = c.out_scale = 1;
+    if (!shot && !open_path && !script)
+        help_open_home(&c.app);
     shell_init(&c.shell, &c.app, c.width, c.height, true);
 
     int result = EXIT_SUCCESS;

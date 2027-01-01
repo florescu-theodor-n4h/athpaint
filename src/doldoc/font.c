@@ -1,7 +1,7 @@
 /* SPDX-FileCopyrightText: 2026 Florescu Theodor-Adrian and contributors */
 /* SPDX-License-Identifier: GPL-3.0-or-later */
 
-#include "font.h"
+#include "doldoc.h"
 
 #include <stdbool.h>
 #include <string.h>
@@ -79,7 +79,7 @@ static const unsigned char upper_marks[8][5] = {
 
 static const unsigned char sharp_s[5] = {0x7e, 0x41, 0x49, 0x49, 0x36};
 
-int utf8_next(const char **p)
+int doldoc_utf8_next(const char **p)
 {
     const unsigned char *s = (const unsigned char *)*p;
     if (!*s)
@@ -103,15 +103,15 @@ int utf8_next(const char **p)
     return cp;
 }
 
-int utf8_count(const char *s)
+int doldoc_utf8_count(const char *s)
 {
     int n = 0;
-    while (utf8_next(&s))
+    while (doldoc_utf8_next(&s))
         n++;
     return n;
 }
 
-void font_glyph_cp(int cp, unsigned char out[5])
+void doldoc_glyph(int cp, unsigned char out[5])
 {
     if (cp >= 32 && cp <= 126) {
         memcpy(out, glyphs[cp - 32], 5);

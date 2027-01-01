@@ -2,19 +2,25 @@
 /* SPDX-License-Identifier: GPL-3.0-or-later */
 
 #include "view.h"
+#include "help.h"
+#include "scene.h"
 
 #include <math.h>
 #include <stdio.h>
 #include <stdlib.h>
 
 #define MARGIN 32
+#define GRIP 8
+#define EDGE_RIGHT 1
+#define EDGE_BOTTOM 2
 
-typedef enum { DRAG_NONE, DRAG_PAN, DRAG_HSCROLL, DRAG_VSCROLL, DRAG_TOOL } DragKind;
+typedef enum { DRAG_NONE, DRAG_PAN, DRAG_HSCROLL, DRAG_VSCROLL, DRAG_TOOL, DRAG_RESIZE } DragKind;
 
 static struct {
     const App *app;
     DragKind kind;
     int x, y;
+    int edge, w, h;
 } drag;
 
 static int ruler_size(const App *app)
@@ -68,6 +74,45 @@ void view_from_image(const App *app, int ix, int iy, int *vx, int *vy)
     int r = ruler_size(app);
     *vx = ix * app->zoom - (int)floor(app->scroll_x) + r;
     *vy = iy * app->zoom - (int)floor(app->scroll_y) + r;
+}
+
+static int edge_at(const App *app, int vx, int vy)
+{
+    int r = ruler_size(app), ox, oy;
+    if (app->tool == TOOL_PAN || app->tool == TOOL_MESH || vx < r || vy < r ||
+        vx >= app->view_w - SCROLL_SIZE || vy >= app->view_h - SCROLL_SIZE)
+        return 0;
+    view_from_image(app, 0, 0, &ox, &oy);
+    int x1 = ox + app->doc.w * app->zoom, y1 = oy + app->doc.h * app->zoom;
+    int edge = 0;
+    if (vx >= x1 && vx < x1 + GRIP && vy >= oy && vy < y1 + GRIP)
+        edge |= EDGE_RIGHT;
+    if (vy >= y1 && vy < y1 + GRIP && vx >= ox && vx < x1 + GRIP)
+        edge |= EDGE_BOTTOM;
+    return edge;
+}
+
+static void grip(Image *out, int x, int y)
+{
+    img_fill_rect(out, (Rect){x, y, 6, 6}, 0xff0000aa);
+    img_fill_rect(out, (Rect){x + 1, y + 1, 4, 4}, 0xffffff55);
+}
+
+CursorKind view_cursor(App *app, int vx, int vy)
+{
+    if (app->dialog.active)
+        return CUR_ARROW;
+    if (app->help)
+        return help_clickable(app, vx, vy) ? CUR_PICK : CUR_ARROW;
+    int edge = drag.app == app && drag.kind == DRAG_RESIZE ? drag.edge : edge_at(app, vx, vy);
+    if (edge)
+        return edge == EDGE_RIGHT ? CUR_RESIZE_H
+               : edge == EDGE_BOTTOM ? CUR_RESIZE_V
+                                     : CUR_RESIZE_D;
+    int r = ruler_size(app);
+    if (vx < r || vy < r || vx >= app->view_w - SCROLL_SIZE || vy >= app->view_h - SCROLL_SIZE)
+        return CUR_ARROW;
+    return cursor_for_tool(app->tool);
 }
 
 static void ants(Image *out, Rect r)
@@ -176,12 +221,16 @@ void view_render(App *app, Image *out)
 {
     int r = ruler_size(app), z = app->zoom;
     int ox, oy;
+    if (app->help) {
+        help_render(app, out);
+        return;
+    }
     view_from_image(app, 0, 0, &ox, &oy);
     img_clear(out, 0xffaaaaaa);
     const Image *flat = app_flat(app);
     if (app->tool == TOOL_MESH)
         app_mesh_refresh(app);
-    const Image *mesh = app->tool == TOOL_MESH && app->ms.mesh ? app->ms.render : NULL;
+    const Image *mesh = app->tool == TOOL_MESH ? app->ms.render : NULL;
     img_fill_rect(out, (Rect){ox + 4, oy + 4, flat->w * z, flat->h * z}, 0xff555555);
 
     int x0 = ox > r ? ox : r, y0 = oy > r ? oy : r;
@@ -192,7 +241,7 @@ void view_render(App *app, Image *out)
     for (int y = y0; y < y1; y++)
         for (int x = x0; x < x1; x++) {
             int ix = (x - ox) / z, iy = (y - oy) / z;
-            uint32_t c = img_get(flat, ix, iy);
+            uint32_t c = flat->px[(size_t)iy * (size_t)flat->w + (size_t)ix];
             if (s->active && s->lifted) {
                 int sx = ix - s->x, sy = iy - s->y;
                 if (sx >= 0 && sy >= 0 && sx < s->img->w && sy < s->img->h &&
@@ -282,6 +331,14 @@ void view_render(App *app, Image *out)
         }
     }
 
+    if (app->tool != TOOL_PAN && app->tool != TOOL_MESH) {
+        grip(out, ox + flat->w * z, oy + flat->h * z / 2 - 3);
+        grip(out, ox + flat->w * z / 2 - 3, oy + flat->h * z);
+        grip(out, ox + flat->w * z, oy + flat->h * z);
+    }
+    if (drag.app == app && drag.kind == DRAG_RESIZE)
+        ants(out, (Rect){ox, oy, drag.w * z, drag.h * z});
+
     if (app->rulers)
         draw_rulers(app, out, ox, oy);
     img_fill_rect(out, (Rect){r, out->h - SCROLL_SIZE, out->w - r, SCROLL_SIZE}, 0xffffffff);
@@ -316,6 +373,11 @@ void view_input(App *app, PointerPhase phase, int vx, int vy, int button, unsign
         drag.app = app;
         drag.kind = DRAG_NONE;
     }
+    if (app->help) {
+        drag.kind = DRAG_NONE;
+        help_input(app, phase, vx, vy);
+        return;
+    }
     int ix, iy;
     view_to_image(app, vx, vy, &ix, &iy);
     if (phase == PTR_DOWN) {
@@ -334,7 +396,12 @@ void view_input(App *app, PointerPhase phase, int vx, int vy, int button, unsign
             return;
         } else if (vx < ruler_size(app) || vy < ruler_size(app))
             return;
-        else
+        else if (button == 1 && edge_at(app, vx, vy)) {
+            drag.kind = DRAG_RESIZE;
+            drag.edge = edge_at(app, vx, vy);
+            drag.w = app->doc.w;
+            drag.h = app->doc.h;
+        } else
             drag.kind = DRAG_TOOL;
     }
     switch (drag.kind) {
@@ -355,6 +422,23 @@ void view_input(App *app, PointerPhase phase, int vx, int vy, int button, unsign
     case DRAG_TOOL:
         app_pointer(app, phase, ix, iy, button, mods);
         break;
+    case DRAG_RESIZE:
+        if (phase != PTR_DOWN) {
+            int ox, oy;
+            view_from_image(app, 0, 0, &ox, &oy);
+            int w = (vx - ox + app->zoom / 2) / app->zoom;
+            int h = (vy - oy + app->zoom / 2) / app->zoom;
+            if (drag.edge & EDGE_RIGHT)
+                drag.w = w < 1 ? 1 : w > IMG_MAX_SIDE ? IMG_MAX_SIDE : w;
+            if (drag.edge & EDGE_BOTTOM)
+                drag.h = h < 1 ? 1 : h > IMG_MAX_SIDE ? IMG_MAX_SIDE : h;
+            snprintf(app->message, sizeof app->message, "%d x %d px", drag.w, drag.h);
+        }
+        if (phase == PTR_UP) {
+            app->message[0] = 0;
+            app_resize_canvas(app, drag.w, drag.h);
+        }
+        break;
     default:
         if (phase == PTR_MOVE)
             app_pointer(app, phase, ix, iy, button, mods);
@@ -370,8 +454,17 @@ void view_wheel(App *app, int vx, int vy, int dx, int dy, unsigned mods)
 {
     if (app->dialog.active)
         return;
+    if (app->help) {
+        help_wheel(app, dy ? dy : dx);
+        return;
+    }
     if (mods & MOD_CTRL) {
         app_zoom_to(app, dy < 0 ? app->zoom * 2 : app->zoom / 2, vx, vy);
+        return;
+    }
+    if (app_scene_active(app) && dy != 0 && !(mods & MOD_SHIFT)) {
+        scene_zoom(app->ms.scene, dy < 0 ? 1.25 : 0.8);
+        app->ms.dirty = true;
         return;
     }
     if (app->tool == TOOL_MESH && app->ms.mesh && dy != 0 && !(mods & MOD_SHIFT)) {
@@ -379,6 +472,7 @@ void view_wheel(App *app, int vx, int vy, int dx, int dy, unsigned mods)
         return;
     }
     if (mods & MOD_SHIFT) {
+        dx = dx ? dx : dy;
         dy = 0;
     }
     app->vel_x += dx * 12;
@@ -390,7 +484,7 @@ void view_wheel(App *app, int vx, int vy, int dx, int dy, unsigned mods)
 
 bool view_tick(App *app)
 {
-    if (drag.app == app && drag.kind == DRAG_PAN)
+    if (app->help || (drag.app == app && drag.kind == DRAG_PAN))
         return false;
     if (fabs(app->vel_x) < 0.5 && fabs(app->vel_y) < 0.5) {
         app->vel_x = app->vel_y = 0;

@@ -34,12 +34,30 @@ and classic UNIX widgets.
 | F21 | While dragging a panel the target dock edge is previewed, and releasing near an edge docks it. |
 | F22 | Two themes chosen in the Settings menu: classic text, and a top ribbon with icons. The choice is saved under `~/.config`. |
 | F23 | The About dialog shows a TempleOS inspired temple icon. |
+| F24 | Print dialog with an editable print command, a list of common CUPS commands, and a saved default. The file name is never interpreted by the shell. |
+| F25 | When GTK 3 can be loaded at run time, the print dialog offers it, and a saved setting uses it for Open and Save As. Without GTK 3 everything else works. |
+| F26 | Shift+wheel scrolls sideways. |
+| F27 | Dragging the right edge, bottom edge or corner of the image resizes it, with resize cursors. The change can be undone. |
+| F28 | The Wayland frontend scales its interface for dense screens, automatically or by a saved setting (1x, 2x, 3x). |
+| F29 | Layer opacity can be changed directly in the Layers panel. |
+| F30 | Built-in DolDoc viewer: colours, centring, indentation, word wrap, trees, links, anchors and BMP pictures. `.DD` files can be opened. |
+| F31 | The help manual is written in DolDoc and is built into both programs. |
+| F32 | The DolDoc engine is a separate library with a public header and a pkg-config file, installed with the programs under `/usr/local` by default. |
+| F33 | `.DD` is the default save format: a DolDoc holding the picture and all layers, plus notes. |
+| F34 | The drawing's document is the start screen when no file is given, with links for the file, edit, print and tool commands. |
+| F35 | Pointer movement stays responsive on dense screens. |
+| F36 | The ribbon has captioned sections, drop-down galleries and the palette. |
+| F37 | The Athena frontend scales its interface. |
+| F38 | DolDoc reads TempleOS documents and saves them unchanged, draws sprites, runs forms, hands macros to the host (Lua now, a HolyC runtime later) and reads and writes 2D and 3D sprites. |
+| F39 | 3D scene with several objects, transforms, picking, snapping, save, load and export. |
+| F40 | Strut style physics and rockets after the TempleOS Strut and rocket programs. |
 
 ## Non-functional requirements
 
 - C11 and POSIX.1-2008.
 - Few dependencies: libpng, Lua 5.4, libXaw/Xt/Xmu/X11, wayland-client,
-  wayland-cursor, xkbcommon. No libdecor.
+  xkbcommon. No libdecor. GTK 3 is optional and only loaded at run time; it is
+  not needed to build.
 - Meson build with automated tests.
 - Unsaved work is never discarded without confirmation.
 

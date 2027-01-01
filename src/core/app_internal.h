@@ -22,6 +22,16 @@ void mesh_pointer(App *app, PointerPhase phase, Point p, int button, unsigned mo
 void mesh_op(App *app, MeshOp op);
 void mesh_prim(App *app, int prim);
 bool mesh_import(App *app, const char *path);
+void mesh_install(App *app, Mesh *m, const char *name);
+
+void app_scene_open(App *app);
+void scene_add(App *app, int prim);
+void scene_op(App *app, SceneOp op);
+void scene_select_tool(App *app, int tool);
+void scene_file(App *app, SceneOp op, const char *path);
+void scene_pointer_app(App *app, PointerPhase phase, Point p, int button, unsigned mods);
+bool scene_tick(App *app, double seconds);
+bool scene_key(App *app, int key);
 
 bool app_writable(App *app);
 void app_set_label(App *app, const char *label);

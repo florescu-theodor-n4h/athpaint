@@ -6,7 +6,11 @@ assert(mode == "keys" or mode == "check", "usage: catalog.lua keys|check ROOT [C
 
 local sources = {
     "src/core/app.c", "src/core/appgraph.c", "src/core/appmesh.c", "src/core/ui.c",
-    "src/core/draw.c", "src/core/layers.c", "src/core/mesh.c",
+    "src/core/draw.c", "src/core/layers.c", "src/core/mesh.c", "src/core/help.c",
+    "src/core/ribbon.c",
+    "src/core/appscene.c", "src/core/scene.c", "src/core/scene_io.c", "src/core/scene_pick.c",
+    "src/core/scene_render.c", "src/core/scene_rig.c", "src/core/scene_sim.c",
+    "src/core/scene_view.c",
     "src/wl/shell.c", "src/wl/main.c", "src/xaw/main.c",
 }
 

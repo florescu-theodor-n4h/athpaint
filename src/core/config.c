@@ -9,6 +9,7 @@
 #include <sys/stat.h>
 
 static const char *const theme_names[THEME_COUNT] = {"classic", "ribbon"};
+static const char *const scale_names[SCALE_MAX + 1] = {"auto", "1", "2", "3"};
 
 static bool default_path(char *out, size_t n)
 {
@@ -42,14 +43,22 @@ void config_load(App *app)
     FILE *f = fopen(app->config_path, "r");
     if (!f)
         return;
-    char line[128];
+    char line[512];
     while (fgets(line, sizeof line, f)) {
         line[strcspn(line, "\r\n")] = 0;
-        if (strncmp(line, "theme=", 6))
-            continue;
-        for (int i = 0; i < THEME_COUNT; i++)
-            if (!strcmp(line + 6, theme_names[i]))
-                app->theme = (Theme)i;
+        if (!strncmp(line, "theme=", 6)) {
+            for (int i = 0; i < THEME_COUNT; i++)
+                if (!strcmp(line + 6, theme_names[i]))
+                    app->theme = (Theme)i;
+        } else if (!strncmp(line, "print_command=", 14) && line[14]) {
+            snprintf(app->print_command, sizeof app->print_command, "%.255s", line + 14);
+        } else if (!strcmp(line, "gtk_dialogs=1")) {
+            app->gtk_dialogs = true;
+        } else if (!strncmp(line, "scale=", 6)) {
+            for (int i = 0; i <= SCALE_MAX; i++)
+                if (!strcmp(line + 6, scale_names[i]))
+                    app->ui_scale = i;
+        }
     }
     fclose(f);
 }
@@ -62,6 +71,8 @@ bool config_save(const App *app)
     FILE *f = fopen(app->config_path, "w");
     if (!f)
         return false;
-    bool ok = fprintf(f, "theme=%s\n", theme_names[app->theme]) > 0;
+    bool ok = fprintf(f, "theme=%s\nprint_command=%s\ngtk_dialogs=%d\nscale=%s\n",
+                      theme_names[app->theme], app->print_command, app->gtk_dialogs,
+                      scale_names[app->ui_scale]) > 0;
     return fclose(f) == 0 && ok;
 }

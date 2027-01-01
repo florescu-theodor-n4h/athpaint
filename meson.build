@@ -34,22 +34,40 @@ catalogs_h = custom_target('catalogs_gen',
   output: 'catalogs_gen.h',
   command: [lua_prog, files('tools/embed_po.lua'), '@OUTPUT@', '@INPUT@'])
 
+docs_h = custom_target('docs_gen',
+  input: files('help/Index.DD', 'help/Tools.DD', 'help/Layers.DD', 'help/Files.DD',
+    'help/DolDoc.DD', 'help/Scene.DD', 'help/templeos.png'),
+  output: 'docs_gen.h',
+  command: [lua_prog, files('tools/embed_docs.lua'), '@OUTPUT@', '@INPUT@'])
+dl_dep = cc.find_library('dl', required: false)
+
+subdir('src/doldoc')
+
 core_inc = include_directories('src/core')
 core = static_library('athcore',
   files(
     'src/core/app.c',
     'src/core/appgraph.c',
     'src/core/appmesh.c',
+    'src/core/appscene.c',
+    'src/core/scene.c',
+    'src/core/scene_io.c',
+    'src/core/scene_pick.c',
+    'src/core/scene_render.c',
+    'src/core/scene_rig.c',
+    'src/core/scene_sim.c',
+    'src/core/scene_view.c',
     'src/core/config.c',
     'src/core/cursor.c',
     'src/core/dock.c',
     'src/core/draw.c',
-    'src/core/font.c',
     'src/core/gif.c',
     'src/core/graph.c',
+    'src/core/help.c',
     'src/core/hist.c',
     'src/core/image.c',
     'src/core/io.c',
+    'src/core/job.c',
     'src/core/l10n.c',
     'src/core/layers.c',
     'src/core/mesh.c',
@@ -59,10 +77,10 @@ core = static_library('athcore',
     'src/core/ui.c',
     'src/core/units.c',
     'src/core/view.c',
-  ) + [scripts_h, catalogs_h],
-  dependencies: [m_dep, png_dep, lua_dep])
+  ) + [scripts_h, catalogs_h, docs_h],
+  dependencies: [m_dep, png_dep, lua_dep, dl_dep, doldoc_dep])
 core_dep = declare_dependency(link_with: core, include_directories: core_inc,
-  dependencies: [m_dep])
+  dependencies: [m_dep, dl_dep, doldoc_dep])
 
 subdir('src/xaw')
 subdir('src/wl')
