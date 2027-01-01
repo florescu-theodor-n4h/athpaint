@@ -78,132 +78,85 @@ static bool pair_add(PairSet *s, unsigned long long key, bool *fresh)
     return true;
 }
 
-int img_regions_color(Image *img, uint32_t target, int gap, const uint32_t *palette, int npalette)
+int img_region_graph(const Image *img, uint32_t target, int gap, Graph *g, int *vertex)
 {
     size_t n = (size_t)img->w * (size_t)img->h;
-    int *label = n <= PIX_MAX_AREA ? malloc(n * sizeof *label) : NULL;
-    if (!label || npalette < 1) {
-        free(label);
+    if (n > PIX_MAX_AREA)
         return -1;
-    }
-    int k = img_components(img, label);
-    if (k < 1 || k > MAX_REGIONS) {
-        free(label);
+    int k = img_components(img, vertex);
+    if (k < 1 || k > MAX_REGIONS)
         return k ? -2 : -1;
-    }
-    Graph g;
     PairSet set = {0};
-    int result = -1;
-    graph_init(&g, false);
-    bool *is_target = calloc((size_t)k, sizeof *is_target);
-    int *color = malloc((size_t)k * sizeof *color);
-    bool ok = is_target && color;
+    int *id = malloc((size_t)k * sizeof *id);
+    double *sum = calloc((size_t)k * 3, sizeof *sum);
+    bool ok = id && sum;
     for (int i = 0; ok && i < k; i++)
-        ok = graph_add_vertex(&g, 0, 0) >= 0;
-    for (size_t i = 0; ok && i < n; i++)
-        if (img->px[i] == target)
-            is_target[label[i]] = true;
+        id[i] = -1;
+    for (size_t i = 0; ok && i < n; i++) {
+        if (img->px[i] != target) {
+            vertex[i] = -1;
+            continue;
+        }
+        if (id[vertex[i]] < 0)
+            ok = (id[vertex[i]] = graph_add_vertex(g, 0, 0)) >= 0;
+        vertex[i] = id[vertex[i]];
+        if (ok) {
+            sum[vertex[i] * 3] += (double)(i % (size_t)img->w);
+            sum[vertex[i] * 3 + 1] += (double)(i / (size_t)img->w);
+            sum[vertex[i] * 3 + 2]++;
+        }
+    }
+    for (int i = 0; ok && i < g->n; i++)
+        g->pos[i] = (Point){(int)(sum[i * 3] / sum[i * 3 + 2]),
+                            (int)(sum[i * 3 + 1] / sum[i * 3 + 2])};
     for (int y = 0; ok && y < img->h; y++)
         for (int x = 0; ok && x < img->w; x++) {
-            int a = label[(size_t)y * (size_t)img->w + (size_t)x];
-            if (!is_target[a])
+            int a = vertex[(size_t)y * (size_t)img->w + (size_t)x];
+            if (a < 0)
                 continue;
             for (int d = 2; ok && d <= gap + 1; d++)
                 for (int axis = 0; ok && axis < 2; axis++) {
                     int nx = x + (axis ? 0 : d), ny = y + (axis ? d : 0);
                     if (nx >= img->w || ny >= img->h)
                         continue;
-                    int b = label[(size_t)ny * (size_t)img->w + (size_t)nx];
-                    if (b == a || !is_target[b])
+                    int b = vertex[(size_t)ny * (size_t)img->w + (size_t)nx];
+                    if (b == a || b < 0)
                         continue;
                     int lo = a < b ? a : b, hi = a < b ? b : a;
                     bool fresh;
                     ok = pair_add(&set, ((unsigned long long)lo << 32 | (unsigned)hi) + 1, &fresh);
                     if (ok && fresh)
-                        ok = graph_add_edge_raw(&g, lo, hi, 1) >= 0;
+                        ok = graph_add_edge_raw(g, lo, hi, 1) >= 0;
                 }
         }
-    if (ok) {
-        result = graph_color(&g, color);
-        for (size_t i = 0; i < n; i++)
-            if (is_target[label[i]])
-                img->px[i] = palette[color[label[i]] % npalette];
-    }
     free(set.slot);
-    free(is_target);
-    free(color);
+    free(id);
+    free(sum);
+    return ok ? g->n : -1;
+}
+
+int img_regions_color(Image *img, uint32_t target, int gap, const uint32_t *palette, int npalette)
+{
+    size_t n = (size_t)img->w * (size_t)img->h;
+    int *vertex = n <= PIX_MAX_AREA ? malloc(n * sizeof *vertex) : NULL;
+    if (!vertex || npalette < 1) {
+        free(vertex);
+        return -1;
+    }
+    Graph g;
+    graph_init(&g, false);
+    int result = img_region_graph(img, target, gap, &g, vertex);
+    if (result >= 0) {
+        int *color = malloc(((size_t)g.n + 1) * sizeof *color);
+        result = color ? graph_color(&g, color) : -1;
+        for (size_t i = 0; color && i < n; i++)
+            if (vertex[i] >= 0)
+                img->px[i] = palette[color[vertex[i]] % npalette];
+        free(color);
+    }
     graph_free(&g);
-    free(label);
-    return ok ? result : -1;
-}
-
-static uint32_t next_random(uint32_t *seed)
-{
-    uint32_t x = *seed ? *seed : 0x2545f491u;
-    x ^= x << 13;
-    x ^= x >> 17;
-    x ^= x << 5;
-    return *seed = x;
-}
-
-bool img_maze(Image *img, Rect area, int cell, uint32_t wall, uint32_t floor_color, uint32_t *seed)
-{
-    if (cell < 1)
-        return false;
-    if (area.x < 0) {
-        area.w += area.x;
-        area.x = 0;
-    }
-    if (area.y < 0) {
-        area.h += area.y;
-        area.y = 0;
-    }
-    if (area.x + area.w > img->w)
-        area.w = img->w - area.x;
-    if (area.y + area.h > img->h)
-        area.h = img->h - area.y;
-    int bw = area.w / cell, bh = area.h / cell;
-    int cols = (bw - 1) / 2, rows = (bh - 1) / 2;
-    if (cols < 1 || rows < 1)
-        return false;
-    size_t count = (size_t)cols * (size_t)rows;
-    bool *seen = calloc(count, sizeof *seen);
-    int *stack = malloc(count * sizeof *stack);
-    if (!seen || !stack) {
-        free(seen);
-        free(stack);
-        return false;
-    }
-    img_fill_rect(img, area, wall);
-#define BLOCK(bx, by) img_fill_rect(img, (Rect){area.x + (bx) * cell, area.y + (by) * cell, cell, cell}, floor_color)
-    int top = 0;
-    stack[top++] = 0;
-    seen[0] = true;
-    BLOCK(1, 1);
-    while (top) {
-        int c = stack[top - 1], cx = c % cols, cy = c / cols;
-        int options[4], no = 0;
-        static const int dx[4] = {1, -1, 0, 0}, dy[4] = {0, 0, 1, -1};
-        for (int d = 0; d < 4; d++) {
-            int nx = cx + dx[d], ny = cy + dy[d];
-            if (nx >= 0 && ny >= 0 && nx < cols && ny < rows && !seen[ny * cols + nx])
-                options[no++] = d;
-        }
-        if (!no) {
-            top--;
-            continue;
-        }
-        int d = options[next_random(seed) % (uint32_t)no];
-        int nx = cx + dx[d], ny = cy + dy[d];
-        BLOCK(2 * cx + 1 + dx[d], 2 * cy + 1 + dy[d]);
-        BLOCK(2 * nx + 1, 2 * ny + 1);
-        seen[ny * cols + nx] = true;
-        stack[top++] = ny * cols + nx;
-    }
-#undef BLOCK
-    free(seen);
-    free(stack);
-    return true;
+    free(vertex);
+    return result;
 }
 
 static int luma(uint32_t c)

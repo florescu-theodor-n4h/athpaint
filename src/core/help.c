@@ -6,6 +6,7 @@
 #include "doldoc_sprite.h"
 #include "font.h"
 #include "io.h"
+#include "report.h"
 #include "ribbon.h"
 #include "script.h"
 
@@ -94,6 +95,33 @@ static const HelpDoc *find_doc(const char *name)
         if (!strcasecmp(docs[i].name, name))
             return &docs[i];
     return NULL;
+}
+
+const Image *help_about_picture(void)
+{
+    static Image *small;
+    const HelpDoc *d = find_doc("templeos.png");
+    if (small || !d)
+        return small;
+    Image *full = io_decode_png((const unsigned char *)d->text, d->len);
+    small = full ? img_new(ABOUT_W, ABOUT_H, 0xffffffffu) : NULL;
+    for (int y = 0; small && y < ABOUT_H; y++)
+        for (int x = 0; x < ABOUT_W; x++) {
+            int x0 = x * full->w / ABOUT_W, x1 = (x + 1) * full->w / ABOUT_W;
+            int y0 = y * full->h / ABOUT_H, y1 = (y + 1) * full->h / ABOUT_H;
+            unsigned sum[3] = {0}, n = 0;
+            for (int j = y0; j < y1; j++)
+                for (int i = x0; i < x1; i++, n++) {
+                    uint32_t c = img_get(full, i, j);
+                    for (int k = 0; k < 3; k++)
+                        sum[k] += c >> (16 - 8 * k) & 255;
+                }
+            if (n)
+                img_set(small, x, y,
+                        0xff000000u | sum[0] / n << 16 | sum[1] / n << 8 | sum[2] / n);
+        }
+    img_free(full);
+    return small;
 }
 
 static bool load_picture(void *ud, const char *name, const unsigned char *bin, size_t size,
@@ -258,6 +286,11 @@ static DolDoc *parse_page(App *app, const char *page)
         if (text)
             doc = doldoc_parse(text, len);
         free(text);
+    } else if (!strcmp(page, REPORT_PAGE)) {
+        char *text = report_text(app, &len);
+        if (text)
+            doc = doldoc_parse(text, len);
+        free(text);
     } else if (find_doc(page)) {
         const HelpDoc *d = find_doc(page);
         doc = doldoc_parse(d->text, d->len);
@@ -390,6 +423,19 @@ static void run_link(App *app, const char *what)
     if (!strncmp(what, "tool:", 5)) {
         app_command(app, CMD_TOOL, atoi(what + 5));
         help_close(app);
+        return;
+    }
+    if (!strncmp(what, "algo:", 5)) {
+        app_command(app, CMD_GRAPH_ALGO, atoi(what + 5));
+        app_command(app, CMD_GRAPH_REPORT, 0);
+        return;
+    }
+    if (!strcmp(what, "tree") || !strcmp(what, "draw")) {
+        app_command(app, CMD_GRAPH_TREE, what[0] == 'd');
+        return;
+    }
+    if (!strcmp(what, "report")) {
+        app_command(app, CMD_GRAPH_REPORT, 1);
         return;
     }
     for (int i = 0; i < COUNT(commands); i++)
@@ -588,7 +634,7 @@ static bool form_key(App *app, int key)
 bool help_save(App *app)
 {
     Help *h = app->help;
-    if (!h || find_doc(h->page) || !strcmp(h->page, HOME))
+    if (!h || find_doc(h->page) || !strcmp(h->page, HOME) || !strcmp(h->page, REPORT_PAGE))
         return false;
     char temp[600];
     bool ok = snprintf(temp, sizeof temp, "%s.tmp%ld", h->page, (long)getpid()) <

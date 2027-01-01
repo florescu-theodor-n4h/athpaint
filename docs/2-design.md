@@ -186,6 +186,21 @@ loads that module only when the setting is on; every call may return false, and
 the caller then does the work itself. Nothing graphical is linked into the
 programs.
 
+## Tools on the picture
+
+`core/tools.c` holds the region tools. All take an image, a mask and parameters
+and change only masked pixels, so the app wraps them in one checkpoint. The mask
+is the current selection, or the connected area under the click. Snapping rounds
+pointer positions to the grid before the tools see them.
+
+## Graph reports
+
+`core/report.c` turns a graph and an algorithm result into DolDoc text, shown by
+the manual viewer as a page named `graph:report`. Its links run app commands:
+draw the tree on a new layer, draw the graph, save the page. `core/sysgraph.c`
+fills a graph with vertex labels from the file system, `/proc` or `/sys`; a
+missing file only means an empty result.
+
 ## Docking
 
 `ui_drag_*` hold the whole drag in `App.drag`: threshold, floating position, the

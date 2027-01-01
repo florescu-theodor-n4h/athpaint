@@ -1,17 +1,21 @@
 $WW,1$$FG,BLUE$$TX+CX,"Graphs"$$FG$
 
-$LK,"Help index",A="FI:::/help/Index.DD"$
+$LK,"Help index",A="FI:::/help/Index.DD"$  $LK,"Demos",A="FI:::/help/Demos.DD"$
 
-Dots and lines.  Half of computer science hides in here, and you can poke it with a mouse.
+Dots and lines.  Draw them, or pull them out of your picture and your machine.
 
-$TR,"Building"$
+$TR,"Building by hand"$
 $ID,2$Pick the Graph tool.  Click empty space for a vertex.  Drag vertex to vertex for an edge.  Right click removes a vertex.  Click a vertex to make it the source, Shift+click for the target.
+$ID,-2$$TR,"From your picture"$
+$ID,2$Graph menu, $FG,RED$From picture regions$FG$.  Every area of the background color becomes a vertex.  Areas split only by a thin line are joined.  A floor plan turns into a map of rooms.
+$ID,-2$$TR,"From your struts"$
+$ID,2$Build something in the $LK,"3D scene",A="FI:::/help/Struts.DD"$, then $FG,RED$From 3D struts$FG$.  The report names the lone struts and weak joints, the ones whose loss splits the thing.  Maxwell count above zero means it has room to flex.
+$ID,-2$$TR,"The report"$
+$ID,2$Graph menu, $FG,RED$Report$FG$.  A DolDoc page with counts, weak spots, the tree and a table.  Its links run algorithms, draw onto a new layer, and save the page as a .DD file.
+$ID,-2$$TR,"Trees"$
+$ID,2$Run BFS or DFS, or Prim for the cheapest tree, then $FG,RED$Tree to new layer$FG$.  The tree lands on your picture, tidy, root on top.
 $ID,-2$$TR,"Algorithms"$
 $ID,2$BFS and DFS visit.  Dijkstra finds shortest ways.  Prim and Kruskal find the cheapest tree, and agree.  Components, Strong, Color, Bipartite, Topo, Bridges, Cuts.  Directed edges changes the rules.
-$ID,-2$$TR,"Drawing it"$
-$ID,2$Draw to layer makes the result part of the picture.
 $ID,-2$$TR,"Color regions"$
 $ID,2$Finds every closed area in your drawing and colors them so neighbors differ.  A coloring book that colors itself.
-$ID,-2$$TR,"Maze fill"$
-$ID,2$Fills the image or selection with a maze that has exactly one way between any two places.  Brush size sets the corridor width.
 $ID,-2$

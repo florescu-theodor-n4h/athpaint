@@ -2,6 +2,8 @@
 /* SPDX-License-Identifier: GPL-3.0-or-later */
 
 #include "config.h"
+#include "grab.h"
+#include "wlr-screencopy-client-protocol.h"
 #include "help.h"
 #include "io.h"
 #include "script.h"
@@ -66,6 +68,7 @@ typedef struct {
     struct xdg_toplevel *toplevel;
     struct zxdg_decoration_manager_v1 *decorations;
     struct zxdg_toplevel_decoration_v1 *decoration;
+    struct zwlr_screencopy_manager_v1 *screencopy;
     struct xkb_context *xkb;
     struct xkb_keymap *keymap;
     struct xkb_state *state;
@@ -931,10 +934,19 @@ static void registry_global(void *data, struct wl_registry *reg, uint32_t name,
         xdg_wm_base_add_listener(c->wm, &wm_listener, c);
     } else if (!strcmp(iface, wl_data_device_manager_interface.name)) {
         c->data_manager = wl_registry_bind(reg, name, &wl_data_device_manager_interface, 1);
+    } else if (!strcmp(iface, zwlr_screencopy_manager_v1_interface.name)) {
+        c->screencopy = wl_registry_bind(reg, name, &zwlr_screencopy_manager_v1_interface, 1);
     } else if (!strcmp(iface, zxdg_decoration_manager_v1_interface.name)) {
         c->decorations =
             wl_registry_bind(reg, name, &zxdg_decoration_manager_v1_interface, 1);
     }
+}
+
+static bool screen_grab(void *ud, Image **out)
+{
+    Client *c = ud;
+    const Output *o = current_output(c);
+    return grab_output(c->display, c->shm, c->screencopy, o ? o->output : NULL, out);
 }
 
 static void registry_remove(void *data, struct wl_registry *reg, uint32_t name)
@@ -1047,10 +1059,12 @@ static void disconnect(Client *c)
 
 int main(int argc, char **argv)
 {
-    const char *open_path = NULL, *script = NULL, *shot = NULL, *lang = NULL;
+    const char *open_path = NULL, *script = NULL, *shot = NULL, *lang = NULL, *grab_to = NULL;
     for (int i = 1; i < argc; i++) {
         if (!strcmp(argv[i], "--snapshot") && i + 1 < argc)
             shot = argv[++i];
+        else if (!strcmp(argv[i], "--grab") && i + 1 < argc)
+            grab_to = argv[++i];
         else if (!strcmp(argv[i], "--script") && i + 1 < argc)
             script = argv[++i];
         else if (!strcmp(argv[i], "--lang") && i + 1 < argc)
@@ -1072,6 +1086,7 @@ int main(int argc, char **argv)
         return EXIT_FAILURE;
     config_load(&c.app);
     c.app.clipboard = (Clipboard){&c, clip_publish, clip_fetch};
+    c.app.screen = (ScreenGrab){&c, screen_grab};
     c.cursor_kind = CUR_COUNT;
     if (open_path && !app_open(&c.app, open_path))
         fprintf(stderr, "athpaint-wl: %s\n", c.app.message);
@@ -1094,7 +1109,15 @@ int main(int argc, char **argv)
         if (!img || !io_save(img, shot))
             result = EXIT_FAILURE;
         img_free(img);
-    } else if (connect_window(&c)) {
+    } else if (connect_window(&c) && grab_to) {
+        Image *img = NULL;
+        wl_display_roundtrip(c.display);
+        if (!screen_grab(&c, &img) || !io_save(img, grab_to)) {
+            fprintf(stderr, "athpaint-wl: %s\n", _("Screen capture failed"));
+            result = EXIT_FAILURE;
+        }
+        img_free(img);
+    } else if (c.display && c.surface) {
         run(&c);
     } else {
         result = EXIT_FAILURE;

@@ -12,6 +12,8 @@
 #include "l10n.h"
 #include "layers.h"
 #include "mesh.h"
+#include "sysgraph.h"
+#include "tools.h"
 #include "units.h"
 
 #include <stddef.h>
@@ -20,7 +22,7 @@ typedef enum {
     TOOL_FREESELECT, TOOL_SELECT, TOOL_ERASER, TOOL_FILL, TOOL_PICK, TOOL_ZOOM, TOOL_PENCIL,
     TOOL_BRUSH, TOOL_AIRBRUSH, TOOL_TEXT, TOOL_LINE, TOOL_CURVE, TOOL_RECT, TOOL_POLYGON,
     TOOL_ELLIPSE, TOOL_ROUNDED, TOOL_STAR, TOOL_NGON, TOOL_GRADIENT, TOOL_PATH, TOOL_GRAPH,
-    TOOL_MESH, TOOL_MEASURE, TOOL_PAN, TOOL_COUNT
+    TOOL_WAND, TOOL_MAZE, TOOL_FRACTAL, TOOL_MESH, TOOL_MEASURE, TOOL_PAN, TOOL_COUNT
 } Tool;
 
 typedef enum {
@@ -54,8 +56,14 @@ typedef enum {
     CMD_GRAPH_ALGO, CMD_GRAPH_CLEAR, CMD_GRAPH_DIRECTED, CMD_GRAPH_STAMP, CMD_REGIONS, CMD_MAZE,
     CMD_MESH_PRIM, CMD_MESH_IMPORT, CMD_MESH_OP, CMD_LANG,
     CMD_THEME, CMD_PRINTDLG, CMD_GTKFILES, CMD_SCALE, CMD_LAYER_OPACITY, CMD_MANUAL,
-    CMD_DOCUMENT, CMD_NOTE, CMD_SCENE_TOOL, CMD_SCENE_ADD, CMD_SCENE_OP, CMD_ACCEL
+    CMD_DOCUMENT, CMD_NOTE, CMD_SCENE_TOOL, CMD_SCENE_ADD, CMD_SCENE_OP, CMD_ACCEL,
+    CMD_CUSTOM_COLOR, CMD_COLOR_ADD, CMD_SCREEN_PICK, CMD_GRID, CMD_EFFECT, CMD_GRAPH_REPORT,
+    CMD_GRAPH_TREE, CMD_GRAPH_SOURCE, CMD_TOLERANCE, CMD_FRACTAL
 } Command;
+
+typedef enum {
+    SRC_REGIONS, SRC_STRUTS, SRC_FILES, SRC_PROCESSES, SRC_ROUTES, SRC_DEVICES
+} GraphSource;
 
 typedef enum {
     SOP_RUN, SOP_STEP, SOP_RESET, SOP_AXIS, SOP_SNAP, SOP_GRAVITY, SOP_GROUND, SOP_GRID,
@@ -73,6 +81,7 @@ typedef enum { PTR_DOWN, PTR_DRAG, PTR_UP, PTR_MOVE } PointerPhase;
 #define DIALOG_CHOICES 5
 #define SCALE_MAX 3
 #define PALETTE_SIZE 28
+#define CUSTOM_COLORS 14
 #define HIST_LIMIT ((size_t)96 << 20)
 #define POLY_MAX 512
 
@@ -105,6 +114,11 @@ typedef struct {
 } Clipboard;
 
 typedef struct {
+    void *ud;
+    bool (*grab)(void *ud, Image **out);
+} ScreenGrab;
+
+typedef struct {
     bool active, moving;
     int panel;
     int grab_x, grab_y, start_x, start_y;
@@ -119,6 +133,8 @@ typedef struct {
     int *vcolor;
     bool *ehi;
     int *vlabel;
+    char (*names)[GRAPH_NAME];
+    bool structure;
     GraphAlgo algo;
     char info[96];
 } GraphState;
@@ -159,10 +175,15 @@ typedef struct App {
     Image *clip;
     Selection sel;
     Clipboard clipboard;
+    ScreenGrab screen;
+    Image *shot;
+    int pick_wait, pick_x, pick_y;
 
     Tool tool, prev_tool;
     uint32_t fg, bg;
     uint32_t palette[PALETTE_SIZE];
+    uint32_t custom[CUSTOM_COLORS];
+    int ncustom;
     int size;
     int sides;
     ShapeMode shape_mode;
@@ -172,6 +193,12 @@ typedef struct App {
     bool opaque;
 
     bool down;
+    bool painting;
+    bool grid, snap;
+    int grid_size;
+    int tolerance;
+    Fractal fractal;
+    bool maze_solve;
     int button;
     Point start, last, cursor, grab;
     Point poly[POLY_MAX];
@@ -219,6 +246,7 @@ typedef struct App {
 } App;
 
 extern const char *const tool_names[TOOL_COUNT];
+extern const char *const fractal_names[FRAC_COUNT];
 extern const char *const graph_algo_names[GA_COUNT];
 
 bool app_init(App *app, int w, int h);
@@ -237,6 +265,8 @@ bool app_open(App *app, const char *path);
 bool app_save(App *app, const char *path);
 void app_checkpoint(App *app);
 void app_touch(App *app);
+void app_add_color(App *app, uint32_t color);
+Point app_snap(const App *app, Point p);
 void app_commit_selection(App *app);
 void app_finish_pending(App *app);
 void app_zoom_to(App *app, int zoom, int view_x, int view_y);

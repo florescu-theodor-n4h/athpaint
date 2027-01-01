@@ -7,7 +7,7 @@ $ID,2$Ctrl+wheel, or + and -, or the Zoom tool (right button zooms out).  0 retu
 $ID,-2$$TR,"Scroll and pan"$
 $ID,2$Wheel scrolls.  Shift+wheel goes sideways.  Arrow keys move too, faster with Shift.  Drag with the middle button, or the Pan tool, and let go: it glides.
 $ID,-2$$TR,"Grids and thumbnail"$
-$ID,2$View menu.  Pixel grid (Ctrl+G) shows from 4x up.  Unit grid follows your ruler unit.  The thumbnail keeps the whole picture in the corner while you work up close.
+$ID,2$View menu.  Pixel grid (Ctrl+G) shows from 4x up.  Unit grid follows your ruler unit.  $FG,RED$Grid$FG$ draws lines at any spacing you set, and $FG,RED$Snap to grid$FG$ makes shapes, selections, polygons, curves and graph vertices land on the crossings.  Freehand stays free.  The thumbnail keeps the whole picture in the corner while you work up close.
 $ID,-2$$TR,"Rulers and units"$
 $ID,2$Ctrl+R shows them.  Click the corner of the rulers, or Ctrl+U, to change between px, in and cm.
 $ID,-2$$TR,"DPI"$

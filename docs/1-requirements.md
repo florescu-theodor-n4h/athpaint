@@ -33,7 +33,7 @@ and classic UNIX widgets.
 | F20 | Cursors are drawn per tool and per region, independent of the cursor theme. |
 | F21 | While dragging a panel the target dock edge is previewed, and releasing near an edge docks it. |
 | F22 | Two themes chosen in the Settings menu: classic text, and a top ribbon with icons. The choice is saved under `~/.config`. |
-| F23 | The About dialog shows a TempleOS inspired temple icon. |
+| F23 | The About dialog shows a TempleOS inspired picture (see F51). |
 | F24 | Print dialog with an editable print command, a list of common CUPS commands, and a saved default. The file name is never interpreted by the shell. |
 | F25 | When GTK 3 can be loaded at run time, the print dialog offers it, and a saved setting uses it for Open and Save As. Without GTK 3 everything else works. |
 | F26 | Shift+wheel scrolls sideways. |
@@ -58,6 +58,15 @@ and classic UNIX widgets.
 | F45 | An optional, saved "3D API acceleration" setting offloads layer blending and scene triangles to OpenGL ES, falling back to the processor. |
 | F46 | `libminigles` loads EGL, GLES and wayland-egl at run time and exports their symbols; on Imagination hardware it tries the `es_drm` Mesa driver first. |
 | F47 | Build instructions, architecture, hacking, testing and these documents are readable in the DolDoc manual. |
+| F48 | Colors may carry alpha and blend over the pixels below; kept swatches are saved. |
+| F49 | A color can be taken from any window on screen (wlr-screencopy or the X11 root window). |
+| F50 | libpng and Lua are optional at build time; PNG keeps working without libpng. |
+| F51 | The About dialog shows a TempleOS picture. |
+| F52 | A grid with a chosen spacing can be shown, and drawing can snap to it. |
+| F53 | A magic wand selects a same-colored area with a tolerance; effects (grayscale, sepia, brightness, contrast, posterize, pixelate, blur, sharpen, outline, noise) act on the selection or the active layer. |
+| F54 | Maze and fractal fill are tools: a click fills only the clicked shape or selection; a maze can show its solution. |
+| F55 | Graph results open as a DolDoc report with tables and links; search and spanning trees can be drawn as tidy trees onto a new layer. |
+| F56 | A graph can be read from a picture's regions, from a 3D strut structure, and, under Demos, from a directory tree, the process tree, network routes and the device tree. |
 
 ## Non-functional requirements
 

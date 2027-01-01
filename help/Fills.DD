@@ -1,0 +1,19 @@
+$WW,1$$FG,BLUE$$TX+CX,"Mazes and fractals"$$FG$
+
+$LK,"Help index",A="FI:::/help/Index.DD"$  $LK,"Shapes",A="FI:::/help/Shapes.DD"$
+
+Not wallpaper.  Paint a shape, then fill just that shape.  Both tools live under More.
+
+$TR,"Maze"$
+$ID,2$Click inside a shape, or inside a selection.  The maze takes its outline.  Exactly one way between any two places.  The red squares are start and goal.
+
+Brush size sets the corridor width.  $FG,RED$Solution$FG$, or a right click, draws the way through.
+
+Make a star, click in it, print it, hand it to a child.
+$ID,-2$$TR,"Fractal"$
+$ID,2$Mandelbrot, Julia, Carpet, Triangle or Clouds, stretched to the shape you click and mixed from your two colors.  Right click swaps them.
+
+Clouds in a blue rectangle is a sky.  Carpet in a floor is a floor.
+$ID,-2$$TR,"Only that shape?"$
+$ID,2$The shape is everything connected of about the clicked color.  If it leaks, close the outline or lower the tolerance.
+$ID,-2$

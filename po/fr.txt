@@ -95,7 +95,75 @@ Edit	Édition
 Edit background...	Modifier l'arrière-plan...
 Edit foreground...	Modifier le premier plan...
 Ellipse	Ellipse
-Enter #rrggbb.	Saisir #rrggbb.
+Enter #rrggbb or #rrggbbaa. Alpha 0 is clear, 255 is solid.	Saisir #rrggbb ou #rrggbbaa. Alpha 0 est transparent, 255 opaque.
+Alpha	Alpha
+%d more not shown	%d de plus non affichés
+%d vertices, %d edges, %d pieces	%d sommets, %d arêtes, %d morceaux
+A DolDoc page.	Une page DolDoc.
+Back to painting	Retour au dessin
+Demos	Démos
+Device tree	Arbre des périphériques
+Directory to read.	Répertoire à lire.
+Directory tree	Arbre de répertoires
+Directory tree...	Arbre de répertoires...
+Draw graph on new layer	Graphe sur un nouveau calque
+Draw tree on new layer	Arbre sur un nouveau calque
+Edges go both ways.	Les arêtes vont dans les deux sens.
+Edges have a direction.	Les arêtes sont orientées.
+From 3D struts	Depuis les poutres 3D
+From picture regions	Depuis les régions de l'image
+Graph report	Rapport de graphe
+Independent cycles: %d	Cycles indépendants : %d
+Joint %d	Nœud %d
+Links	Liens
+Maxwell count: %d (above 0 it can flex)	Nombre de Maxwell : %d (au-dessus de 0, ça plie)
+Network routes	Routes réseau
+No graph found there	Aucun graphe trouvé là
+None: no single edge or vertex splits it.	Aucun : nulle arête ni sommet ne le coupe.
+Only link: %s - %s	Seul lien : %s - %s
+Pin %d	Ancre %d
+Process tree	Arbre des processus
+Report	Rapport
+Save report	Enregistrer le rapport
+Tree	Arbre
+Tree to new layer	Arbre sur nouveau calque
+Value	Valeur
+Vertices	Sommets
+Weak joint: %s	Nœud faible : %s
+Weak spots	Points faibles
+Blur	Flou
+Brighter	Plus clair
+Click inside a shape or selection.	Cliquez dans une forme ou sélection.
+Clouds	Nuages
+Darker	Plus sombre
+Effects	Effets
+Fractal	Fractale
+Grayscale	Niveaux de gris
+Grid spacing	Pas de la grille
+Grid spacing...	Pas de la grille...
+Julia	Julia
+Mandelbrot	Mandelbrot
+More contrast	Plus de contraste
+Noise	Bruit
+Pixelate	Pixelliser
+Pixels between grid lines.	Pixels entre les lignes de la grille.
+Posterize	Postériser
+Right click: that color everywhere.	Clic droit : cette couleur partout.
+Sepia	Sépia
+Sharpen	Netteté
+Snap to grid	Aligner sur la grille
+Solution	Solution
+Spacing	Pas
+Tol. %d	Tol. %d
+Wand	Baguette
+Keep color	Garder la couleur
+Pick from screen	Prélever à l'écran
+Click a color. Right click for background. Esc leaves.	Cliquez une couleur. Clic droit pour le fond. Échap quitte.
+Picked #%06x	Prélevé #%06x
+Screen capture failed	La capture d'écran a échoué
+Screen capture is not available	Capture d'écran indisponible
+Show the window you want. Grabbing in 3 seconds...	Montrez la fenêtre voulue. Capture dans 3 secondes...
+Lua is not built in	Lua n'est pas inclus
 Eraser	Gomme
 Euler %d, genus %s	Euler %d, genre %s
 Exit	Quitter

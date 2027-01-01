@@ -1,0 +1,17 @@
+$WW,1$$FG,BLUE$$TX+CX,"Demos: your machine is a graph"$$FG$
+
+$LK,"Help index",A="FI:::/help/Index.DD"$  $LK,"Graphs",A="FI:::/help/Graph.DD"$
+
+The Demos menu reads the running system and opens a $LK,"graph report",A="FI:::/help/Graph.DD"$.  It only looks.  It changes nothing.
+
+$TR,"Directory tree"$
+$ID,2$Pick a directory.  Three levels deep, hidden files and links skipped.
+$ID,-2$$TR,"Process tree"$
+$ID,2$Who started whom, from /proc.
+$ID,-2$$TR,"Network routes"$
+$ID,2$This machine, its interfaces, gateways and networks, from /proc/net/route.  IPv4 only.
+$ID,-2$$TR,"Device tree"$
+$ID,2$What hangs from what, from /sys/devices.
+$ID,-2$$TR,"Big ones"$
+$ID,2$The first 400 things are kept and the report lists the first 200.  On a system without /proc or /sys you just get told so.
+$ID,-2$

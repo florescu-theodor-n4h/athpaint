@@ -7,6 +7,7 @@
 
 #define CELL 26
 #define SWATCH 14
+#define ROW 17
 #define CAPTION 12
 #define BAND (2 * CELL + CAPTION + 3)
 #define DROP_H 20
@@ -170,6 +171,21 @@ static Art arts[RIBBON_COUNT] = {
      "-----#---#------", "----#-----#-----", "---#-------#----", "-###-------###--",
      "-#g#########b#--", "-###-------###--", "---#-------#----", "----#-----#-----",
      "-----#-###------", "------##y#------", "-------###------", "----------------"},
+    /* Wand */
+    {"----------------", "---y--------y---", "------------y---", "----------yyyyy-",
+     "------------y---", "---------##-y---", "--------##------", "-------##-------",
+     "------##--------", "-----nn---------", "----nn----------", "---nn-----------",
+     "--nn------------", "-nn-------------", "----------------", "----------------"},
+    /* Maze */
+    {"################", "#--------------#", "#-####-#######-#", "#-#----#-----#-#",
+     "#-#-####-###-#-#", "#-#------#---#-#", "#-########-###-#", "#--------#-#---#",
+     "########-#-#-###", "#------#-#-#---#", "#-####-#-#-###-#", "#-#----#-----#-#",
+     "#-#-########-#-#", "#-#----------#-#", "#-############-#", "################"},
+    /* Fractal */
+    {"----------------", "-------##-------", "------####------", "------####------",
+     "-----##--##-----", "----########----", "----##----##----", "---####--####---",
+     "---#--------#---", "--###------###--", "--###------###--", "-##--##--##--##-",
+     "-##--##--##--##-", "################", "----------------", "----------------"},
     /* Mesh */
     {"----------------", "-----#########--", "----#cccccc##---", "---#cccccc#b#---",
      "--#########bb#--", "--#ooooooo#bb#--", "--#ooooooo#bb#--", "--#ooooooo#bb#--",
@@ -309,8 +325,11 @@ static void arrange(int width, Layout *l)
     l->items[RIBBON_BG] = (Rect){r.x + 32, r.y + 2, 26, 2 * CELL};
     for (int i = 0; i < PALETTE_SIZE; i++)
         l->items[RIBBON_COLOR + i] = (Rect){r.x + 62 + i % (PALETTE_SIZE / 2) * SWATCH,
-                                            r.y + 2 + i / (PALETTE_SIZE / 2) * CELL,
-                                            SWATCH, CELL};
+                                            r.y + 2 + i / (PALETTE_SIZE / 2) * ROW,
+                                            SWATCH, ROW};
+    for (int i = 0; i < CUSTOM_COLORS; i++)
+        l->items[RIBBON_CUSTOM + i] = (Rect){r.x + 62 + i * SWATCH, r.y + 2 + 2 * ROW,
+                                             SWATCH, ROW};
 }
 
 int ribbon_height(const App *app, int width)
@@ -362,7 +381,15 @@ void ribbon_click(App *app, int item, int button)
         return;
     int open = app->ribbon_open;
     app->ribbon_open = 0;
-    if (item >= RIBBON_COLOR) {
+    if (item >= RIBBON_CUSTOM) {
+        int at = item - RIBBON_CUSTOM;
+        if (at >= app->ncustom)
+            return;
+        if (button == 3)
+            app->bg = app->custom[at];
+        else
+            app_command(app, CMD_CUSTOM_COLOR, at);
+    } else if (item >= RIBBON_COLOR) {
         if (button == 3)
             app->bg = app->palette[item - RIBBON_COLOR];
         else
@@ -506,12 +533,16 @@ void ribbon_render(const App *app, Image *out, Rect area)
     for (int d = 0; d < RIBBON_DROPS; d++)
         render_drop_button(app, out, &drops[d], l.items[RIBBON_DROP + d],
                            app->ribbon_open == d + 1);
-    bevel(out, l.items[RIBBON_FG], app->fg, false);
+    uint32_t fg = img_over(0xffffffffu, app->fg), bg = img_over(0xffffffffu, app->bg);
+    bevel(out, l.items[RIBBON_FG], fg, false);
     centred(out, l.items[RIBBON_FG], l.items[RIBBON_FG].y + 22, "F",
-            (app->fg & 0xff00) > 0x8000 ? 0xff000000 : 0xffffffff);
-    bevel(out, l.items[RIBBON_BG], app->bg, false);
+            (fg & 0xff00) > 0x8000 ? 0xff000000 : 0xffffffff);
+    bevel(out, l.items[RIBBON_BG], bg, false);
     centred(out, l.items[RIBBON_BG], l.items[RIBBON_BG].y + 22, "B",
-            (app->bg & 0xff00) > 0x8000 ? 0xff000000 : 0xffffffff);
+            (bg & 0xff00) > 0x8000 ? 0xff000000 : 0xffffffff);
     for (int i = 0; i < PALETTE_SIZE; i++)
         bevel(out, l.items[RIBBON_COLOR + i], app->palette[i], true);
+    for (int i = 0; i < CUSTOM_COLORS; i++)
+        bevel(out, l.items[RIBBON_CUSTOM + i],
+              i < app->ncustom ? img_over(0xffffffffu, app->custom[i]) : 0xffaaaaaa, true);
 }

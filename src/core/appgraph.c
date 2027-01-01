@@ -39,7 +39,15 @@ void gs_init(GraphState *gs)
 void gs_free(GraphState *gs)
 {
     gs_reset_results(gs);
+    gs_forget_names(gs);
     graph_free(&gs->g);
+}
+
+void gs_forget_names(GraphState *gs)
+{
+    free(gs->names);
+    gs->names = NULL;
+    gs->structure = false;
 }
 
 static bool alloc_results(GraphState *gs)
@@ -71,6 +79,7 @@ void graph_pointer(App *app, PointerPhase phase, Point p, int button, unsigned m
                 gs->src = gs->src == hit ? -1 : gs->src > hit ? gs->src - 1 : gs->src;
                 gs->dst = gs->dst == hit ? -1 : gs->dst > hit ? gs->dst - 1 : gs->dst;
                 gs_reset_results(gs);
+                gs_forget_names(gs);
             }
             app->down = false;
             return;
@@ -79,10 +88,12 @@ void graph_pointer(App *app, PointerPhase phase, Point p, int button, unsigned m
             gs->edge_from = hit;
         } else {
             gs->edge_from = -1;
-            if (graph_add_vertex(g, p.x, p.y) >= 0)
+            if (graph_add_vertex(g, p.x, p.y) >= 0) {
                 gs_reset_results(gs);
-            else
+                gs_forget_names(gs);
+            } else {
                 snprintf(app->message, sizeof app->message, "%s", _("Too many vertices"));
+            }
         }
     } else if (phase == PTR_UP && gs->edge_from >= 0) {
         if (hit >= 0 && hit != gs->edge_from) {
@@ -306,6 +317,11 @@ void graph_draw(const GraphState *gs, Image *dst, int ox, int oy, int zoom, bool
         int color = gs->vcolor ? gs->vcolor[i] : -1;
         draw_stamp(dst, c.x, c.y, 13, BRUSH_ROUND, 0xff000000u);
         draw_stamp(dst, c.x, c.y, 9, BRUSH_ROUND, color >= 0 ? ath_palette8[color % 8] : 0xffffffffu);
+        if (gs->names) {
+            char text[GRAPH_NAME];
+            snprintf(text, sizeof text, "%.14s", gs->names[i]);
+            draw_text(dst, c.x - draw_text_width(text, 1) / 2, c.y + 9, text, 1, 0xff000000u);
+        }
         if (gs->vlabel && gs->vlabel[i] >= 0) {
             char text[16];
             snprintf(text, sizeof text, "%d", gs->vlabel[i]);

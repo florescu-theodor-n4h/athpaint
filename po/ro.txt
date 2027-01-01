@@ -95,7 +95,75 @@ Edit	Editare
 Edit background...	Editează fundalul...
 Edit foreground...	Editează prim-planul...
 Ellipse	Elipsă
-Enter #rrggbb.	Introduceți #rrggbb.
+Enter #rrggbb or #rrggbbaa. Alpha 0 is clear, 255 is solid.	Introduceți #rrggbb sau #rrggbbaa. Alfa 0 e transparent, 255 e opac.
+Alpha	Alfa
+%d more not shown	încă %d neafișate
+%d vertices, %d edges, %d pieces	%d vârfuri, %d muchii, %d părți
+A DolDoc page.	O pagină DolDoc.
+Back to painting	Înapoi la desen
+Demos	Demonstrații
+Device tree	Arborele dispozitivelor
+Directory to read.	Directorul de citit.
+Directory tree	Arbore de directoare
+Directory tree...	Arbore de directoare...
+Draw graph on new layer	Desenează graful pe strat nou
+Draw tree on new layer	Desenează arborele pe strat nou
+Edges go both ways.	Muchiile merg în ambele sensuri.
+Edges have a direction.	Muchiile au direcție.
+From 3D struts	Din grinzile 3D
+From picture regions	Din regiunile imaginii
+Graph report	Raport de graf
+Independent cycles: %d	Cicluri independente: %d
+Joint %d	Nod %d
+Links	Legături
+Maxwell count: %d (above 0 it can flex)	Număr Maxwell: %d (peste 0 se poate îndoi)
+Network routes	Rute de rețea
+No graph found there	Niciun graf găsit acolo
+None: no single edge or vertex splits it.	Niciunul: nicio muchie sau vârf nu îl rupe.
+Only link: %s - %s	Singura legătură: %s - %s
+Pin %d	Fix %d
+Process tree	Arborele proceselor
+Report	Raport
+Save report	Salvează raportul
+Tree	Arbore
+Tree to new layer	Arbore pe strat nou
+Value	Valoare
+Vertices	Vârfuri
+Weak joint: %s	Nod slab: %s
+Weak spots	Puncte slabe
+Blur	Estompare
+Brighter	Mai luminos
+Click inside a shape or selection.	Clic într-o formă sau selecție.
+Clouds	Nori
+Darker	Mai întunecat
+Effects	Efecte
+Fractal	Fractal
+Grayscale	Tonuri de gri
+Grid spacing	Pasul grilei
+Grid spacing...	Pasul grilei...
+Julia	Julia
+Mandelbrot	Mandelbrot
+More contrast	Mai mult contrast
+Noise	Zgomot
+Pixelate	Pixelare
+Pixels between grid lines.	Pixeli între liniile grilei.
+Posterize	Posterizare
+Right click: that color everywhere.	Clic dreapta: culoarea peste tot.
+Sepia	Sepia
+Sharpen	Accentuare
+Snap to grid	Aliniere la grilă
+Solution	Soluție
+Spacing	Pas
+Tol. %d	Tol. %d
+Wand	Baghetă
+Keep color	Păstrează culoarea
+Pick from screen	Ia culoare de pe ecran
+Click a color. Right click for background. Esc leaves.	Clic pe o culoare. Clic dreapta pentru fundal. Esc iese.
+Picked #%06x	Ales #%06x
+Screen capture failed	Captura ecranului a eșuat
+Screen capture is not available	Captura ecranului nu este disponibilă
+Show the window you want. Grabbing in 3 seconds...	Arată fereastra dorită. Capturez în 3 secunde...
+Lua is not built in	Lua nu este inclus
 Eraser	Radieră
 Euler %d, genus %s	Euler %d, gen %s
 Exit	Ieșire

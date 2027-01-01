@@ -32,8 +32,10 @@ os.remove(status)
 assert(os.execute("mkdir -p " .. quote(dir .. "/xdg/athpaint")))
 write(dir .. "/xdg/athpaint/settings", "scale=2\n")
 write(dir .. "/client.sh", string.format(
-    "XDG_CONFIG_HOME=%s WAYLAND_DEBUG=1 timeout 3 %s >%s 2>&1\necho $? >%s\n%s --exit\n",
-    quote(dir .. "/xdg"), quote(client), quote(log), quote(status), quote(labwc)))
+    "XDG_CONFIG_HOME=%s WAYLAND_DEBUG=1 timeout 3 %s >%s 2>&1\necho $? >%s\n%s --grab %s\n%s --exit\n",
+    quote(dir .. "/xdg"), quote(client), quote(log), quote(status), quote(client),
+    quote(dir .. "/grab.ppm"), quote(labwc)))
+os.remove(dir .. "/grab.ppm")
 
 os.execute(table.concat({
     "env -u WAYLAND_DISPLAY -u DISPLAY",
@@ -59,4 +61,5 @@ expect(trace:find("get_toplevel", 1, true), "no toplevel window created")
 expect(trace:find("ack_configure", 1, true), "configure not acknowledged")
 expect(trace:find("attach(wl_buffer", 1, true), "no buffer attached")
 expect(trace:find("set_min_size(960, 640)", 1, true), "saved 2x scale not applied")
+expect(read(dir .. "/grab.ppm"):sub(1, 2) == "P6", "screen capture produced no picture")
 expect(not trace:find("wl_display@1.error", 1, true), "protocol error")

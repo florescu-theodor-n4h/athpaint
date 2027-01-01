@@ -10,6 +10,7 @@ extern const uint32_t ath_palette8[8];
 
 void gs_init(GraphState *gs);
 void gs_free(GraphState *gs);
+void gs_forget_names(GraphState *gs);
 void gs_reset_results(GraphState *gs);
 void graph_pointer(App *app, PointerPhase phase, Point p, int button, unsigned mods);
 void graph_algo(App *app, GraphAlgo algo);

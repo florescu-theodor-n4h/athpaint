@@ -2,8 +2,11 @@
 /* SPDX-License-Identifier: GPL-3.0-or-later */
 
 #include "io.h"
+#include "png_mini.h"
 
+#ifdef HAVE_LIBPNG
 #include <png.h>
+#endif
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -16,6 +19,7 @@ static bool has_ext(const char *path, const char *ext)
     return n >= e && strcasecmp(path + n - e, ext) == 0;
 }
 
+#ifdef HAVE_LIBPNG
 static Image *finish_png(png_image *pi)
 {
     pi->format = PNG_FORMAT_BGRA;
@@ -52,6 +56,8 @@ Image *io_decode_png(const unsigned char *data, size_t len)
     return finish_png(&pi);
 }
 
+#endif
+
 static uint32_t over_white(uint32_t c)
 {
     unsigned a = c >> 24;
@@ -77,6 +83,7 @@ static unsigned char *to_rgb(const Image *img)
     return rgb;
 }
 
+#ifdef HAVE_LIBPNG
 static unsigned char *to_rgba(const Image *img)
 {
     size_t n = (size_t)img->w * (size_t)img->h;
@@ -112,6 +119,32 @@ bool io_encode_png(const Image *img, unsigned char **out, size_t *len)
     *len = size;
     return true;
 }
+#else
+static Image *load_png(const char *path)
+{
+    FILE *f = fopen(path, "rb");
+    if (!f)
+        return NULL;
+    Image *img = NULL;
+    long size = fseek(f, 0, SEEK_END) == 0 ? ftell(f) : -1;
+    unsigned char *data = size > 0 && size < 1L << 28 ? malloc((size_t)size) : NULL;
+    if (data && fseek(f, 0, SEEK_SET) == 0 && fread(data, 1, (size_t)size, f) == (size_t)size)
+        img = png_mini_decode(data, (size_t)size);
+    free(data);
+    fclose(f);
+    return img;
+}
+
+Image *io_decode_png(const unsigned char *data, size_t len)
+{
+    return png_mini_decode(data, len);
+}
+
+bool io_encode_png(const Image *img, unsigned char **out, size_t *len)
+{
+    return png_mini_encode(img, out, len);
+}
+#endif
 
 static bool save_png(const Image *img, const char *path)
 {
