@@ -61,6 +61,7 @@ and integration suites. GIF files were also read with ImageMagick `identify`.
 | F49 | `wayland` (screen capture from a headless compositor) |
 | F50 | `tools` (built-in PNG against libpng); a build with `-Dlibpng=disabled -Dlua=disabled` |
 | F51 to F54 | `tools` (picture size, grid and snap, wand, effects, maze and fractal stay inside the shape) |
+| F57 | `tools` (glide, fixed anchor, limits, pixel mapping at a fractional zoom) |
 | F55, F56 | `tools` (file, process and route graphs from fixtures, picture regions, struts, report links, tree layer) |
 
 ## Not covered by automation

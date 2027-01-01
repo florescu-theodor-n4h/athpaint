@@ -97,6 +97,10 @@ Edit foreground...	Editează prim-planul...
 Ellipse	Elipsă
 Enter #rrggbb or #rrggbbaa. Alpha 0 is clear, 255 is solid.	Introduceți #rrggbb sau #rrggbbaa. Alfa 0 e transparent, 255 e opac.
 Alpha	Alfa
+Diamond	Romb
+Ring	Inel
+Tall	Înalt
+Speckle	Stropi
 %d more not shown	încă %d neafișate
 %d vertices, %d edges, %d pieces	%d vârfuri, %d muchii, %d părți
 A DolDoc page.	O pagină DolDoc.

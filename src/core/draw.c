@@ -29,6 +29,17 @@ void draw_stamp(Image *img, int x, int y, int size, BrushShape shape, uint32_t c
                 on = i == size - 1 - j;
             else if (shape == BRUSH_BACKSLASH)
                 on = i == j;
+            else if (shape == BRUSH_DIAMOND)
+                on = fabs(i - c) + fabs(j - c) <= size / 2.0;
+            else if (shape == BRUSH_RING) {
+                double d = (i - c) * (i - c) + (j - c) * (j - c);
+                on = d <= r2 && d >= (size / 2.0 - 1.5) * (size / 2.0 - 1.5);
+            } else if (shape == BRUSH_FLAT)
+                on = j == size / 2;
+            else if (shape == BRUSH_TALL)
+                on = i == size / 2;
+            else if (shape == BRUSH_SPECKLE)
+                on = (i * 7 + j * 3) % 5 == 0 && (i - c) * (i - c) + (j - c) * (j - c) <= r2;
             if (on)
                 img_set(img, x - o + i, y - o + j, color);
         }

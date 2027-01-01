@@ -70,11 +70,16 @@ void view_to_image(const App *app, int vx, int vy, int *ix, int *iy)
     *iy = (int)floor((vy - r + floor(app->scroll_y)) / app->zoom);
 }
 
+static int scaled(const App *app, int v)
+{
+    return (int)ceil(v * app->zoom - 1e-9);
+}
+
 void view_from_image(const App *app, int ix, int iy, int *vx, int *vy)
 {
     int r = ruler_size(app);
-    *vx = ix * app->zoom - (int)floor(app->scroll_x) + r;
-    *vy = iy * app->zoom - (int)floor(app->scroll_y) + r;
+    *vx = scaled(app, ix) - (int)floor(app->scroll_x) + r;
+    *vy = scaled(app, iy) - (int)floor(app->scroll_y) + r;
 }
 
 static int edge_at(const App *app, int vx, int vy)
@@ -84,7 +89,7 @@ static int edge_at(const App *app, int vx, int vy)
         vx >= app->view_w - SCROLL_SIZE || vy >= app->view_h - SCROLL_SIZE)
         return 0;
     view_from_image(app, 0, 0, &ox, &oy);
-    int x1 = ox + app->doc.w * app->zoom, y1 = oy + app->doc.h * app->zoom;
+    int x1 = ox + scaled(app, app->doc.w), y1 = oy + scaled(app, app->doc.h);
     int edge = 0;
     if (vx >= x1 && vx < x1 + GRIP && vy >= oy && vy < y1 + GRIP)
         edge |= EDGE_RIGHT;
@@ -115,6 +120,15 @@ CursorKind view_cursor(App *app, int vx, int vy)
     int r = ruler_size(app);
     if (vx < r || vy < r || vx >= app->view_w - SCROLL_SIZE || vy >= app->view_h - SCROLL_SIZE)
         return CUR_ARROW;
+    if ((app->tool == TOOL_SELECT || app->tool == TOOL_FREESELECT) && app->sel.active) {
+        int ix, iy;
+        view_to_image(app, vx, vy, &ix, &iy);
+        int at = app->size_edges ? app->size_edges : app_sel_edges(app, ix, iy);
+        if (at)
+            return at & (SEL_TOP | SEL_BOTTOM)
+                       ? at & (SEL_LEFT | SEL_RIGHT) ? CUR_RESIZE_D : CUR_RESIZE_V
+                       : CUR_RESIZE_H;
+    }
     return cursor_for_tool(app->tool);
 }
 
@@ -139,9 +153,9 @@ static void draw_grid(const App *app, Image *out, Rect vis, int ox, int oy, doub
     if (step < 4)
         return;
     for (double k = ceil((vis.x - ox) / step); ox + k * step < vis.x + vis.w; k++)
-        img_fill_rect(out, (Rect){ox + (int)lround(k * step), vis.y, 1, vis.h}, color);
+        img_fill_rect(out, (Rect){ox + (int)ceil(k * step - 1e-9), vis.y, 1, vis.h}, color);
     for (double k = ceil((vis.y - oy) / step); oy + k * step < vis.y + vis.h; k++)
-        img_fill_rect(out, (Rect){vis.x, oy + (int)lround(k * step), vis.w, 1}, color);
+        img_fill_rect(out, (Rect){vis.x, oy + (int)ceil(k * step - 1e-9), vis.w, 1}, color);
 }
 
 static void draw_rulers(const App *app, Image *out, int ox, int oy)
@@ -222,7 +236,9 @@ static uint32_t over_checker(uint32_t c, int x, int y)
 
 void view_render(App *app, Image *out)
 {
-    int r = ruler_size(app), z = app->zoom;
+    int r = ruler_size(app);
+    double z = app->zoom;
+    int half = (int)(z / 2);
     int ox, oy;
     if (app->shot) {
         pick_render(app, out);
@@ -238,16 +254,24 @@ void view_render(App *app, Image *out)
     if (app->tool == TOOL_MESH)
         app_mesh_refresh(app);
     const Image *mesh = app->tool == TOOL_MESH ? app->ms.render : NULL;
-    img_fill_rect(out, (Rect){ox + 4, oy + 4, flat->w * z, flat->h * z}, 0xff555555);
+    int wide = scaled(app, flat->w), tall = scaled(app, flat->h);
+    img_fill_rect(out, (Rect){ox + 4, oy + 4, wide, tall}, 0xff555555);
 
     int x0 = ox > r ? ox : r, y0 = oy > r ? oy : r;
-    int x1 = ox + flat->w * z, y1 = oy + flat->h * z;
+    int x1 = ox + wide, y1 = oy + tall;
     x1 = x1 < out->w ? x1 : out->w;
     y1 = y1 < out->h ? y1 : out->h;
     const Selection *s = &app->sel;
-    for (int y = y0; y < y1; y++)
+    int *column = x1 > x0 ? malloc((size_t)(x1 - x0) * sizeof *column) : NULL;
+    for (int x = x0; column && x < x1; x++) {
+        int ix = (int)((x - ox) / z);
+        column[x - x0] = ix < flat->w ? ix : flat->w - 1;
+    }
+    for (int y = y0; column && y < y1; y++) {
+        int iy = (int)((y - oy) / z);
+        iy = iy < flat->h ? iy : flat->h - 1;
         for (int x = x0; x < x1; x++) {
-            int ix = (x - ox) / z, iy = (y - oy) / z;
+            int ix = column[x - x0];
             uint32_t c = flat->px[(size_t)iy * (size_t)flat->w + (size_t)ix];
             if (s->active && s->lifted) {
                 int sx = ix - s->x, sy = iy - s->y;
@@ -268,6 +292,8 @@ void view_render(App *app, Image *out)
                 c = img_over(img_get(app->base, ix, iy), c);
             out->px[(size_t)y * (size_t)out->w + (size_t)x] = over_checker(c, x, y);
         }
+    }
+    free(column);
 
     Rect vis = {x0, y0, x1 - x0, y1 - y0};
     if (vis.w > 0 && vis.h > 0) {
@@ -282,20 +308,28 @@ void view_render(App *app, Image *out)
     }
 
     if (app->gs.g.n > 0) {
-        graph_draw(&app->gs, out, ox + z / 2, oy + z / 2, z, true);
+        graph_draw(&app->gs, out, ox + half, oy + half, z, true);
         if (app->gs.edge_from >= 0 && app->down) {
             int fx, fy, tx, ty;
             view_from_image(app, app->gs.g.pos[app->gs.edge_from].x,
                             app->gs.g.pos[app->gs.edge_from].y, &fx, &fy);
             view_from_image(app, app->last.x, app->last.y, &tx, &ty);
-            draw_line(out, (Point){fx + z / 2, fy + z / 2}, (Point){tx + z / 2, ty + z / 2}, 1,
+            draw_line(out, (Point){fx + half, fy + half}, (Point){tx + half, ty + half}, 1,
                       BRUSH_SQUARE, 0xff0000aa);
         }
     }
 
-    if (s->active)
-        ants(out, (Rect){ox + s->x * z, oy + s->y * z, s->img->w * z, s->img->h * z});
-    else if (app->down && app->tool == TOOL_SELECT) {
+    if (s->active) {
+        int ax, ay, bx, by;
+        view_from_image(app, s->x, s->y, &ax, &ay);
+        view_from_image(app, s->x + s->img->w, s->y + s->img->h, &bx, &by);
+        ants(out, (Rect){ax, ay, bx - ax, by - ay});
+        if (app->tool == TOOL_SELECT || app->tool == TOOL_FREESELECT)
+            for (int j = 0; j < 3; j++)
+                for (int i = 0; i < 3; i++)
+                    if (i != 1 || j != 1)
+                        grip(out, ax + i * (bx - ax) / 2 - 3, ay + j * (by - ay) / 2 - 3);
+    } else if (app->down && app->tool == TOOL_SELECT) {
         int ax, ay, bx, by;
         view_from_image(app, app->start.x, app->start.y, &ax, &ay);
         view_from_image(app, app->last.x, app->last.y, &bx, &by);
@@ -313,10 +347,10 @@ void view_render(App *app, Image *out)
         int ax, ay, bx, by;
         view_from_image(app, app->measure_a.x, app->measure_a.y, &ax, &ay);
         view_from_image(app, app->measure_b.x, app->measure_b.y, &bx, &by);
-        ax += z / 2;
-        ay += z / 2;
-        bx += z / 2;
-        by += z / 2;
+        ax += half;
+        ay += half;
+        bx += half;
+        by += half;
         draw_line(out, (Point){ax, ay}, (Point){bx, by}, 1, BRUSH_SQUARE, 0xffff5555);
         draw_stamp(out, ax, ay, 5, BRUSH_SQUARE, 0xffaa0000);
         draw_stamp(out, bx, by, 5, BRUSH_SQUARE, 0xffaa0000);
@@ -344,12 +378,12 @@ void view_render(App *app, Image *out)
     }
 
     if (app->tool != TOOL_PAN && app->tool != TOOL_MESH) {
-        grip(out, ox + flat->w * z, oy + flat->h * z / 2 - 3);
-        grip(out, ox + flat->w * z / 2 - 3, oy + flat->h * z);
-        grip(out, ox + flat->w * z, oy + flat->h * z);
+        grip(out, ox + wide, oy + tall / 2 - 3);
+        grip(out, ox + wide / 2 - 3, oy + tall);
+        grip(out, ox + wide, oy + tall);
     }
     if (drag.app == app && drag.kind == DRAG_RESIZE)
-        ants(out, (Rect){ox, oy, drag.w * z, drag.h * z});
+        ants(out, (Rect){ox, oy, scaled(app, drag.w), scaled(app, drag.h)});
 
     if (app->rulers)
         draw_rulers(app, out, ox, oy);
@@ -443,8 +477,8 @@ void view_input(App *app, PointerPhase phase, int vx, int vy, int button, unsign
         if (phase != PTR_DOWN) {
             int ox, oy;
             view_from_image(app, 0, 0, &ox, &oy);
-            int w = (vx - ox + app->zoom / 2) / app->zoom;
-            int h = (vy - oy + app->zoom / 2) / app->zoom;
+            int w = (int)lround((vx - ox) / app->zoom);
+            int h = (int)lround((vy - oy) / app->zoom);
             if (drag.edge & EDGE_RIGHT)
                 drag.w = w < 1 ? 1 : w > IMG_MAX_SIDE ? IMG_MAX_SIDE : w;
             if (drag.edge & EDGE_BOTTOM)
@@ -476,7 +510,7 @@ void view_wheel(App *app, int vx, int vy, int dx, int dy, unsigned mods)
         return;
     }
     if (mods & MOD_CTRL) {
-        app_zoom_to(app, dy < 0 ? app->zoom * 2 : app->zoom / 2, vx, vy);
+        app_zoom_step(app, dy < 0 ? 1 : -1, vx, vy);
         return;
     }
     if (app_scene_active(app) && dy != 0 && !(mods & MOD_SHIFT)) {
@@ -501,11 +535,12 @@ void view_wheel(App *app, int vx, int vy, int dx, int dy, unsigned mods)
 
 bool view_tick(App *app)
 {
+    bool zooming = app_zoom_tick(app);
     if (app->help || (drag.app == app && drag.kind == DRAG_PAN))
-        return false;
+        return zooming;
     if (fabs(app->vel_x) < 0.5 && fabs(app->vel_y) < 0.5) {
         app->vel_x = app->vel_y = 0;
-        return false;
+        return zooming;
     }
     app->scroll_x += app->vel_x;
     app->scroll_y += app->vel_y;

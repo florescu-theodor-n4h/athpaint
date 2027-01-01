@@ -102,8 +102,17 @@ bool app_init(App *app, int w, int h)
     return true;
 }
 
+static void end_resize(App *app)
+{
+    img_free(app->size_img);
+    img_free(app->size_mask);
+    app->size_img = app->size_mask = NULL;
+    app->size_edges = 0;
+}
+
 static void drop_selection(App *app)
 {
+    end_resize(app);
     img_free(app->sel.img);
     img_free(app->sel.mask);
     memset(&app->sel, 0, sizeof app->sel);
@@ -572,11 +581,75 @@ static void curve_pointer(App *app, PointerPhase phase, Point p)
     }
 }
 
+int app_sel_edges(const App *app, int x, int y)
+{
+    const Selection *s = &app->sel;
+    if (!s->active)
+        return 0;
+    int out = app->zoom < 4 ? (int)(4 / app->zoom) : 1, w = s->img->w, h = s->img->h;
+    int near = (int)(3 / app->zoom);
+    int in_x = near < w / 8 ? near : w / 8;
+    int in_y = near < h / 8 ? near : h / 8;
+    int left = x - s->x, right = s->x + w - 1 - x, top = y - s->y, bottom = s->y + h - 1 - y;
+    if (left < -out || right < -out || top < -out || bottom < -out)
+        return 0;
+    return (left <= in_x ? SEL_LEFT : right <= in_x ? SEL_RIGHT : 0) |
+           (top <= in_y ? SEL_TOP : bottom <= in_y ? SEL_BOTTOM : 0);
+}
+
+static void resize_selection(App *app, Point p)
+{
+    Selection *s = &app->sel;
+    Rect r = app->size_from;
+    int x0 = r.x, y0 = r.y, x1 = r.x + r.w, y1 = r.y + r.h, dx = p.x - app->start.x,
+        dy = p.y - app->start.y;
+    if (app->size_edges & SEL_LEFT)
+        x0 = x0 + dx < x1 - 1 ? x0 + dx : x1 - 1;
+    if (app->size_edges & SEL_RIGHT)
+        x1 = x1 + dx > x0 + 1 ? x1 + dx : x0 + 1;
+    if (app->size_edges & SEL_TOP)
+        y0 = y0 + dy < y1 - 1 ? y0 + dy : y1 - 1;
+    if (app->size_edges & SEL_BOTTOM)
+        y1 = y1 + dy > y0 + 1 ? y1 + dy : y0 + 1;
+    if (x1 - x0 > IMG_MAX_SIDE || y1 - y0 > IMG_MAX_SIDE)
+        return;
+    Image *img = img_scaled(app->size_img, x1 - x0, y1 - y0);
+    Image *mask = app->size_mask ? img_scaled(app->size_mask, x1 - x0, y1 - y0) : NULL;
+    if (!img || (app->size_mask && !mask)) {
+        img_free(img);
+        img_free(mask);
+        return;
+    }
+    img_replace(s->img, img);
+    if (mask)
+        img_replace(s->mask, mask);
+    s->x = x0;
+    s->y = y0;
+}
+
 static void select_pointer(App *app, PointerPhase phase, Point p, unsigned mods)
 {
     Selection *s = &app->sel;
     if (phase == PTR_DOWN) {
-        if (s->active && rect_contains((Rect){s->x, s->y, s->img->w, s->img->h}, p.x, p.y)) {
+        int edges = app_sel_edges(app, p.x, p.y);
+        if (edges) {
+            if (!app_writable(app)) {
+                app->down = false;
+                return;
+            }
+            end_resize(app);
+            lift_selection(app, mods & MOD_CTRL);
+            app->size_img = img_clone(s->img);
+            app->size_mask = s->mask ? img_clone(s->mask) : NULL;
+            if (!app->size_img || (s->mask && !app->size_mask)) {
+                end_resize(app);
+                app->down = false;
+                return;
+            }
+            app->size_from = (Rect){s->x, s->y, s->img->w, s->img->h};
+            app->size_edges = edges;
+            app->npoly = -1;
+        } else if (s->active && rect_contains((Rect){s->x, s->y, s->img->w, s->img->h}, p.x, p.y)) {
             if (!app_writable(app)) {
                 app->down = false;
                 return;
@@ -589,6 +662,14 @@ static void select_pointer(App *app, PointerPhase phase, Point p, unsigned mods)
             app->npoly = 0;
             if (app->tool == TOOL_FREESELECT)
                 app->poly[app->npoly++] = p;
+        }
+        return;
+    }
+    if (app->size_edges) {
+        resize_selection(app, p);
+        if (phase == PTR_UP) {
+            end_resize(app);
+            app->npoly = 0;
         }
         return;
     }
@@ -760,7 +841,7 @@ void app_pointer(App *app, PointerPhase phase, int x, int y, int button, unsigne
         if (phase == PTR_DOWN) {
             int vx, vy;
             view_from_image(app, x, y, &vx, &vy);
-            app_zoom_to(app, button == 3 ? app->zoom / 2 : app->zoom * 2, vx, vy);
+            app_zoom_step(app, button == 3 ? -1 : 1, vx, vy);
         }
         break;
     case TOOL_TEXT:
@@ -807,19 +888,56 @@ bool app_tick(App *app)
     return scene_tick(app, 0.033) || grabbed;
 }
 
-void app_zoom_to(App *app, int zoom, int view_x, int view_y)
+static double clamp_zoom(double zoom)
 {
-    if (zoom < 1)
-        zoom = 1;
-    if (zoom > 32)
-        zoom = 32;
+    return zoom < 0.125 ? 0.125 : zoom > 32 ? 32 : zoom;
+}
+
+static void zoom_anchor(App *app, int view_x, int view_y)
+{
     int ruler = app->rulers ? RULER_SIZE : 0;
-    double ix = (view_x - ruler + app->scroll_x) / app->zoom;
-    double iy = (view_y - ruler + app->scroll_y) / app->zoom;
+    app->zoom_vx = view_x - ruler;
+    app->zoom_vy = view_y - ruler;
+    app->zoom_x = (app->zoom_vx + app->scroll_x) / app->zoom;
+    app->zoom_y = (app->zoom_vy + app->scroll_y) / app->zoom;
+}
+
+static void zoom_apply(App *app, double zoom)
+{
     app->zoom = zoom;
-    app->scroll_x = ix * zoom - (view_x - ruler);
-    app->scroll_y = iy * zoom - (view_y - ruler);
+    app->scroll_x = app->zoom_x * zoom - app->zoom_vx;
+    app->scroll_y = app->zoom_y * zoom - app->zoom_vy;
     view_clamp(app);
+}
+
+void app_zoom_to(App *app, double zoom, int view_x, int view_y)
+{
+    app->zoom_goal = 0;
+    zoom_anchor(app, view_x, view_y);
+    zoom_apply(app, clamp_zoom(zoom));
+}
+
+void app_zoom_step(App *app, int direction, int view_x, int view_y)
+{
+    double from = app->zoom_goal > 0 ? app->zoom_goal : app->zoom;
+    double to = from * (direction > 0 ? 1.25 : 0.8);
+    if ((from - 1) * (to - 1) < 0 || fabs(to - 1) < 0.01)
+        to = 1;
+    zoom_anchor(app, view_x, view_y);
+    app->zoom_goal = clamp_zoom(to);
+}
+
+bool app_zoom_tick(App *app)
+{
+    if (app->zoom_goal <= 0)
+        return false;
+    double next = app->zoom * pow(app->zoom_goal / app->zoom, 0.4);
+    if (fabs(app->zoom_goal / next - 1) < 0.005) {
+        next = app->zoom_goal;
+        app->zoom_goal = 0;
+    }
+    zoom_apply(app, next);
+    return true;
 }
 
 static bool has_ext(const char *path, const char *ext)
@@ -1709,11 +1827,11 @@ void app_command(App *app, Command cmd, int arg)
         break;
     case CMD_ZOOMIN:
     case CMD_ZOOMOUT:
-        app_zoom_to(app, cmd == CMD_ZOOMIN ? app->zoom * 2 : app->zoom / 2, app->view_w / 2,
-                    app->view_h / 2);
+        app_zoom_step(app, cmd == CMD_ZOOMIN ? 1 : -1, app->view_w / 2, app->view_h / 2);
         break;
     case CMD_ZOOMRESET:
         app->zoom = 1;
+        app->zoom_goal = 0;
         app->scroll_x = app->scroll_y = 0;
         break;
     case CMD_ABOUT:
@@ -2291,8 +2409,8 @@ void app_status(const App *app, char *buf, size_t n)
     units_format(y, sizeof y, app->unit, app->dpi, app->cursor.y);
     units_format(w, sizeof w, app->unit, app->dpi, app->doc.w);
     units_format(h, sizeof h, app->unit, app->dpi, app->doc.h);
-    int len = snprintf(buf, n, "%s | %s,%s | %s %s x %s | %d00%% | %g DPI | %.30s",
-                       _(tool_names[app->tool]), x, y, _("image"), w, h, app->zoom, app->dpi,
+    int len = snprintf(buf, n, "%s | %s,%s | %s %s x %s | %.0f%% | %g DPI | %.30s",
+                       _(tool_names[app->tool]), x, y, _("image"), w, h, app->zoom * 100, app->dpi,
                        app->doc.leaf->name);
     bool sizing = app->down && is_drag_shape(app->tool);
     if (len > 0 && (size_t)len < n && (sizing || (app->sel.active && app->sel.img))) {

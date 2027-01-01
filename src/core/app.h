@@ -174,6 +174,9 @@ typedef struct App {
     int saved_id;
     Image *clip;
     Selection sel;
+    Image *size_img, *size_mask;
+    Rect size_from;
+    int size_edges;
     Clipboard clipboard;
     ScreenGrab screen;
     Image *shot;
@@ -212,7 +215,8 @@ typedef struct App {
     Rect change;
     bool has_change;
 
-    int zoom;
+    double zoom, zoom_goal, zoom_x, zoom_y;
+    int zoom_vx, zoom_vy;
     double scroll_x, scroll_y, vel_x, vel_y;
     int view_w, view_h;
     bool rulers, pixel_grid, unit_grid, thumbnail;
@@ -269,7 +273,12 @@ void app_add_color(App *app, uint32_t color);
 Point app_snap(const App *app, Point p);
 void app_commit_selection(App *app);
 void app_finish_pending(App *app);
-void app_zoom_to(App *app, int zoom, int view_x, int view_y);
+void app_zoom_to(App *app, double zoom, int view_x, int view_y);
+void app_zoom_step(App *app, int direction, int view_x, int view_y);
+bool app_zoom_tick(App *app);
+
+enum { SEL_LEFT = 1, SEL_RIGHT = 2, SEL_TOP = 4, SEL_BOTTOM = 8 };
+int app_sel_edges(const App *app, int x, int y);
 void app_title(const App *app, char *buf, size_t n);
 void app_status(const App *app, char *buf, size_t n);
 void app_info(App *app, const char *title, const char *message);
@@ -277,7 +286,7 @@ void app_sync(App *app);
 const Image *app_flat(App *app);
 void app_mesh_refresh(App *app);
 bool app_scene_active(const App *app);
-void graph_draw(const GraphState *gs, Image *dst, int ox, int oy, int zoom, bool markers);
+void graph_draw(const GraphState *gs, Image *dst, int ox, int oy, double zoom, bool markers);
 uint32_t app_erase_color(const App *app);
 
 #endif

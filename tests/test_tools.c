@@ -299,8 +299,68 @@ static void test_reports(void)
     app_free(&app);
 }
 
+static void glide(App *app)
+{
+    for (int i = 0; i < 100 && view_tick(app); i++)
+        ;
+}
+
+static void test_zoom(void)
+{
+    App app;
+    CHECK(app_init(&app, 800, 600));
+    view_resize(&app, 320, 240);
+    app.scroll_x = 200;
+    app.scroll_y = 150;
+    int ix, iy, jx, jy, vx, vy;
+    view_to_image(&app, 170, 130, &ix, &iy);
+
+    app_command(&app, CMD_ZOOMRESET, 0);
+    app.scroll_x = 200;
+    app.scroll_y = 150;
+    app_zoom_step(&app, 1, 170, 130);
+    CHECK(app.zoom == 1);
+    CHECK(view_tick(&app) && app.zoom > 1 && app.zoom < 1.25);
+    glide(&app);
+    CHECK(app.zoom == 1.25 && !view_tick(&app));
+    view_to_image(&app, 170, 130, &jx, &jy);
+    CHECK(abs(jx - ix) <= 1 && abs(jy - iy) <= 1);
+
+    for (int i = 0; i < 50; i++) {
+        view_from_image(&app, 200 + i, 160 + i, &vx, &vy);
+        view_to_image(&app, vx, vy, &jx, &jy);
+        CHECK(jx == 200 + i && jy == 160 + i);
+    }
+    Image *out = img_new(320, 240, 0);
+    view_render(&app, out);
+    view_from_image(&app, 300, 240, &vx, &vy);
+    img_set(app.image, 300, 240, 0xffff0000u);
+    view_render(&app, out);
+    CHECK(img_get(out, vx, vy) == 0xffff0000u);
+    CHECK(img_get(out, vx - 1, vy) != 0xffff0000u);
+
+    app_zoom_step(&app, -1, 170, 130);
+    glide(&app);
+    CHECK(app.zoom == 1);
+    for (int i = 0; i < 40; i++)
+        app_zoom_step(&app, 1, 170, 130);
+    glide(&app);
+    CHECK(app.zoom == 32);
+    for (int i = 0; i < 60; i++)
+        app_zoom_step(&app, -1, 170, 130);
+    glide(&app);
+    CHECK(app.zoom == 0.125);
+    view_render(&app, out);
+    app_zoom_step(&app, 1, 170, 130);
+    app_command(&app, CMD_ZOOMRESET, 0);
+    CHECK(app.zoom == 1 && !view_tick(&app));
+    img_free(out);
+    app_free(&app);
+}
+
 int main(void)
 {
+    test_zoom();
     test_png();
     test_maze();
     test_app_tools();
