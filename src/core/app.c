@@ -81,6 +81,7 @@ bool app_init(App *app, int w, int h)
     app->tolerance = 32;
     app->opaque = true;
     app->zoom = 1;
+    app->zoom_budget = 0.04;
     app->rulers = true;
     app->dpi = 96;
     snprintf(app->print_command, sizeof app->print_command, "lp");
@@ -167,6 +168,16 @@ const Image *app_flat(App *app)
 }
 
 static bool paints(Tool t);
+
+const Image *app_flat_recent(App *app)
+{
+    const Layer *only = app->doc.root->first;
+    bool single = only && !only->next && !only->group && only->visible &&
+                  only->opacity == 100 && only->blend == BLEND_NORMAL;
+    if (!single && app->flat && app->flat->w == app->doc.w && app->flat->h == app->doc.h)
+        return app->flat;
+    return app_flat(app);
+}
 
 void app_checkpoint(App *app)
 {
@@ -919,6 +930,13 @@ void app_zoom_to(App *app, double zoom, int view_x, int view_y)
 
 void app_zoom_step(App *app, int direction, int view_x, int view_y)
 {
+    if (app->zoom_whole) {
+        double z = app->zoom;
+        double to = direction > 0 ? fmax(floor(z * 1.25), floor(z) + 1)
+                                  : fmin(ceil(z * 0.8), ceil(z) - 1);
+        app_zoom_to(app, fmax(1, to), view_x, view_y);
+        return;
+    }
     double from = app->zoom_goal > 0 ? app->zoom_goal : app->zoom;
     double to = from * (direction > 0 ? 1.25 : 0.8);
     if ((from - 1) * (to - 1) < 0 || fabs(to - 1) < 0.01)
@@ -931,6 +949,16 @@ bool app_zoom_tick(App *app)
 {
     if (app->zoom_goal <= 0)
         return false;
+    if (app->zoom_slow >= 2) {
+        double whole = fmax(1, floor(app->zoom_goal + 0.5));
+        app->zoom_whole = true;
+        app->zoom_slow = 0;
+        app->zoom_goal = 0;
+        zoom_apply(app, whole);
+        snprintf(app->message, sizeof app->message, "%s",
+                 _("Zoom is slow here: whole steps only"));
+        return true;
+    }
     double next = app->zoom * pow(app->zoom_goal / app->zoom, 0.4);
     if (fabs(app->zoom_goal / next - 1) < 0.005) {
         next = app->zoom_goal;
@@ -1832,6 +1860,8 @@ void app_command(App *app, Command cmd, int arg)
     case CMD_ZOOMRESET:
         app->zoom = 1;
         app->zoom_goal = 0;
+        app->zoom_whole = false;
+        app->zoom_slow = 0;
         app->scroll_x = app->scroll_y = 0;
         break;
     case CMD_ABOUT:

@@ -1,13 +1,24 @@
-$WW,1$$FG,BLUE$$TX+CX,"Effects"$$FG$
+$WW,1$$BG,BLUE$$FG,YELLOW$$TX+CX,"  Effects  "$$FG$$BG$
 
-$LK,"Help index",A="FI:::/help/Index.DD"$  $LK,"Selections",A="FI:::/help/Select.DD"$
+$LK,"[Index]",A="FI:::/help/Index.DD"$  $LK,"[< Colors]",A="FI:::/help/Colors.DD"$  $LK,"[Mazes >]",A="FI:::/help/Fills.DD"$
+$FG,DKGRAY$----------------------------------------------------------------------------$FG$
 
-The Effects menu.  Each one hits the selection if you have one, else the current layer.  Undo is your friend.
+The Effects menu.  Each one hits the selection if you have one, else the current layer.  Transparent pixels are left alone.  Undo is your friend.
 
-$TR,"Color"$
-$ID,2$Grayscale, Sepia, Brighter, Darker, More contrast, Posterize.  Pick one twice for twice as much.
-$ID,-2$$TR,"Texture"$
+$TR-C,"Color"$
+$ID,2$Grayscale       keep the light, drop the color.
+Sepia           old photograph.
+Brighter        up a notch.
+Darker          down a notch.
+More contrast   away from gray.
+Posterize       four levels of red, green and blue.
+
+Brighter, Darker and More contrast add up when picked again.
+$ID,-2$$TR-C,"Texture"$
 $ID,2$Pixelate makes 8 by 8 blocks.  Blur smears.  Sharpen un-smears, a little.  Noise sprinkles sand.
-$ID,-2$$TR,"Outline"$
-$ID,2$Keeps only the edges, black on white.  Turns a photo into a coloring page.  Then use the fill bucket.
+$ID,-2$$TR-C,"Outline"$
+$ID,2$Keeps only the edges, black on white.  Turns a photo into a coloring page.  Then use the $LK,"fill bucket",A="FI:::/help/Patterns.DD"$.
+$ID,-2$$TR-C,"Something to play on"$
+$ID,2$$MA,"[Paint sixteen stripes]",LM="lua:local w,h=size() local c={0,170,43520,43690,11141120,11141290,11162880,11184810,5592405,5592575,5635925,5636095,16733525,16733695,16777045,16777215} for i=1,16 do color(c[i]) rect((i-1)*w//16,0,w//16+1,h//4) end"$
+Then try Posterize, Blur and Noise on them.
 $ID,-2$

@@ -99,6 +99,7 @@ Enter #rrggbb or #rrggbbaa. Alpha 0 is clear, 255 is solid.	Introduceți #rrggbb
 Alpha	Alfa
 Diamond	Romb
 Ring	Inel
+Zoom is slow here: whole steps only	Zoomul e lent aici: doar pași întregi
 Tall	Înalt
 Speckle	Stropi
 %d more not shown	încă %d neafișate

@@ -1,21 +1,43 @@
-$WW,1$$FG,BLUE$$TX+CX,"3D API acceleration"$$FG$
+$WW,1$$BG,BLUE$$FG,YELLOW$$TX+CX,"  3D API acceleration  "$$FG$$BG$
 
-$LK,"Help index",A="FI:::/help/Index.DD"$  $LK,"Scene",A="FI:::/help/Scene.DD"$
+$LK,"[Index]",A="FI:::/help/Index.DD"$  $LK,"[< Internals]",A="FI:::/help/Internals.DD"$  $LK,"[Hacking >]",A="FI:::/help/Hacking.DD"$
+$FG,DKGRAY$----------------------------------------------------------------------------$FG$
 
 Settings, $FG,RED$3D API acceleration$FG$.  Off until you ask.  Your choice is remembered.
 
-$TR,"What the graphics chip takes over"$
+$TR-C,"What the graphics chip can take over"$
 $ID,2$Filling the triangles of the 3D scene.
 Mixing large layers: normal, multiply, screen and add.
+Zoomed drawing, when a timing test says it beats the processor.
+Presenting the zoomed canvas straight to the window, on the same condition.
 Everything else stays on the processor.
-$ID,-2$$TR,"Is it faster?"$
-$ID,2$Not always.  Pixels have to travel to the chip and back.  Big scenes and big pictures can gain; small ones may lose.  Try it, and switch it off if it drags.
+$ID,-2$$TR-C,"Direct presentation"$
+$ID,2$Normally the zoomed picture is built in memory and then sent to the window.  With direct presentation EGL draws it straight to the window.
+
+$HL,1$X11:      chip --> the canvas window
+
+Wayland:  main surface      widgets, with a see-through hole
+            subsurface      the canvas, under the main surface$HL,0$
+
+It is used only when a support check and a timing test say it is faster.  Otherwise you get the processor path.
+$ID,-2$$TR-C,"Force it, or ask what happened"$
+$ID,2$Acceleration must be switched on for any of this.
+
+$HL,1$ATHPAINT_DIRECT=0 athpaint-wl      # never present directly
+ATHPAINT_DIRECT=1 athpaint-wl      # present directly without timing
+ATHPAINT_PROFILE=1 athpaint-wl     # print the decision$HL,0$
+
+The line says direct presentation on, or off.  athpaint-xaw obeys the same variables.
 $ID,-2$$TR,"If it cannot start"$
 $ID,2$The status line says so, and the processor keeps doing the work.  Nothing else changes.
 $ID,-2$$TR,"Which driver"$
-$ID,2$With an Imagination chip the es_drm Mesa driver is tried first.  If that fails, your own settings, then plain Mesa.  The environment is put back afterwards.
-$ID,-2$$TR,"The two libraries"$
-$ID,2$libminigles.so fetches EGL and GLES at run time and passes their functions on.  render_gles.so uses it.  Neither is loaded while acceleration is off.
+$ID,2$With an Imagination chip only the es_drm Mesa driver is used.  Other drivers, zink among them, are never tried there.  Elsewhere your own settings are tried first, then plain Mesa.  The environment is put back afterwards.  Each choice is tried in a child process first, because a broken driver can crash.
+$ID,-2$$TR,"Is it safe on this desktop"$
+$ID,2$On Wayland a throwaway child first looks for the dmabuf protocol and draws a few test frames with that driver.  If anything fails, nothing changes and the processor path is used.  A worker thread then does the drawing.  A zink override in your environment is set aside while the driver starts.
+$ID,-2$$TR,"The libraries"$
+$ID,2$libminigles.so fetches EGL and GLES at run time and passes their functions on.  render_gles.so uses it.  The programs do not link GL.
+
+dmabuf_gles.so is an experiment with buffers of its own, made with libgbm.  It stays asleep unless ATHPAINT_DMABUF=1.  Build without it with -Ddmabuf=disabled.
 $ID,-2$$TR,"Finding the module"$
-$ID,2$ATHPAINT_ACCEL_DIR, then next to the program, then the install directory.
+$ID,2$ATHPAINT_ACCEL_DIR if set.  Otherwise the build folder next to the program, then the install directory.
 $ID,-2$

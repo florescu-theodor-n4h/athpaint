@@ -1,22 +1,36 @@
-$WW,1$$FG,BLUE$$TX+CX,"Struts: masses and springs"$$FG$
+$WW,1$$BG,BLUE$$FG,YELLOW$$TX+CX,"  Struts: masses and springs  "$$FG$$BG$
 
-$LK,"Help index",A="FI:::/help/Index.DD"$  $LK,"Scene",A="FI:::/help/Scene.DD"$  $LK,"Towing",A="FI:::/help/Towing.DD"$
+$LK,"[Index]",A="FI:::/help/Index.DD"$  $LK,"[< Scene]",A="FI:::/help/Scene.DD"$  $LK,"[Rockets >]",A="FI:::/help/Rockets.DD"$
+$FG,DKGRAY$----------------------------------------------------------------------------$FG$
 
 This is after the TempleOS Strut program.  Balls and sticks and physics.  Build it, run it, watch it fall over, build it better.
 
-$TR,"Pieces"$
+$LK,"[Enter the 3D scene]",A="cmd:tool:24"$
+
+$TR-C,"Your first machine"$
+$ID,2$$HL,1$        o                 o---------o
+       / \                |         |       the square
+      /   \               |         |       folds flat
+     o-----o              o---------o
+   it stands$HL,0$
+
+Drop three masses in a triangle.  Join all three pairs with springs.  Press Space.  It lands and keeps its shape.  A square without a diagonal folds up.  Now you know why bridges have triangles.
+
+$CB,"My triangle stood"$
+$CB,"My square fell, then a diagonal saved it"$
+$ID,-2$$TR-C,"Pieces"$
 $ID,2$$FG,RED$Mass$FG$: click to drop a ball.  The first one is red; the camera can follow it.
 $FG,CYAN$Spring$FG$: wants to keep the length it had when you made it.
 $FG,CYAN$Connector$FG$: a spring with a number.  It lets go when you press that number.
 $FG,BROWN$Thruster$FG$: pushes its first end toward its second end while its number is on.
-$ID,-2$$TR,"Joining"$
+$ID,-2$$TR-C,"Joining"$
 $ID,2$Drag from one thing to another.  Or click the first, then click the second.  A $FG,PURPLE$purple$FG$ line follows your pointer until you finish.  Esc gives up.
-$ID,-2$$TR,"Running"$
+$ID,-2$$TR-C,"Running"$
 $ID,2$Space or Run.  Step moves a tiny bit.  Reset puts your machine back the way it was before you ran it.
-$ID,-2$$TR,"Numbers"$
+$ID,-2$$TR-C,"Numbers"$
 $ID,2$While stopped, press a digit: new connectors and thrusters get it, and so does the selected one.  While running, a digit switches that group on; press again for off.
-$ID,-2$$TR,"World"$
+$ID,-2$$TR-C,"World"$
 $ID,2$Gravity and Ground are on.  Turn gravity off and you are in space with stars, which is how the original Strut behaves.  Pin nails a mass to the air.  d adds thick syrup so things settle.
-$ID,-2$$TR,"Your first machine"$
-$ID,2$Drop three masses in a triangle.  Join all three pairs with springs.  Press Space.  It lands and keeps its shape.  A square without a diagonal folds up.  Now you know why bridges have triangles.
+$ID,-2$$TR,"The mathematics of wobble"$
+$ID,2$Ask the $LK,"graph report",A="FI:::/help/Graph.DD"$ for From 3D struts.  It names lone struts and weak joints.
 $ID,-2$

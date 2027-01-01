@@ -1,0 +1,27 @@
+$WW,1$$BG,BLUE$$FG,YELLOW$$TX+CX,"  Internals  "$$FG$$BG$
+
+$LK,"[Index]",A="FI:::/help/Index.DD"$  $LK,"[< Frontends]",A="FI:::/help/Frontends.DD"$  $LK,"[Acceleration >]",A="FI:::/help/Accel.DD"$
+$FG,DKGRAY$----------------------------------------------------------------------------$FG$
+
+For the curious, and for whoever fixes it at three in the morning.
+
+$TR-C,"Document and layers"$
+$ID,2$A Doc is a tree.  Inner nodes are groups, leaves hold one ARGB image each, all the same size.  Transparent is zero.  A group is drawn alone first, then blended into its parent.  Layers have stable ids.
+$ID,-2$$TR-C,"Painting a change"$
+$ID,2$$HL,1$app_checkpoint(app);      // remember how it was
+draw_line(app->image, a, b, app->size, app->brush, app->fg);
+app_touch(app);           // store the difference$HL,0$
+
+A drag previews by restoring the remembered picture and drawing again.
+$ID,-2$$TR-C,"History"$
+$ID,2$A pixel node keeps the layer id, the changed rectangle, and its pixels before and after.  A stack node keeps whole documents, for layer operations and resizes.  Jumping walks up to the common ancestor, then down.
+$ID,-2$$TR-C,"Zoom"$
+$ID,2$The view becomes two maps: a source column and a source row for every screen pixel.  Repeated rows are copied.  The chip gets the same maps, so both sample the same pixels.
+$ID,-2$$TR-C,"DolDoc"$
+$ID,2$A C translation of the command grammar in TempleOS Adam/DolDoc.  Parse to entries, lay out on a character grid, draw into a buffer.  Links starting with cmd: run one of a fixed list of commands.
+$ID,-2$$TR-C,"3D"$
+$ID,2$A software rasterizer with a depth buffer, and a fixed step of 600 per second for the physics, so the same build falls the same way every time.  A rope tied to a mesh adds a hidden node at its center.
+$ID,-2$$TR,"Graph algorithms inside"$
+$ID,2$Region coloring, maze spanning tree, the Path tool, mesh shortest paths, the GIF color tree, the picking tree.  Dots and lines are everywhere.
+$ID,-2$
+Full story: $LK,"Design",A="FI:::/help/Design.DD"$.

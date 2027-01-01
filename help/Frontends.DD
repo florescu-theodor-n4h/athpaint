@@ -1,0 +1,20 @@
+$WW,1$$BG,BLUE$$FG,YELLOW$$TX+CX,"  The two faces  "$$FG$$BG$
+
+$LK,"[Index]",A="FI:::/help/Index.DD"$  $LK,"[< Source map]",A="FI:::/help/Source.DD"$  $LK,"[Internals >]",A="FI:::/help/Internals.DD"$
+$FG,DKGRAY$----------------------------------------------------------------------------$FG$
+
+Same program, two window systems.
+
+$TR-C,"athpaint-xaw: X11"$
+$ID,2$Athena widgets, the classic UNIX ones.  Dialogs are data in the core; here they become Athena dialogs.  Labels are Latin-1, so letters outside it lose their accents.  The clipboard is CLIPBOARD with image/png.
+
+Trap for hackers: Xt does not deliver main window key events through XtDispatchEvent.  The main loop uses XtDispatchEventToWidget.  Keep it so.
+$ID,-2$$TR-C,"athpaint-wl: Wayland"$
+$ID,2$No toolkit, no libdecor.  shell.c is a small widget layer drawn in software, and it can be tested with no display.  main.c talks to the compositor.  The clipboard is wl_data_device with image/png.
+
+Only the rows that changed are copied to the screen, which is why the pointer stays quick on a big display.
+
+Trap: every listener event of the bound version needs a handler, or the client aborts.
+$ID,-2$$TR-C,"Shared"$
+$ID,2$The ribbon, the panels and this manual are drawn by the core into plain images.  Both faces show the same thing.  Floating panels stay inside the main window.
+$ID,-2$

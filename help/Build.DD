@@ -1,23 +1,30 @@
-$WW,1$$FG,BLUE$$TX+CX,"Build it yourself"$$FG$
+$WW,1$$BG,BLUE$$FG,YELLOW$$TX+CX,"  Build it yourself  "$$FG$$BG$
 
-$LK,"Help index",A="FI:::/help/Index.DD"$  $LK,"Hacking",A="FI:::/help/Hacking.DD"$
+$LK,"[Index]",A="FI:::/help/Index.DD"$  $LK,"[< Trouble]",A="FI:::/help/Trouble.DD"$  $LK,"[Architecture >]",A="FI:::/help/Architecture.DD"$
+$FG,DKGRAY$----------------------------------------------------------------------------$FG$
 
 You have the source.  You have a compiler.  Nothing stands between you.
 
-$TR,"Packages, Ubuntu 24.04"$
-$ID,2$sudo apt install meson gcc lua5.4 libxaw7-dev libxt-dev libxmu-dev libwayland-dev wayland-protocols libxkbcommon-dev
+$TR-C,"Packages, Ubuntu 24.04"$
+$ID,2$$HL,1$sudo apt install meson gcc lua5.4 libxaw7-dev libxt-dev libxmu-dev
+sudo apt install libwayland-dev wayland-protocols libxkbcommon-dev$HL,0$
+
 Optional: liblua5.4-dev for drawings and macros, libpng-dev for smaller PNG files, libegl-dev and libgles-dev for 3D API acceleration.
-$ID,-2$$TR,"Build"$
-$ID,2$meson setup build
-meson compile -C build
-$ID,-2$$TR,"Run"$
-$ID,2$build/src/wl/athpaint-wl
-build/src/xaw/athpaint-xaw
-$ID,-2$$TR,"Install under /usr/local"$
-$ID,2$sudo meson install -C build
-sudo ldconfig
-$ID,-2$$TR,"Switches"$
-$ID,2$-Dxaw=disabled and -Dwayland=disabled leave a frontend out.  -Dgles=disabled leaves out 3D API acceleration.  -Dlua=disabled leaves out Lua.  -Dlibpng=disabled uses the built-in PNG code, which reads any non-interlaced PNG and writes uncompressed ones.
-$ID,-2$$TR,"GTK 3"$
+$ID,-2$$TR-C,"Build"$
+$ID,2$$HL,1$meson setup build
+meson compile -C build$HL,0$
+$ID,-2$$TR-C,"Run"$
+$ID,2$$HL,1$build/src/wl/athpaint-wl
+build/src/xaw/athpaint-xaw$HL,0$
+$ID,-2$$TR-C,"Install under /usr/local"$
+$ID,2$$HL,1$sudo meson install -C build
+sudo ldconfig$HL,0$
+$ID,-2$$TR-C,"Switches"$
+$ID,2$-Dxaw=disabled        no X11 frontend.
+-Dwayland=disabled    no Wayland frontend.
+-Dgles=disabled       no 3D API acceleration.
+-Dlua=disabled        no Lua.
+-Dlibpng=disabled     built-in PNG code: reads any non-interlaced PNG, writes uncompressed ones.
+$ID,-2$$TR-C,"GTK 3"$
 $ID,2$Not needed to build.  If libgtk-3.so.0 is there when you run, you get its dialogs.
 $ID,-2$

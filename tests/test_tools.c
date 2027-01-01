@@ -5,8 +5,10 @@
 #include "check.h"
 #include "help.h"
 #include "io.h"
+#include "opticon.h"
 #include "png_mini.h"
 #include "report.h"
+#include "ribbon.h"
 #include "scene.h"
 #include "view.h"
 
@@ -305,10 +307,35 @@ static void glide(App *app)
         ;
 }
 
+static void test_slow_zoom(void)
+{
+    App app;
+    CHECK(app_init(&app, 800, 600));
+    view_resize(&app, 320, 240);
+    app.zoom_budget = -1;
+    Image *out = img_new(320, 240, 0);
+    app_zoom_step(&app, 1, 100, 100);
+    for (int i = 0; i < 100 && view_tick(&app); i++)
+        view_render(&app, out);
+    CHECK(app.zoom_whole && app.zoom == 1 && app.message[0]);
+    app_zoom_step(&app, 1, 100, 100);
+    CHECK(app.zoom == 2 && !view_tick(&app));
+    app_zoom_step(&app, 1, 100, 100);
+    CHECK(app.zoom == 3);
+    for (int i = 0; i < 30; i++)
+        app_zoom_step(&app, -1, 100, 100);
+    CHECK(app.zoom == 1);
+    app_command(&app, CMD_ZOOMRESET, 0);
+    CHECK(!app.zoom_whole);
+    img_free(out);
+    app_free(&app);
+}
+
 static void test_zoom(void)
 {
     App app;
     CHECK(app_init(&app, 800, 600));
+    app.zoom_budget = 1e9;
     view_resize(&app, 320, 240);
     app.scroll_x = 200;
     app.scroll_y = 150;
@@ -358,9 +385,43 @@ static void test_zoom(void)
     app_free(&app);
 }
 
+static void test_icons(void)
+{
+    static const struct {
+        Command cmd;
+        int n;
+    } sets[] = {{CMD_BRUSHSHAPE, BRUSH_COUNT}, {CMD_PATTERN, PAT_COUNT},
+                {CMD_FRACTAL, FRAC_COUNT}};
+    Image *img = img_new(OPTION_ICON, OPTION_ICON, 0);
+    for (size_t k = 0; k < sizeof sets / sizeof sets[0]; k++)
+        for (int i = 0; i < sets[k].n; i++) {
+            CHECK(option_has_icon(sets[k].cmd, i));
+            img_clear(img, 0);
+            option_icon(img, 0, 0, sets[k].cmd, i);
+            CHECK(img_get(img, 0, 0) == 0xff000000u);
+        }
+    CHECK(!option_has_icon(CMD_FRACTAL, -1) && !option_has_icon(CMD_UNDO, 0));
+    img_free(img);
+
+    App app;
+    CHECK(app_init(&app, 64, 64));
+    app.theme = THEME_RIBBON;
+    ribbon_click(&app, RIBBON_DROP + 1, 1);
+    Rect r = ribbon_drop_rect(&app, 900);
+    CHECK(r.h > (BRUSH_COUNT + 2) * 20);
+    Image *out = img_new(900, 600, 0);
+    ribbon_drop_render(&app, out, r);
+    ribbon_drop_click(&app, 900, r.x + 5, r.y + 2 + (2 + BRUSH_RING) * 20 + 3);
+    CHECK(app.tool == TOOL_BRUSH && app.brush == BRUSH_RING && !app.ribbon_open);
+    img_free(out);
+    app_free(&app);
+}
+
 int main(void)
 {
+    test_icons();
     test_zoom();
+    test_slow_zoom();
     test_png();
     test_maze();
     test_app_tools();

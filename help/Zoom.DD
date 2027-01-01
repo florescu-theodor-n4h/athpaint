@@ -1,0 +1,23 @@
+$WW,1$$BG,BLUE$$FG,YELLOW$$TX+CX,"  Zoom and pan  "$$FG$$BG$
+
+$LK,"[Index]",A="FI:::/help/Index.DD"$  $LK,"[< View]",A="FI:::/help/View.DD"$  $LK,"[Files >]",A="FI:::/help/Files.DD"$
+$FG,DKGRAY$----------------------------------------------------------------------------$FG$
+
+From 12 percent to 32x, where each pixel is a brick.
+
+$TR-C,"Ways to zoom"$
+$ID,2$Ctrl+wheel     around the pointer.
++ and -        from the keyboard.
+0              back to 100 percent.
+Zoom tool      left click in, right click out.
+
+$LK,"[Take the Zoom tool]",A="cmd:tool:5"$
+$ID,-2$$TR-C,"Gliding"$
+$ID,2$Zoom glides in gentle steps.  If your machine cannot glide smoothly, it says so and switches to whole steps.  Press 100% to try gliding again.
+$ID,-2$$TR-C,"Scroll and pan"$
+$ID,2$Wheel scrolls.  Shift+wheel goes sideways.  Arrow keys move too, faster with Shift.  Drag with the middle button, or the Pan tool, and let go: it glides.
+
+$LK,"[Take the Pan tool]",A="cmd:tool:26"$
+$ID,-2$$TR,"Crisp pixels"$
+$ID,2$Every screen pixel copies exactly one picture pixel.  No blur, ever.  The graphics chip may do the copying if it proves faster: see $LK,"Acceleration",A="FI:::/help/Accel.DD"$.
+$ID,-2$

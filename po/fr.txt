@@ -99,6 +99,7 @@ Enter #rrggbb or #rrggbbaa. Alpha 0 is clear, 255 is solid.	Saisir #rrggbb ou #r
 Alpha	Alpha
 Diamond	Losange
 Ring	Anneau
+Zoom is slow here: whole steps only	Zoom lent ici : pas entiers seulement
 Tall	Haut
 Speckle	Mouchetis
 %d more not shown	%d de plus non affichés

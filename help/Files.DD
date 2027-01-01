@@ -1,20 +1,27 @@
-$WW,1$$FG,BLUE$$TX+CX,"Files"$$FG$
+$WW,1$$BG,BLUE$$FG,YELLOW$$TX+CX,"  Files  "$$FG$$BG$
 
-$LK,"Help index",A="FI:::/help/Index.DD"$  $LK,"Documents",A="FI:::/help/Documents.DD"$
+$LK,"[Index]",A="FI:::/help/Index.DD"$  $LK,"[< Zoom]",A="FI:::/help/Zoom.DD"$  $LK,"[Documents >]",A="FI:::/help/Documents.DD"$
+$FG,DKGRAY$----------------------------------------------------------------------------$FG$
 
 The file name ending picks the format.  That is the whole rule.
 
-$TR,"Open"$
+$LK,"[New]",A="cmd:new"$  $LK,"[Open]",A="cmd:open"$  $LK,"[Save]",A="cmd:save"$  $LK,"[Save As]",A="cmd:saveas"$
+
+$TR-C,"Open"$
 $ID,2$DD, PNG, BMP (24-bit) and ATHL.
-$ID,-2$$TR,"Save"$
-$ID,2$$FG,RED$.DD$FG$ keeps picture, layers and notes.  This is the one.
-$FG,RED$.athl$FG$ keeps layers.
-$FG,RED$.png$FG$ is flat with transparency.
-$FG,RED$.bmp$FG$ and $FG,RED$.ppm$FG$ are flat on white.
-$ID,-2$$TR,"Safety"$
+$ID,-2$$TR-C,"Save"$
+$ID,2$Ending  Layers  Notes  Transparency
+------  ------  -----  ------------
+.DD     yes     yes    yes           <- this is the one
+.athl   yes     no     yes
+.png    flat    no     yes
+.bmp    flat    no     white behind
+.ppm    flat    no     white behind
+$ID,-2$$TR-C,"Safety"$
 $ID,2$Overwriting another file asks twice.  Quitting or opening with unsaved work asks first.
-$ID,-2$$TR,"Export GIF"$
+$ID,-2$$TR-C,"Export GIF"$
 $ID,2$Each visible top layer is one frame.  Choose the delay in milliseconds.  Cumulative 1 stacks the frames, so a drawing builds itself.  Up to 256 frames.
-$ID,-2$$TR,"GTK file dialogs"$
+$ID,-2$$TR-C,"GTK file dialogs"$
 $ID,2$If GTK 3 is on the machine, Settings, GTK file dialogs gives Open and Save As the friendly file chooser.  Without GTK nothing breaks.
 $ID,-2$
+See also: $LK,"Printing",A="FI:::/help/Print.DD"$  $LK,"Layers",A="FI:::/help/Layers.DD"$

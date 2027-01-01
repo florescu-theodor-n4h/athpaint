@@ -1,24 +1,29 @@
-$WW,1$$FG,BLUE$$TX+CX,"Towing: rockets drag things"$$FG$
+$WW,1$$BG,BLUE$$FG,YELLOW$$TX+CX,"  Towing: rockets drag things  "$$FG$$BG$
 
-$LK,"Help index",A="FI:::/help/Index.DD"$  $LK,"Rockets",A="FI:::/help/Rockets.DD"$  $LK,"Struts",A="FI:::/help/Struts.DD"$
+$LK,"[Index]",A="FI:::/help/Index.DD"$  $LK,"[< Rockets]",A="FI:::/help/Rockets.DD"$  $LK,"[Mesh >]",A="FI:::/help/Mesh.DD"$
+$FG,DKGRAY$----------------------------------------------------------------------------$FG$
 
 Spring, Connector and Thruster accept $FG,RED$anything$FG$ at either end: a mass, a rocket, or a whole mesh.
 
-$TR,"Tow a sphere"$
+$HL,1$   rocket          spring           sphere
+     /\ ------/\/\/\/\/\/\/\------ (    )
+    /__\$HL,0$
+
+$TR-C,"Tow a sphere"$
 $ID,2$1. Add a Sphere.
 2. Add a Rocket next to it.
 3. Choose Spring.  Click the sphere.  Click the rocket.
 4. Space, then Up.
 The sphere comes along whether it likes it or not.
-$ID,-2$$TR,"Rocket tows rocket"$
+$ID,-2$$TR-C,"Rocket tows rocket"$
 $ID,2$Join one rocket to another the same way.  Fire one and it hauls its lazy friend.
-$ID,-2$$TR,"Where the rope ties"$
+$ID,-2$$TR-C,"Where the rope ties"$
 $ID,2$Click the body of a rocket and the rope goes to the tail, which flies straight.  Click right on the nose if you want the nose, and expect drama.
 On a mesh it ties to the middle, marked with a small yellow ring.
-$ID,-2$$TR,"What a tied mesh does"$
+$ID,-2$$TR-C,"What a tied mesh does"$
 $ID,2$It becomes a real body: it falls, it rests on the floor on its own bottom, it bumps into other bodies.  It slides and swings around the scene but does not spin.
-$ID,-2$$TR,"Cargo drop"$
+$ID,-2$$TR-C,"Cargo drop"$
 $ID,2$Use a Connector instead of a Spring.  While flying, press its number.  Bombs away.
-$ID,-2$$TR,"Untying"$
+$ID,-2$$TR-C,"Untying"$
 $ID,2$Select the rope and press Del.  The mesh goes back to being scenery.  Reset rewinds the whole flight.
 $ID,-2$

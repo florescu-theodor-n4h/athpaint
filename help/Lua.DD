@@ -1,22 +1,39 @@
-$WW,1$$FG,BLUE$$TX+CX,"Lua turtle"$$FG$
+$WW,1$$BG,BLUE$$FG,YELLOW$$TX+CX,"  Lua turtle  "$$FG$$BG$
 
-$LK,"Help index",A="FI:::/help/Index.DD"$
+$LK,"[Index]",A="FI:::/help/Index.DD"$  $LK,"[< Demos]",A="FI:::/help/Demos.DD"$  $LK,"[Gallery >]",A="FI:::/help/Gallery.DD"$
+$FG,DKGRAY$----------------------------------------------------------------------------$FG$
 
 A turtle sits in the middle of your picture, looking up, holding your foreground color.  Tell it what to do.
 
-$TR,"Try these"$
-$ID,2$$MA,"[Square]",LM="lua:for i=1,4 do forward(80) turn(90) end"$
-$MA,"[Burst]",LM="lua:for i=1,36 do moveto(200,200) heading(i*10) forward(90) end"$
-$MA,"[Spiral]",LM="lua:for i=1,90 do forward(i) turn(89) end"$
+$TR-C,"Try these"$
+$ID,2$$MA,"[Square]",LM="lua:for i=1,4 do forward(80) turn(90) end"$  $MA,"[Burst]",LM="lua:local w,h=size() for i=1,36 do penup() moveto(w//2,h//2) heading(i*10) pendown() forward(90) end"$  $MA,"[Spiral]",LM="lua:for i=1,90 do forward(i) turn(89) end"$
 Press Esc to look.  Ctrl+Z to clean up.
-$ID,-2$$TR,"Words the turtle knows"$
-$ID,2$forward(d)  turn(deg)  heading(deg)
-penup()  pendown()  moveto(x,y)  position()
-width(n)  color(0xRRGGBB)
-line(x1,y1,x2,y2)  rect(x,y,w,h)
-size()  colors()
-$ID,-2$$TR,"Running your own"$
-$ID,2$Ctrl+L or File, Run Lua.  The Turtle panel has ready drawings.
-$ID,-2$$TR,"The fence"$
-$ID,2$No files, no processes, no modules.  Scripts that run too long or eat more than 32 MiB are stopped.  One run is one undo step.
+$ID,-2$$TR-C,"Words the turtle knows"$
+$ID,2$Word                       Does
+-------------------------  -------------------------------------
+forward(d)                 walk d pixels
+turn(deg)                  turn left by deg, negative turns right
+heading(deg)               look: 0 right, 90 up
+penup() pendown()          stop or start drawing
+moveto(x,y)                go there, drawing if the pen is down
+position()                 gives x, y and heading
+width(n)                   line width, 1 to 64
+color(0xRRGGBB)            pick a color
+line(x1,y1,x2,y2)          a line, without moving
+rect(x,y,w,h)              a filled box
+size()                     gives picture width and height
+colors()                   gives foreground and background
+
+The corner 0,0 is top left.  The math library is there too.
+$ID,-2$$TR-C,"Running your own"$
+$ID,2$Ctrl+L or File, Run Lua.  The Turtle panel has ready drawings.  Or start the program with --script FILE.lua.
+
+$HL,1$for i = 1, 36 do
+    color(i * 0x070305)
+    forward(100)
+    turn(170)
+end$HL,0$
+$ID,-2$$TR-C,"The fence"$
+$ID,2$No files, no processes, no modules.  Scripts that run too long, draw too much or eat more than 32 MiB are stopped.  One run is one undo step.  A script file holds at most 64 KiB.
 $ID,-2$
+More to click: $LK,"Turtle gallery",A="FI:::/help/Gallery.DD"$.

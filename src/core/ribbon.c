@@ -2,6 +2,7 @@
 /* SPDX-License-Identifier: GPL-3.0-or-later */
 
 #include "ribbon.h"
+#include "opticon.h"
 
 #include <stdio.h>
 
@@ -408,6 +409,16 @@ void ribbon_click(App *app, int item, int button)
     }
 }
 
+static int drop_rows(const Drop *d)
+{
+    return d->count + (d->group == GROUP_BRUSHES ? BRUSH_COUNT : 0);
+}
+
+static const char *drop_name(const Drop *d, int row)
+{
+    return row < d->count ? tool_names[d->first + row] : brush_names[row - d->count];
+}
+
 Rect ribbon_drop_rect(const App *app, int width)
 {
     int d = app->ribbon_open - 1;
@@ -417,12 +428,12 @@ Rect ribbon_drop_rect(const App *app, int width)
     arrange(width, &l);
     Rect from = l.items[RIBBON_DROP + d];
     int w = 60;
-    for (int i = 0; drops[d].group != GROUP_SIZE && i < drops[d].count; i++) {
-        int text = draw_text_width(_(tool_names[drops[d].first + i]), 1) + DROP_H + 16;
+    for (int i = 0; drops[d].group != GROUP_SIZE && i < drop_rows(&drops[d]); i++) {
+        int text = draw_text_width(_(drop_name(&drops[d], i)), 1) + DROP_H + 16;
         w = text > w ? text : w;
     }
     int x = from.x + w + 4 > width ? width - w - 4 : from.x;
-    return (Rect){x < 0 ? 0 : x, from.y + from.h, w + 4, drops[d].count * DROP_H + 4};
+    return (Rect){x < 0 ? 0 : x, from.y + from.h, w + 4, drop_rows(&drops[d]) * DROP_H + 4};
 }
 
 void ribbon_drop_click(App *app, int width, int x, int y)
@@ -432,13 +443,17 @@ void ribbon_drop_click(App *app, int width, int x, int y)
         return;
     const Drop *d = &drops[app->ribbon_open - 1];
     int row = (y - r.y - 2) / DROP_H;
-    if (row < 0 || row >= d->count)
+    if (row < 0 || row >= drop_rows(d))
         return;
     app->ribbon_open = 0;
-    if (d->group == GROUP_SIZE)
+    if (d->group == GROUP_SIZE) {
         app_command(app, CMD_SIZE, sizes[row]);
-    else
+    } else if (row < d->count) {
         app_command(app, CMD_TOOL, d->first + row);
+    } else {
+        app_command(app, CMD_TOOL, TOOL_BRUSH);
+        app_command(app, CMD_BRUSHSHAPE, row - d->count);
+    }
 }
 
 static void bevel(Image *out, Rect r, uint32_t face, bool sunken)
@@ -463,22 +478,30 @@ void ribbon_drop_render(const App *app, Image *out, Rect r)
     const Drop *d = &drops[app->ribbon_open - 1];
     img_fill_rect(out, r, 0xff0000aa);
     img_fill_rect(out, (Rect){r.x + 2, r.y + 2, r.w - 4, r.h - 4}, 0xffffffff);
-    for (int i = 0; i < d->count; i++) {
+    for (int i = 0; i < drop_rows(d); i++) {
         Rect row = {r.x + 2, r.y + 2 + i * DROP_H, r.w - 4, DROP_H};
         bool size = d->group == GROUP_SIZE;
-        bool active = size ? app->size == sizes[i] : (int)app->tool == d->first + i;
+        bool active = size           ? app->size == sizes[i]
+                      : i < d->count ? (int)app->tool == d->first + i
+                                     : (int)app->brush == i - d->count;
         if (active)
             img_fill_rect(out, row, 0xff0000aa);
         uint32_t text = active ? 0xffffff55 : 0xff000000;
+        int icon = (DROP_H - OPTION_ICON) / 2;
         if (size) {
             char label[16];
             snprintf(label, sizeof label, "%dpx", sizes[i]);
+            option_icon(out, row.x + 2, row.y + icon, CMD_SIZE, sizes[i]);
             centred(out, row, row.y + 6, label, text);
-        } else {
+            continue;
+        }
+        if (i < d->count) {
             img_fill_rect(out, (Rect){row.x + 1, row.y + 1, DROP_H - 2, DROP_H - 2}, 0xffaaaaaa);
             paint(out, arts[RIBBON_ACTIONS + d->first + i], row.x + 2, row.y + 2, 1);
-            draw_text(out, row.x + DROP_H + 4, row.y + 6, _(tool_names[d->first + i]), 1, text);
+        } else {
+            option_icon(out, row.x + 3, row.y + icon, CMD_BRUSHSHAPE, i - d->count);
         }
+        draw_text(out, row.x + DROP_H + 4, row.y + 6, _(drop_name(d, i)), 1, text);
     }
 }
 

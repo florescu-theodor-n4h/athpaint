@@ -3,6 +3,7 @@
 
 #include "accel.h"
 #include "minigles.h"
+#include "render_gles.h"
 
 #include <GLES2/gl2.h>
 
@@ -98,8 +99,10 @@ static void texture(GLuint id, int w, int h, const void *pixels)
     glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA, w, h, 0, GL_RGBA, GL_UNSIGNED_BYTE, pixels);
 }
 
-static bool module_open(char *info, size_t n)
+static bool module_open(int platform, const AccelDmabuf *dmabuf, char *info, size_t n)
 {
+    present_gles_use_dmabuf(dmabuf);
+    present_gles_prepare(platform);
     if (!minigles_context_create(info, n))
         return false;
     gl.blend = program(blend_vertex, blend_fragment);
@@ -113,14 +116,32 @@ static bool module_open(char *info, size_t n)
     glGenFramebuffers(1, &gl.frame);
     glGenRenderbuffers(1, &gl.depth_buffer);
     glGetIntegerv(GL_MAX_TEXTURE_SIZE, &gl.limit);
-    if (gl.blend && gl.color && gl.depth)
+    if (gl.blend && gl.color && gl.depth && zoom_gles_open())
         return true;
     minigles_context_destroy();
     return false;
 }
 
+GLuint gles_program(const char *vertex, const char *fragment)
+{
+    return program(vertex, fragment);
+}
+
+void gles_texture(GLuint id, int w, int h, const void *pixels)
+{
+    texture(id, w, h, pixels);
+}
+
+static bool target(int w, int h, bool depth);
+
+bool gles_target(int w, int h, bool depth)
+{
+    return target(w, h, depth);
+}
+
 static void module_close(void)
 {
+    present_gles_stop();
     minigles_context_destroy();
 }
 
@@ -244,5 +265,6 @@ static bool module_triangles(Image *dst, float *zbuf, const float *xyz, const ui
 }
 
 const AccelModule athpaint_accel = {
-    ACCEL_ABI, module_open, module_close, module_blend, module_triangles,
+    ACCEL_ABI, module_open, module_close, module_blend, module_triangles, zoom_gles,
+    present_gles_supports, present_gles, present_gles_wait, present_gles_stop,
 };

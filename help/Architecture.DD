@@ -1,25 +1,37 @@
-$WW,1$$FG,BLUE$$TX+CX,"How it is put together"$$FG$
+$WW,1$$BG,BLUE$$FG,YELLOW$$TX+CX,"  How it is put together  "$$FG$$BG$
 
-$LK,"Help index",A="FI:::/help/Index.DD"$  $LK,"Hacking",A="FI:::/help/Hacking.DD"$
+$LK,"[Index]",A="FI:::/help/Index.DD"$  $LK,"[< Build]",A="FI:::/help/Build.DD"$  $LK,"[Source map >]",A="FI:::/help/Source.DD"$
+$FG,DKGRAY$----------------------------------------------------------------------------$FG$
 
 One core.  Two faces.  One library.  You can hold the whole thing in your head.
 
-$TR,"The pieces"$
+$HL,1$   +-----------------+        +------------------+
+   | src/xaw   (X11) |        | src/wl (Wayland) |
+   +--------+--------+        +--------+---------+
+            |    pixels up, input down |
+            +-------------+------------+
+                          |
+                 +--------+--------+      loaded only when asked
+                 |    src/core     | - - - - - - > render_gles.so
+                 +--------+--------+               (src/gles)
+                          |
+                 +--------+--------+
+                 |   src/doldoc    |      a library of its own
+                 +-----------------+$HL,0$
+
+$TR-C,"The one rule"$
+$ID,2$A frontend shows pixels and passes input along.  It decides nothing.  So both faces behave the same.
+$ID,-2$$TR-C,"The pieces"$
 $ID,2$$FG,RED$src/doldoc$FG$   the document engine, a library with no window system.
 $FG,RED$src/core$FG$     all behaviour.  Tools, layers, history, 3D, manual.
 $FG,RED$src/xaw$FG$      Athena widgets on X11.
 $FG,RED$src/wl$FG$       our own widgets on Wayland.
 $FG,RED$src/gles$FG$     the optional accelerator.
 $FG,RED$help$FG$         these pages, baked into the program.
+$FG,RED$scripts$FG$      the turtle's ready drawings, baked in too.
 $FG,RED$po$FG$           translations.
-$ID,-2$$TR,"The one rule"$
-$ID,2$A frontend shows pixels and passes input along.  It decides nothing.  So both faces behave the same.
-$ID,-2$$TR,"Drawing"$
-$ID,2$The core draws into plain ARGB arrays.  Wayland copies only the rows that changed, which is why the pointer stays quick on a big screen.
-$ID,-2$$TR,"History"$
-$ID,2$Pixel edits store the changed rectangle.  Layer operations store the whole document.  All nodes form a tree.
-$ID,-2$$TR,"The 3D machine"$
-$ID,2$A software rasterizer with a depth buffer, and a fixed step of 600 per second for the physics, so the same build falls the same way every time.
-$ID,-2$$TR,"Outside programs"$
+$FG,RED$docs$FG$         requirements, design, implementation, verification.
+$ID,-2$$TR-C,"Outside programs"$
 $ID,2$Printing and GTK dialogs run in child processes.  A crash there does not take your picture with it.
 $ID,-2$
+Deeper: $LK,"Source map",A="FI:::/help/Source.DD"$  $LK,"Frontends",A="FI:::/help/Frontends.DD"$  $LK,"Internals",A="FI:::/help/Internals.DD"$  $LK,"Design",A="FI:::/help/Design.DD"$

@@ -1,0 +1,31 @@
+$WW,1$$BG,BLUE$$FG,YELLOW$$TX+CX,"  Brushes  "$$FG$$BG$
+
+$LK,"[Index]",A="FI:::/help/Index.DD"$  $LK,"[< Tools]",A="FI:::/help/Tools.DD"$  $LK,"[Patterns >]",A="FI:::/help/Patterns.DD"$
+$FG,DKGRAY$----------------------------------------------------------------------------$FG$
+
+Nine heads.  Choose one in the Options panel, choose a size, drag.
+
+$LK,"[Take the Brush]",A="cmd:tool:7"$
+
+$TR-C,"The nine heads"$
+$ID,2$Head      Looks like    Good for
+--------  ------------  ----------------------------------
+Round     a filled dot  everything
+Square    a solid box   blocks, pixel art
+Slash     /             calligraphy
+Bslash    \             calligraphy, the other hand
+Diamond   a rhombus     pointy strokes
+Ring      a hollow dot  double-edged lines
+Flat      a flat bar    fat verticals, thin horizontals
+Tall      a thin post   fat horizontals, thin verticals
+Speckle   sparse dots   sand, grain, stars
+$ID,-2$$TR-C,"Size"$
+$ID,2$The Options panel offers 1, 2, 4, 8, 16 and 32 pixels.  At size 1 every head is a single pixel, so go bigger to see the difference.
+
+Shapes and curves take their line width from the same setting: about half of it, never more than 8.
+$ID,-2$$TR-C,"See sizes"$
+$ID,2$The turtle draws four widths across the middle of your picture.  Press Esc to look, Ctrl+Z to clean up.
+
+$MA,"[Show me 1, 4, 16 and 32]",LM="lua:local w,h=size() for i,n in ipairs({1,4,16,32}) do width(n) line(w//4,h//2+i*40-100,3*w//4,h//2+i*40-100) end"$
+$ID,-2$
+See also: $LK,"Tools",A="FI:::/help/Tools.DD"$  $LK,"Shapes",A="FI:::/help/Shapes.DD"$  $LK,"Colors",A="FI:::/help/Colors.DD"$

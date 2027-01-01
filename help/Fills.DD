@@ -1,19 +1,34 @@
-$WW,1$$FG,BLUE$$TX+CX,"Mazes and fractals"$$FG$
+$WW,1$$BG,BLUE$$FG,YELLOW$$TX+CX,"  Mazes and fractals  "$$FG$$BG$
 
-$LK,"Help index",A="FI:::/help/Index.DD"$  $LK,"Shapes",A="FI:::/help/Shapes.DD"$
+$LK,"[Index]",A="FI:::/help/Index.DD"$  $LK,"[< Effects]",A="FI:::/help/Effects.DD"$  $LK,"[Whole image >]",A="FI:::/help/Image.DD"$
+$FG,DKGRAY$----------------------------------------------------------------------------$FG$
 
 Not wallpaper.  Paint a shape, then fill just that shape.  Both tools live under More.
 
-$TR,"Maze"$
-$ID,2$Click inside a shape, or inside a selection.  The maze takes its outline.  Exactly one way between any two places.  The red squares are start and goal.
+$TR-C,"Maze"$
+$ID,2$$LK,"[Take the Maze tool]",A="cmd:tool:22"$
+Click inside a shape, or inside a selection.  The maze takes its outline.  Exactly one way between any two places.  The red squares are start and goal.
 
 Brush size sets the corridor width.  $FG,RED$Solution$FG$, or a right click, draws the way through.
 
 Make a star, click in it, print it, hand it to a child.
-$ID,-2$$TR,"Fractal"$
-$ID,2$Mandelbrot, Julia, Carpet, Triangle or Clouds, stretched to the shape you click and mixed from your two colors.  Right click swaps them.
+
+$HL,1$+--+--+--+--+
+|S    |     |
++--+  +  +  +
+|        |  |
++  +--+--+  +
+|  |       G|
++--+--+--+--+$HL,0$
+$ID,-2$$TR-C,"Fractal"$
+$ID,2$$LK,"[Take the Fractal tool]",A="cmd:tool:23"$
+Mandelbrot, Julia, Carpet, Triangle or Clouds, stretched to the shape you click and mixed from your two colors.  Right click swaps them.
 
 Clouds in a blue rectangle is a sky.  Carpet in a floor is a floor.
-$ID,-2$$TR,"Only that shape?"$
+$ID,-2$$TR-C,"Only that shape?"$
 $ID,2$The shape is everything connected of about the clicked color.  If it leaks, close the outline or lower the tolerance.
+$ID,-2$$TR-C,"A star to get lost in"$
+$ID,2$$MA,"[Draw me a star outline]",LM="lua:local w,h=size() local r=math.min(w,h)//2-4 local function p(i) local a=(i*36+90)*math.pi/180 local q=i%2==0 and r or r//2 return w/2+q*math.cos(a), h/2-q*math.sin(a) end penup() moveto(p(0)) pendown() for i=1,10 do moveto(p(i)) end"$
+Now take the Maze tool and click inside.
 $ID,-2$
+See also: $LK,"Patterns",A="FI:::/help/Patterns.DD"$  $LK,"Graphs",A="FI:::/help/Graph.DD"$

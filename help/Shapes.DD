@@ -1,23 +1,35 @@
-$WW,1$$FG,BLUE$$TX+CX,"Shapes"$$FG$
+$WW,1$$BG,BLUE$$FG,YELLOW$$TX+CX,"  Shapes  "$$FG$$BG$
 
-$LK,"Help index",A="FI:::/help/Index.DD"$  $LK,"Drawing",A="FI:::/help/Tools.DD"$
+$LK,"[Index]",A="FI:::/help/Index.DD"$  $LK,"[< Patterns]",A="FI:::/help/Patterns.DD"$  $LK,"[Selections >]",A="FI:::/help/Select.DD"$
+$FG,DKGRAY$----------------------------------------------------------------------------$FG$
 
 Drag from here to there.  You see it while you drag.  Hold $FG,RED$Shift$FG$ and it behaves: straight lines, true squares, real circles.  Right button swaps the two colors.
 
-Most shapes come as $FG,BLUE$Outline$FG$, $FG,BLUE$Both$FG$ or $FG,BLUE$Filled$FG$.  Pick in the Options panel.
+$TR-C,"Outline, Both, Filled"$
+$ID,2$Rect, Ellipse, RRect, Polygon, Star and Ngon come three ways, picked in the Options panel.
 
-$TR,"Line, Rect, Ellipse, RRect"$
-$ID,2$The usual four.  They work.  Moving on.
-$ID,-2$$TR,"Star and Ngon"$
-$ID,2$Drag from the center to one point of the shape.  3, 4, 5, 6, 8 or 12 sides.  The direction you drag is where the first point aims.
-$ID,-2$$TR,"Polygon"$
-$ID,2$Click corner after corner.  Click back near the first one, or press Enter, and it closes.  Esc throws it away.
-$ID,-2$$TR,"Curve"$
-$ID,2$Three drags.  First drag: the two ends.  Second drag: bend it.  Third drag: bend it again.  After the third it is real.
-$ID,-2$$TR,"Gradient"$
-$ID,2$Foreground to background, Linear or Radial.  Your drag sets where it starts and how far it runs.  16 colors did not stop us.
-$ID,-2$$TR,"Path"$
-$ID,2$Click and drag between two points and the line clings to the edges in the picture.  It runs Dijkstra over your pixels.  Trace an elephant without a steady hand.
+$FG,BLUE$Outline$FG$  just the edge, in the foreground.
+$FG,BLUE$Both$FG$     edge in the foreground, inside in the background.
+$FG,BLUE$Filled$FG$   solid foreground.
+$ID,-2$$TR-C,"Line, Rect, Ellipse, RRect"$
+$ID,2$$LK,"[Line]",A="cmd:tool:10"$  $LK,"[Rect]",A="cmd:tool:12"$  $LK,"[Ellipse]",A="cmd:tool:14"$  $LK,"[RRect]",A="cmd:tool:15"$
+The usual four.  They work.  Moving on.
+$ID,-2$$TR-C,"Star and Ngon"$
+$ID,2$$LK,"[Star]",A="cmd:tool:16"$  $LK,"[Ngon]",A="cmd:tool:17"$
+Drag from the center to one point of the shape.  3, 4, 5, 6, 8 or 12 sides.  The direction you drag is where the first point aims.
+$ID,-2$$TR-C,"Polygon"$
+$ID,2$$LK,"[Polygon]",A="cmd:tool:13"$
+Click corner after corner.  Click back near the first one, or press Enter, and it closes.  Esc throws it away.
+$ID,-2$$TR-C,"Curve"$
+$ID,2$$LK,"[Curve]",A="cmd:tool:11"$
+Three drags.  First drag: the two ends.  Second drag: bend it.  Third drag: bend it again.  After the third it is real.
+$ID,-2$$TR-C,"Gradient"$
+$ID,2$$LK,"[Gradient]",A="cmd:tool:18"$
+Foreground to background, Linear or Radial.  Your drag sets where it starts and how far it runs.  16 colors did not stop us.
+$ID,-2$$TR-C,"Path"$
+$ID,2$$LK,"[Path]",A="cmd:tool:19"$
+Drag between two points and the line clings to the edges in the picture.  It runs Dijkstra over your pixels.  Trace an elephant without a steady hand.
+$ID,-2$$TR-C,"Snap"$
+$ID,2$View menu, Snap to grid: shapes land on grid crossings.  See $LK,"View",A="FI:::/help/View.DD"$.
 $ID,-2$
-
 Made a shape and want it in another place?  There are no vector objects here.  Undo and draw it again, or $LK,"select",A="FI:::/help/Select.DD"$ it and drag.

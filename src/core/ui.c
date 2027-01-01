@@ -3,6 +3,7 @@
 
 #include "ui.h"
 #include "font.h"
+#include "opticon.h"
 #include "scene.h"
 #include "script.h"
 
@@ -288,12 +289,13 @@ static void wrap_text(Item *items, int *n, const char *text, int limit)
     }
 }
 
+const char *const brush_names[BRUSH_COUNT] = {"Round", "Square", "Slash", "Bslash",
+    "Diamond", "Ring", "Flat", "Tall", "Speckle"};
+
 static void option_items(const App *app, Item *items, int *n)
 {
     static const int sizes[] = {1, 2, 4, 8, 16, 32};
     static const int sides[] = {3, 4, 5, 6, 8, 12};
-    static const char *const brushes[BRUSH_COUNT] = {"Round", "Square", "Slash", "Bslash",
-        "Diamond", "Ring", "Flat", "Tall", "Speckle"};
     static const char *const modes[SHAPE_COUNT] = {"Outline", "Both", "Filled"};
     Tool t = app->tool;
     char label[32];
@@ -306,7 +308,7 @@ static void option_items(const App *app, Item *items, int *n)
         }
     if (t == TOOL_BRUSH)
         for (int i = 0; i < BRUSH_COUNT; i++)
-            add(items, n, ITEM_BUTTON, _(brushes[i]), CMD_BRUSHSHAPE, i, (int)app->brush == i);
+            add(items, n, ITEM_BUTTON, _(brush_names[i]), CMD_BRUSHSHAPE, i, (int)app->brush == i);
     if (t >= TOOL_RECT && t <= TOOL_NGON)
         for (int i = 0; i < SHAPE_COUNT; i++)
             add(items, n, ITEM_BUTTON, _(modes[i]), CMD_SHAPEMODE, i, (int)app->shape_mode == i);
@@ -694,6 +696,9 @@ int ui_panel_items(const App *app, Panel panel, bool horizontal, Item *items, in
     case PANEL_OPTIONS:
         option_items(app, items, &n);
         cw = 62;
+        for (int i = 0; i < n; i++)
+            if (option_has_icon(items[i].cmd, items[i].arg))
+                cw = 82;
         break;
     case PANEL_COLORS: {
         cols = 4;

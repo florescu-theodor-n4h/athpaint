@@ -16,7 +16,7 @@ endforeach
 if build_gles
   test('gles', executable('test_gles', 'test_gles.c', dependencies: [core_dep],
       include_directories: gles_inc, link_with: minigles),
-    args: [render_gles.full_path().replace('/render_gles.so', '')], depends: render_gles,
+    args: [render_gles.full_path().replace('/render_gles.so', '')], depends: [render_gles, dmabuf_gles],
     suite: 'gles', is_parallel: false, workdir: meson.current_build_dir(), timeout: 120)
   test('gles-manual-load', executable('test_gles_noctor', 'test_gles.c',
       c_args: '-DEXPECT_MANUAL_LOAD', dependencies: [core_dep],
@@ -39,7 +39,8 @@ if build_wl and labwc.found()
   test('wayland', lua_prog,
     args: [files('wayland_smoke.lua'), labwc.full_path(), athpaint_wl,
       meson.current_build_dir() / 'wayland'],
-    suite: 'gui', is_parallel: false, timeout: 60)
+    suite: 'gui', is_parallel: false, timeout: 120,
+    depends: build_gles ? [render_gles] : [])
 endif
 
 bench_shell = executable('bench_shell', 'bench_shell.c', dependencies: [shell_dep])

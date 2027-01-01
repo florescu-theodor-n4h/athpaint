@@ -1,21 +1,35 @@
-$WW,1$$FG,BLUE$$TX+CX,"DolDoc"$$FG$
+$WW,1$$BG,BLUE$$FG,YELLOW$$TX+CX,"  DolDoc  "$$FG$$BG$
 
-$LK,"Help index",A="FI:::/help/Index.DD"$  $LK,"Forms and macros",A="FI:::/help/Forms.DD"$
+$LK,"[Index]",A="FI:::/help/Index.DD"$  $LK,"[< Gallery]",A="FI:::/help/Gallery.DD"$  $LK,"[Forms >]",A="FI:::/help/Forms.DD"$
+$FG,DKGRAY$----------------------------------------------------------------------------$FG$
 
 The document type of TempleOS.  This page is one.  Commands go between dollar signs.  For a real dollar sign, type two.
 
-$TR,"Text"$
-$ID,2$$$FG,RED$$ picks a color, $$BG,YELLOW$$ a background.
+$TR-C,"Text and color"$
+$ID,2$You type                         You get
+$$FG,RED$$hot$$FG$$                   $FG,RED$hot$FG$
+$$BG,YELLOW$$marked$$BG$$             $BG,YELLOW$marked$BG$
+$$UL,1$$under$$UL,0$$                 $UL,1$under$UL,0$
+$$IV,1$$inverted$$IV,0$$              $IV,1$inverted$IV,0$
+
 $$TX+CX,"text"$$ centers.  $$TX+RX,"text"$$ goes right.
-$$UL,1$$ underlines.  $$IV,1$$ inverts.
 $$ID,2$$ indents, $$ID,-2$$ comes back.
-$$WW,1$$ wraps words.  $$CM,x,y$$ moves the cursor.
-$ID,-2$$TR,"Links"$
-$ID,2$$$LK,"words",A="FI:File.DD"$$ goes to a file.  Add ,anchor after the name to land on $$AN,"",A="anchor"$$.
-$ID,-2$$TR,"Trees"$
-$ID,2$$$TR,"name"$$, then indent what belongs inside.  You have been clicking them.
-$ID,-2$$TR,"Pictures and sprites"$
-$ID,2$TempleOS sprites stored in the file are drawn: lines, circles, bitmaps, text and more.  $$BM,"picture.bmp"$$ shows a BMP or PNG; that one is our own addition.
-$ID,-2$$TR,"Not here"$
+$$WW,1$$ wraps words.
+$$HL,1$$ colors source code, $$HL,0$$ stops.
+$ID,-2$$TR-C,"Links"$
+$ID,2$$$LK,"words",A="FI:File.DD"$$ goes to a file.
+Add ,anchor after the file name to land on $$AN,"",A="anchor"$$.
+
+In this program a target starting with cmd: presses a button for you: $LK,"[like this one]",A="cmd:paint"$.
+$ID,-2$$TR-C,"Trees"$
+$ID,2$$$TR,"name"$$, then indent what belongs inside.  $$TR-C,"name"$$ starts open.  Click the purple heading below.
+$TR,"Surprise"$
+$ID,2$You found it.
+$ID,-2$$ID,-2$$TR-C,"Pictures and sprites"$
+$ID,2$TempleOS sprites stored in the file are drawn: lines, circles, bitmaps, meshes, text and more.  $$BM,"picture.bmp"$$ shows a BMP or PNG; that one is our own addition.
+
+$BM+CX,"templeos.png"$
+$ID,-2$$TR-C,"Not here"$
 $ID,2$Compressed .Z files are not read.  HolyC does not run yet.
 $ID,-2$
+See also: $LK,"Forms and macros",A="FI:::/help/Forms.DD"$  $LK,"libdoldoc",A="FI:::/help/Library.DD"$

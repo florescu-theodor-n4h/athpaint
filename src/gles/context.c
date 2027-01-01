@@ -56,8 +56,10 @@ bool minigles_imagination(const char *drm_class_dir)
 int minigles_choices(bool imagination, MiniglesChoice out[MINIGLES_CHOICES])
 {
     int n = 0;
-    if (imagination)
+    if (imagination) {
         out[n++] = (MiniglesChoice){"es_drm", false};
+        return n;
+    }
     out[n++] = (MiniglesChoice){NULL, true};
     out[n++] = (MiniglesChoice){NULL, false};
     return n;
@@ -120,8 +122,14 @@ static bool works(void)
 
 static void apply(const MiniglesChoice *choice)
 {
-    if (choice->keep_environment)
+    if (choice->keep_environment) {
+        for (int i = 0; i < 2; i++) {
+            const char *value = getenv(variables[i]);
+            if (value && strstr(value, "zink"))
+                unsetenv(variables[i]);
+        }
         return;
+    }
     for (int i = 0; i < 2; i++) {
         if (choice->driver)
             setenv(variables[i], choice->driver, 1);
@@ -174,6 +182,110 @@ void minigles_context_destroy(void)
     surface = EGL_NO_SURFACE;
 }
 
+struct MiniglesWindow {
+    EGLDisplay display;
+    EGLContext context;
+    EGLSurface surface;
+};
+
+static MiniglesChoice chosen = {NULL, true};
+
+static bool window_start(MiniglesWindow *w, unsigned platform, void *native_display,
+                         void *native_window, unsigned long visual)
+{
+    typedef EGLDisplay (*PlatformDisplay)(EGLenum, void *, const EGLint *);
+    typedef EGLSurface (*PlatformSurface)(EGLDisplay, EGLConfig, void *, const EGLint *);
+    PlatformDisplay get = NULL;
+    PlatformSurface make = NULL;
+    __eglMustCastToProperFunctionPointerType raw = eglGetProcAddress("eglGetPlatformDisplayEXT");
+    memcpy(&get, &raw, sizeof get);
+    raw = eglGetProcAddress("eglCreatePlatformWindowSurfaceEXT");
+    memcpy(&make, &raw, sizeof make);
+    if (!get || !make)
+        return false;
+    w->display = get((EGLenum)platform, native_display, NULL);
+    if (w->display == EGL_NO_DISPLAY || !eglInitialize(w->display, NULL, NULL) ||
+        !eglBindAPI(EGL_OPENGL_ES_API))
+        return false;
+    const EGLint wanted[] = {EGL_RENDERABLE_TYPE, EGL_OPENGL_ES2_BIT, EGL_SURFACE_TYPE,
+                             EGL_WINDOW_BIT,      EGL_RED_SIZE,       8,
+                             EGL_GREEN_SIZE,      8,                  EGL_BLUE_SIZE,
+                             8,                   EGL_ALPHA_SIZE,     visual ? 0 : 8,
+                             EGL_NONE};
+    EGLConfig configs[64];
+    EGLint count = 0, found = -1;
+    if (!eglChooseConfig(w->display, wanted, configs, 64, &count))
+        return false;
+    for (EGLint i = 0; found < 0 && i < count; i++) {
+        EGLint id = 0;
+        eglGetConfigAttrib(w->display, configs[i], EGL_NATIVE_VISUAL_ID, &id);
+        if (!visual || (unsigned long)id == visual)
+            found = i;
+    }
+    if (found < 0)
+        return false;
+    const EGLint version[] = {EGL_CONTEXT_CLIENT_VERSION, 2, EGL_NONE};
+    w->context = eglCreateContext(w->display, configs[found], EGL_NO_CONTEXT, version);
+    if (w->context == EGL_NO_CONTEXT)
+        return false;
+    w->surface = make(w->display, configs[found], native_window, NULL);
+    if (w->surface == EGL_NO_SURFACE || !minigles_window_current(w))
+        return false;
+    eglSwapInterval(w->display, 0);
+    return true;
+}
+
+MiniglesWindow *minigles_window_open(unsigned platform, void *native_display, void *native_window,
+                                     unsigned long visual, const MiniglesChoice *choice)
+{
+    MiniglesWindow *w = calloc(1, sizeof *w);
+    if (!w)
+        return NULL;
+    char *saved[2];
+    for (int i = 0; i < 2; i++) {
+        const char *value = getenv(variables[i]);
+        saved[i] = value ? strdup(value) : NULL;
+    }
+    apply(choice ? choice : &chosen);
+    bool ok = window_start(w, platform, native_display, native_window, visual);
+    for (int i = 0; i < 2; i++) {
+        if (saved[i])
+            setenv(variables[i], saved[i], 1);
+        else
+            unsetenv(variables[i]);
+        free(saved[i]);
+    }
+    if (ok)
+        return w;
+    minigles_window_close(w);
+    return NULL;
+}
+
+bool minigles_window_current(MiniglesWindow *w)
+{
+    return eglMakeCurrent(w->display, w->surface, w->surface, w->context) == EGL_TRUE;
+}
+
+bool minigles_window_swap(MiniglesWindow *w)
+{
+    return eglSwapBuffers(w->display, w->surface) == EGL_TRUE;
+}
+
+void minigles_window_close(MiniglesWindow *w)
+{
+    if (!w)
+        return;
+    if (w->display != EGL_NO_DISPLAY) {
+        eglMakeCurrent(w->display, EGL_NO_SURFACE, EGL_NO_SURFACE, EGL_NO_CONTEXT);
+        if (w->surface != EGL_NO_SURFACE)
+            eglDestroySurface(w->display, w->surface);
+        if (w->context != EGL_NO_CONTEXT)
+            eglDestroyContext(w->display, w->context);
+        eglTerminate(w->display);
+    }
+    free(w);
+}
+
 bool minigles_context_create(char *info, size_t n)
 {
     if (minigles_context_current())
@@ -200,10 +312,12 @@ bool minigles_context_create(char *info, size_t n)
             continue;
         apply(&choices[i]);
         ok = start();
-        if (ok)
+        if (ok) {
+            chosen = choices[i];
             snprintf(info, n, "%s", (const char *)glGetString(GL_RENDERER));
-        else
+        } else {
             minigles_context_destroy();
+        }
     }
     for (int i = 0; i < 2; i++) {
         if (saved[i])

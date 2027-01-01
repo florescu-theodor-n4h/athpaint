@@ -1,19 +1,33 @@
-$WW,1$$FG,BLUE$$TX+CX,"The 3D scene"$$FG$
+$WW,1$$BG,BLUE$$FG,YELLOW$$TX+CX,"  The 3D scene  "$$FG$$BG$
 
-$LK,"Help index",A="FI:::/help/Index.DD"$  $LK,"Struts",A="FI:::/help/Struts.DD"$  $LK,"Rockets",A="FI:::/help/Rockets.DD"$  $LK,"Towing",A="FI:::/help/Towing.DD"$
+$LK,"[Index]",A="FI:::/help/Index.DD"$  $LK,"[< Printing]",A="FI:::/help/Print.DD"$  $LK,"[Struts >]",A="FI:::/help/Struts.DD"$
+$FG,DKGRAY$----------------------------------------------------------------------------$FG$
 
 A tiny CAD.  A floor, three axes, and you as the builder.  Pick the $FG,RED$Mesh$FG$ tool and the Mesh panel shows up.
 
-$TR,"Camera"$
+$LK,"[Enter the 3D scene]",A="cmd:tool:24"$
+
+$TR-C,"Camera"$
 $ID,2$Right drag orbits.  Middle drag pans.  Wheel zooms.  In Select, a left drag orbits too.  Perspective/Ortho switches the lens.
-$ID,-2$$TR,"Adding things"$
-$ID,2$Cube, Tetra, Octa, Icosa, Sphere, Cylinder, Torus.  Import takes OBJ, STL, or a DolDoc file with a mesh sprite inside, so TempleOS models walk right in.
-$ID,-2$$TR,"Picking"$
+$ID,-2$$TR-C,"Adding things"$
+$ID,2$Cube, Tetra, Octa, Icosa, Sphere, Cylinder, Torus, from the Mesh panel or the 3D menu.
+
+$HL,1$    +------+          /\           ______
+   /|     /|         /  \         /  __  \
+  +------+ |        /____\       |  (__)  |
+  | +----|-+        \    /        \______/
+  |/     |/          \  /
+  +------+            \/
+    cube             octa           torus$HL,0$
+$ID,-2$$TR-C,"Importing"$
+$ID,2$$FG,RED$Import...$FG$ takes OBJ, STL, or a DolDoc file (.DD or .HC) with a mesh sprite inside, so TempleOS models walk right in.
+$ID,-2$$TR-C,"Picking"$
 $ID,2$Whatever is under the pointer gets a $FG,CYAN$cyan$FG$ outline before you click.  What you selected turns orange, and its name is in the Options panel.
-$ID,-2$$TR,"Move, Rotate, Scale"$
+$ID,-2$$TR-C,"Move, Rotate, Scale"$
 $ID,2$Pick the tool, drag the object.  x, y and z lock an axis.  Shift while moving goes up and down.  Snap rounds everything to tidy steps.
-$ID,-2$$TR,"Housekeeping"$
+$ID,-2$$TR-C,"Housekeeping"$
 $ID,2$Dup, Delete, Clear.  Save and Load keep the scene as a text file.  Export writes OBJ.
-$ID,-2$$TR,"Keeping a picture"$
+$ID,-2$$TR-C,"Keeping a picture"$
 $ID,2$Stamp draws the current view into your layer.  Turn Grid off first if you want only the objects.  Stamping is undoable; editing the scene is not.
 $ID,-2$
+Physics: $LK,"Struts",A="FI:::/help/Struts.DD"$  $LK,"Rockets",A="FI:::/help/Rockets.DD"$  $LK,"Towing",A="FI:::/help/Towing.DD"$   Anatomy: $LK,"Mesh inspector",A="FI:::/help/Mesh.DD"$

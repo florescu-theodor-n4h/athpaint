@@ -1,0 +1,33 @@
+$WW,1$$BG,BLUE$$FG,YELLOW$$TX+CX,"  Settings and switches  "$$FG$$BG$
+
+$LK,"[Index]",A="FI:::/help/Index.DD"$  $LK,"[< Screen]",A="FI:::/help/Screen.DD"$  $LK,"[Tools >]",A="FI:::/help/Tools.DD"$
+$FG,DKGRAY$----------------------------------------------------------------------------$FG$
+
+One small text file.  You can read it.  You can delete it.  Nothing else remembers you.
+
+$TR-C,"The Settings menu"$
+$ID,2$$FG,RED$Classic text$FG$ or $FG,RED$Ribbon icons$FG$    the look.
+$FG,RED$GTK file dialogs$FG$                  friendly Open and Save As, if GTK 3 is there.
+$FG,RED$3D API acceleration$FG$               let the graphics chip help.  $LK,"Read more",A="FI:::/help/Accel.DD"$.
+$FG,RED$Scale$FG$                             auto, 1x, 2x, 3x.
+$ID,-2$$TR-C,"The file"$
+$ID,2$~/.config/athpaint/settings, or under XDG_CONFIG_HOME if you set it.
+
+$HL,1$theme=classic
+print_command=lp
+gtk_dialogs=0
+scale=auto
+accel=0
+colors=ff336699$HL,0$
+
+theme is classic or ribbon.  colors are your kept colors, alpha first.  Delete the file to start fresh.
+$ID,-2$$TR-C,"Command line"$
+$ID,2$athpaint-wl  [--lang CODE] [--script FILE.lua] [picture]
+athpaint-xaw [--lang CODE] [--script FILE.lua] [picture]
+$ID,-2$$TR,"Environment variables"$
+$ID,2$ATHPAINT_NO_GTK=1        pretend GTK is not installed.
+ATHPAINT_ACCEL_DIR=dir   where to look for render_gles.so.
+ATHPAINT_DIRECT=0 or 1   direct presentation forced off or on.
+ATHPAINT_PROFILE=1       print what the program decided and, on Wayland, frame times.
+$ID,-2$
+See also: $LK,"Screen",A="FI:::/help/Screen.DD"$  $LK,"Trouble",A="FI:::/help/Trouble.DD"$

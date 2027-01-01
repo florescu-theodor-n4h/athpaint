@@ -62,6 +62,10 @@ and integration suites. GIF files were also read with ImageMagick `identify`.
 | F50 | `tools` (built-in PNG against libpng); a build with `-Dlibpng=disabled -Dlua=disabled` |
 | F51 to F54 | `tools` (picture size, grid and snap, wand, effects, maze and fractal stay inside the shape) |
 | F57 | `tools` (glide, fixed anchor, limits, pixel mapping at a fractional zoom) |
+| F58 | `gles` (GPU zoom equals the processor pixel for pixel), `bench_shell` |
+| F59 | `tools` (every icon, brush heads in the ribbon drop-down) |
+| F60 | `tools` (forced slow frames fall back to whole steps; 100% resets) |
+| F61 | `gles` (presented pixels equal the processor), `wayland` (unsupported compositor falls back), `ATHPAINT_DIRECT=1 meson test -C build xaw` (X11 under Xvfb). On-screen Wayland subsurface presentation needs a manual check on a real desktop. |
 | F55, F56 | `tools` (file, process and route graphs from fixtures, picture regions, struts, report links, tree layer) |
 
 ## Not covered by automation
