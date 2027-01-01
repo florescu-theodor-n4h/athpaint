@@ -1,0 +1,17 @@
+$WW,1$$FG,BLUE$$TX+CX,"The whole image"$$FG$
+
+$LK,"Help index",A="FI:::/help/Index.DD"$
+
+$TR,"Make it bigger or smaller by hand"$
+$ID,2$See the little yellow squares on the right edge, the bottom edge and the corner?  Drag one.  The cursor turns into a resize arrow.  Undo works.
+$ID,-2$$TR,"Exact size"$
+$ID,2$Image menu, Attributes: width, height and DPI.  Up to 8192 by 8192.
+$ID,-2$$TR,"Flip and rotate"$
+$ID,2$Horizontal, vertical, 90, 180, 270.
+$ID,-2$$TR,"Stretch and skew"$
+$ID,2$Percent stretches the selection or the image.  Skew, in degrees, leans the whole image.
+$ID,-2$$TR,"Invert and clear"$
+$ID,2$Ctrl+I inverts.  Clear image wipes the current layer.
+$ID,-2$$TR,"Color regions and Maze fill"$
+$ID,2$Two party tricks from $LK,"graph theory",A="FI:::/help/Graph.DD"$.
+$ID,-2$

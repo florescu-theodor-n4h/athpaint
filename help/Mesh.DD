@@ -1,0 +1,17 @@
+$WW,1$$FG,BLUE$$TX+CX,"Mesh inspector"$$FG$
+
+$LK,"Help index",A="FI:::/help/Index.DD"$  $LK,"Scene",A="FI:::/help/Scene.DD"$
+
+Select an object and press $FG,RED$Analyze$FG$.  Now it is on the operating table.  $FG,RED$Back to scene$FG$ returns.
+
+$TR,"Numbers"$
+$ID,2$Vertices, edges, faces.  Euler number V-E+F.  Genus, which is how many holes: a torus has 1.  Whether it is closed and whether it has an inside.  Size of the ray-picking tree.
+$ID,-2$$TR,"Surgery"$
+$ID,2$Normalize, Flip normals, Subdivide, Bigger, Smaller.
+$ID,-2$$TR,"Looks"$
+$ID,2$Wire, flat or both.  Faces colors neighbors differently, using as few colors as the math allows.  Perspective or ortho.
+$ID,-2$$TR,"Shortest walk"$
+$ID,2$Click two vertices.  The shortest path along the edges lights up.
+$ID,-2$$TR,"Stamp"$
+$ID,2$Puts the view into your layer.  Changes made here stay in the inspector; the object in the scene is not altered.
+$ID,-2$

@@ -51,6 +51,13 @@ and classic UNIX widgets.
 | F38 | DolDoc reads TempleOS documents and saves them unchanged, draws sprites, runs forms, hands macros to the host (Lua now, a HolyC runtime later) and reads and writes 2D and 3D sprites. |
 | F39 | 3D scene with several objects, transforms, picking, snapping, save, load and export. |
 | F40 | Strut style physics and rockets after the TempleOS Strut and rocket programs. |
+| F41 | Struts, masses, rockets and smoke are hidden by meshes in front of them. |
+| F42 | Springs, connectors and thrusters can end on a mesh, a rocket or a mass, so rockets can tow any of them. |
+| F43 | Scene targets are highlighted under the pointer; links are made by dragging or by two clicks; Esc cancels. |
+| F44 | The manual is a set of small DolDoc pages, written in plain lively English, covering every feature. |
+| F45 | An optional, saved "3D API acceleration" setting offloads layer blending and scene triangles to OpenGL ES, falling back to the processor. |
+| F46 | `libminigles` loads EGL, GLES and wayland-egl at run time and exports their symbols; on Imagination hardware it tries the `es_drm` Mesa driver first. |
+| F47 | Build instructions, architecture, hacking, testing and these documents are readable in the DolDoc manual. |
 
 ## Non-functional requirements
 

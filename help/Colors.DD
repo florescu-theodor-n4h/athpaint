@@ -1,0 +1,20 @@
+$WW,1$$FG,BLUE$$TX+CX,"Colors"$$FG$
+
+$LK,"Help index",A="FI:::/help/Index.DD"$
+
+You have a foreground (F) and a background (B).  Left click a swatch for F, right click for B.
+
+Here are the sixteen.  Learn their names, they are used in $LK,"DolDoc",A="FI:::/help/DolDoc.DD"$:
+
+$BG,WHITE$$FG,BLACK$BLACK $FG,BLUE$BLUE $FG,GREEN$GREEN $FG,CYAN$CYAN $FG,RED$RED $FG,PURPLE$PURPLE $FG,BROWN$BROWN $FG,LTGRAY$LTGRAY
+$FG,DKGRAY$DKGRAY $FG,LTBLUE$LTBLUE $FG,LTGREEN$LTGREEN $FG,LTCYAN$LTCYAN $FG,LTRED$LTRED $FG,LTPURPLE$LTPURPLE $BG,BLACK$$FG,YELLOW$YELLOW $FG,WHITE$WHITE$FG$$BG$
+
+The palette holds a few more shades for when sixteen is not enough.  It usually is.
+
+$TR,"Any color you want"$
+$ID,2$Colors menu, Edit foreground or Edit background.  Type #rrggbb.
+$ID,-2$$TR,"Swap"$
+$ID,2$Press $FG,RED$x$FG$, or click the little x.  (Inside the 3D scene x means the X axis instead.)
+$ID,-2$$TR,"Transparency"$
+$ID,2$A checkerboard means nothing is there.  PNG and DD files keep it.  BMP, PPM and printing put white behind it.
+$ID,-2$

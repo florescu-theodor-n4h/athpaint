@@ -1,0 +1,17 @@
+$WW,1$$FG,BLUE$$TX+CX,"Looking around and measuring"$$FG$
+
+$LK,"Help index",A="FI:::/help/Index.DD"$
+
+$TR,"Zoom"$
+$ID,2$Ctrl+wheel, or + and -, or the Zoom tool (right button zooms out).  0 returns to 100 percent.  Zoom goes to 32x, where each pixel is a brick.
+$ID,-2$$TR,"Scroll and pan"$
+$ID,2$Wheel scrolls.  Shift+wheel goes sideways.  Arrow keys move too, faster with Shift.  Drag with the middle button, or the Pan tool, and let go: it glides.
+$ID,-2$$TR,"Grids and thumbnail"$
+$ID,2$View menu.  Pixel grid (Ctrl+G) shows from 4x up.  Unit grid follows your ruler unit.  The thumbnail keeps the whole picture in the corner while you work up close.
+$ID,-2$$TR,"Rulers and units"$
+$ID,2$Ctrl+R shows them.  Click the corner of the rulers, or Ctrl+U, to change between px, in and cm.
+$ID,-2$$TR,"DPI"$
+$ID,2$Dots per inch turns pixels into real size.  Set it in the Measure panel.  Printing obeys it, so a 2 cm square comes out as 2 cm.
+$ID,-2$$TR,"Measure tool"$
+$ID,2$Drag to get distance and angle.  Shift locks the angle.  The panel also shows the size of your last change.
+$ID,-2$

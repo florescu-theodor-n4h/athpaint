@@ -1,0 +1,20 @@
+$WW,1$$FG,BLUE$$TX+CX,"libdoldoc"$$FG$
+
+$LK,"Help index",A="FI:::/help/Index.DD"$  $LK,"DolDoc",A="FI:::/help/DolDoc.DD"$
+
+The engine that draws this page is a library.  Take it, put DolDoc in your program.
+
+$TR,"Get it"$
+$ID,2$sudo meson install -C build
+cc app.c $$(pkg-config --cflags --libs doldoc)
+$ID,-2$$TR,"Smallest program"$
+$ID,2$doldoc_parse the bytes, doldoc_layout to a width, doldoc_render into your pixels, doldoc_free.  Pixels are 32-bit ARGB.  No window system needed.
+$ID,-2$$TR,"Clicks and keys"$
+$ID,2$doldoc_click and doldoc_key work the links, trees and forms.  Read values with doldoc_widget.
+$ID,-2$$TR,"Sprites"$
+$ID,2$doldoc_sprite.h reads, draws and builds TempleOS sprites, 2D art and 3D meshes alike.
+$ID,-2$$TR,"Plug in a compiler"$
+$ID,2$doldoc_set_macro_handler takes your script host.  doldoc_set_compiler takes a HolyC runtime, when somebody writes one.  Could be you.
+$ID,-2$$TR,"License"$
+$ID,2$GPL-3.0-or-later.  Programs that link it must be compatible.
+$ID,-2$

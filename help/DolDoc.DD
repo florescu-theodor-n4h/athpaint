@@ -1,21 +1,21 @@
-$FG,BLUE$$TX+CX,"DolDoc commands"$$FG$
+$WW,1$$FG,BLUE$$TX+CX,"DolDoc"$$FG$
 
-$LK,"Help index",A="FI:::/help/Index.DD"$
+$LK,"Help index",A="FI:::/help/Index.DD"$  $LK,"Forms and macros",A="FI:::/help/Forms.DD"$
 
-DolDoc is the document type of TempleOS.  Commands are written between dollar signs; two dollar signs make one.
+The document type of TempleOS.  This page is one.  Commands go between dollar signs.  For a real dollar sign, type two.
 
 $TR,"Text"$
-$ID,2$$$FG,RED$$ sets the colour, $$TX+CX,"text"$$ centres, $$UL,1$$ underlines, $$IV,1$$ inverts, $$ID,2$$ indents.
-$ID,-2$$TR,"Links and trees"$
-$ID,2$$$LK,"text",A="FI:File.DD"$$ links to a document.  $$TR,"name"$$ starts a tree; the indented lines below belong to it.  $$AN,"",A="here"$$ is an anchor.
+$ID,2$$$FG,RED$$ picks a color, $$BG,YELLOW$$ a background.
+$$TX+CX,"text"$$ centers.  $$TX+RX,"text"$$ goes right.
+$$UL,1$$ underlines.  $$IV,1$$ inverts.
+$$ID,2$$ indents, $$ID,-2$$ comes back.
+$$WW,1$$ wraps words.  $$CM,x,y$$ moves the cursor.
+$ID,-2$$TR,"Links"$
+$ID,2$$$LK,"words",A="FI:File.DD"$$ goes to a file.  Add ,anchor after the name to land on $$AN,"",A="anchor"$$.
+$ID,-2$$TR,"Trees"$
+$ID,2$$$TR,"name"$$, then indent what belongs inside.  You have been clicking them.
 $ID,-2$$TR,"Pictures and sprites"$
-$ID,2$TempleOS sprites stored in a document are drawn.  $$BM,"picture.bmp"$$ also shows a BMP or PNG; this is an AthPaint addition.
-$ID,-2$$TR,"Forms"$
-$ID,2$Check boxes, data fields, lists, buttons and macros work.  Tab moves between them.  Ctrl+S saves a document you opened.
-$ID,-2$$TR,"Macros"$
-$ID,2$A macro whose text starts with $FG,RED$lua:$FG$ runs in the drawing sandbox when clicked.  HolyC macros report that no compiler is available.
-
-Try it: $MA,"[Draw a square]",LM="lua:for i=1,4 do forward(60) turn(90) end"$
-$ID,-2$$TR,"Library"$
-$ID,2$The engine is the doldoc library, installed with its headers for other programs.
+$ID,2$TempleOS sprites stored in the file are drawn: lines, circles, bitmaps, text and more.  $$BM,"picture.bmp"$$ shows a BMP or PNG; that one is our own addition.
+$ID,-2$$TR,"Not here"$
+$ID,2$Compressed .Z files are not read.  HolyC does not run yet.
 $ID,-2$

@@ -1,0 +1,22 @@
+$WW,1$$FG,BLUE$$TX+CX,"Rockets"$$FG$
+
+$LK,"Help index",A="FI:::/help/Index.DD"$  $LK,"Towing",A="FI:::/help/Towing.DD"$
+
+Everybody wants rockets.
+
+$TR,"Launch in four moves"$
+$ID,2$1. Choose the Rocket tool.
+2. Click the floor.  A rocket stands there.
+3. Press Space.  It waits.  A polite rocket.
+4. Press the $FG,RED$Up$FG$ arrow.  Gone.
+$ID,-2$$TR,"Steering"$
+$ID,2$Left and Right tilt the nozzle.  Each arrow is a switch: press once for on, again for off.  Up wins over Left and Right.  With a rocket selected only that one listens; otherwise they all do.
+$ID,-2$$TR,"Fuel"$
+$ID,2$The green bar under each rocket.  Twenty seconds of burn.  Reset refills.
+$ID,-2$$TR,"Selecting"$
+$ID,2$Click anywhere on the body.  You do not need to hunt for a pixel.
+$ID,-2$$TR,"Guided mode"$
+$ID,2$Select a rocket, have at least one mesh that nothing is tied to, press Guide.  A red ring marks the target.  Run.  The rocket swings its nozzle until it hits.
+$ID,-2$$TR,"Muscle"$
+$ID,2$With gravity on, one rocket lifts itself and one friend with force to spare.  Two friends and it only just holds them.  In space, tie on whatever you like.
+$ID,-2$

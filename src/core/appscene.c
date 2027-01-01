@@ -12,9 +12,6 @@
 #include <string.h>
 #include <strings.h>
 
-#define HELD_DAMP (1u << 13)
-#define HELD_ROCKET 10
-
 bool app_scene_active(const App *app)
 {
     return app->tool == TOOL_MESH && !app->ms.mesh && app->ms.scene;
@@ -161,7 +158,6 @@ void scene_op(App *app, SceneOp op)
         break;
     case SOP_CLEAR:
         scene_clear(s);
-        app->ms.held = 0;
         break;
     case SOP_INSPECT:
         inspect(app);
@@ -185,10 +181,12 @@ void scene_select_tool(App *app, int tool)
         app->ms.scene->tool = (SceneTool)tool;
 }
 
-static bool toggle(App *app, unsigned bit)
+static bool rocket_on(const Scene *s, unsigned bit)
 {
-    app->ms.held ^= bit;
-    return app->ms.held & bit;
+    for (int i = 0; i < s->rig.nrockets; i++)
+        if ((s->sel != SEL_ROCKET || s->sel_index == i) && s->rig.rocket[i].control & bit)
+            return true;
+    return false;
 }
 
 bool scene_key(App *app, int key)
@@ -204,9 +202,12 @@ bool scene_key(App *app, int key)
     if (tool) {
         s->tool = mapped[tool - tools];
     } else if (lower >= '0' && lower <= '9') {
-        scene_action(s, lower - '0', toggle(app, 1u << (lower - '0')));
+        int digit = lower - '0';
+        scene_action(s, digit, !(s->held >> digit & 1));
+        if (!s->running)
+            scene_action(s, digit, false);
     } else if (lower == 'd') {
-        scene_damp(s, toggle(app, HELD_DAMP));
+        scene_damp(s, !s->damping);
     } else if (lower == 'c') {
         scene_center(s);
     } else if (lower == ' ') {
@@ -216,11 +217,14 @@ bool scene_key(App *app, int key)
         s->axis = s->axis == axis ? SAXIS_FREE : axis;
     } else if (key == KEY_DELETE) {
         scene_delete(s);
+    } else if (key == KEY_ESCAPE) {
+        if (!scene_cancel(s))
+            return false;
     } else if (key == KEY_UP || key == KEY_LEFT || key == KEY_RIGHT) {
         unsigned bit = key == KEY_UP     ? SCENE_ROCKET_UP
                        : key == KEY_LEFT ? SCENE_ROCKET_LEFT
                                          : SCENE_ROCKET_RIGHT;
-        scene_rocket_control(s, bit, toggle(app, bit << HELD_ROCKET));
+        scene_rocket_control(s, bit, !rocket_on(s, bit));
     } else {
         return false;
     }
@@ -301,7 +305,6 @@ void scene_file(App *app, SceneOp op, const char *path)
         ok = scene_save(s, path);
     } else if (op == SOP_LOAD) {
         ok = scene_load(s, path);
-        app->ms.held = 0;
     } else {
         ok = scene_export_obj(s, path);
     }

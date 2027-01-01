@@ -138,6 +138,11 @@ void scene_set_transform(Scene *s, int object, V3 pos, V3 rot, V3 scale)
     o->rot = rot;
     o->scale = vmake(fmax(scale.x, 0.05), fmax(scale.y, 0.05), fmax(scale.z, 0.05));
     scene_refresh_object(o);
+    int hook = scene_hook_of(s, object);
+    if (hook >= 0) {
+        scene_fit_hook(s, hook);
+        scene_null_springs(s);
+    }
     scene_edited(s);
 }
 
@@ -242,6 +247,7 @@ void scene_set_node(Scene *s, int node, V3 pos)
     } else {
         r->node[node].p = vadd(r->node[node].p, delta);
     }
+    scene_sync_bodies(s);
     scene_null_springs(s);
     scene_edited(s);
 }
@@ -289,7 +295,13 @@ void scene_select(Scene *s, SceneSelKind kind, int index)
 bool scene_delete(Scene *s)
 {
     int i = s->sel_index;
+    s->from_kind = s->hover_kind = SEL_NONE;
     if (s->sel == SEL_OBJECT) {
+        int hook = scene_hook_of(s, i);
+        if (hook >= 0)
+            remove_node(&s->rig, hook);
+        for (int k = 0; k < s->rig.nnodes; k++)
+            s->rig.node[k].body -= s->rig.node[k].body > i + 1;
         free_object(&s->object[i]);
         memmove(&s->object[i], &s->object[i + 1],
                 (size_t)(--s->nobjects - i) * sizeof *s->object);
@@ -309,10 +321,18 @@ bool scene_delete(Scene *s)
         else
             remove_node(&s->rig, i);
     } else if (s->sel == SEL_LINK) {
-        if (s->rig.link[i].type == LINK_ROCKET)
+        if (s->rig.link[i].type == LINK_ROCKET) {
             remove_rocket(&s->rig, scene_rocket_of(s, s->rig.link[i].a));
-        else
+        } else {
             remove_link(&s->rig, i);
+            for (int k = s->rig.nnodes - 1; k >= 0; k--) {
+                bool used = !s->rig.node[k].body;
+                for (int m = 0; !used && m < s->rig.nlinks; m++)
+                    used = s->rig.link[m].a == k || s->rig.link[m].b == k;
+                if (!used)
+                    remove_node(&s->rig, k);
+            }
+        }
     } else if (s->sel == SEL_ROCKET) {
         remove_rocket(&s->rig, i);
     } else {
@@ -368,8 +388,9 @@ bool scene_toggle_guided(Scene *s)
     r->target = -1;
     V3 at = scene_node_pos(s, r->top);
     for (int i = 0; r->guided && i < s->nobjects; i++)
-        if (r->target < 0 ||
-            vlen(vsub(s->object[i].pos, at)) < vlen(vsub(s->object[r->target].pos, at)))
+        if (scene_hook_of(s, i) < 0 &&
+            (r->target < 0 ||
+             vlen(vsub(s->object[i].pos, at)) < vlen(vsub(s->object[r->target].pos, at))))
             r->target = i;
     scene_edited(s);
     return true;
@@ -384,6 +405,7 @@ void scene_center(Scene *s)
         p.y = 0;
     for (int i = 0; i < s->rig.nnodes; i++)
         s->rig.node[i].p = vsub(s->rig.node[i].p, p);
+    scene_sync_bodies(s);
     scene_edited(s);
 }
 
@@ -398,6 +420,7 @@ void scene_clear(Scene *s)
     s->nsmoke = s->smoke_next = 0;
     s->pending = s->clock = 0;
     s->status = NULL;
+    s->from_kind = s->hover_kind = SEL_NONE;
     scene_select(s, SEL_NONE, -1);
 }
 
@@ -411,7 +434,6 @@ Scene *scene_new(void)
     s->action_key = 1;
     s->seed = 1;
     s->sel_index = -1;
-    s->link_from = -1;
     return s;
 }
 

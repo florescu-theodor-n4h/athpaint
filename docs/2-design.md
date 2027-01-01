@@ -170,6 +170,22 @@ damages the row bands that changed. The manual page is cached between events.
 a fixed step (600 Hz) strut and rocket simulation. `appscene.c` connects it to
 commands, keys and files. The older mesh viewer remains as the inspector.
 
+The rig is depth tested against the mesh z-buffer. A link that ends on a mesh
+creates a hook node (`SceneNode.body`) at its centre; the mesh follows that node.
+Hooked meshes translate but do not rotate. Hooks live in the rig, so Reset and
+scene files keep them.
+
+## Acceleration
+
+`src/gles` is separate from the core. `libminigles` holds trampolines generated
+from the Khronos headers by `tools/gen_gles.lua` and fills them with `dlopen`,
+from a constructor where the compiler has one. Before creating a context it
+probes each driver choice in a child process, because a broken driver can abort.
+`render_gles.so` links to it and exports one `AccelModule` table. `core/accel.c`
+loads that module only when the setting is on; every call may return false, and
+the caller then does the work itself. Nothing graphical is linked into the
+programs.
+
 ## Docking
 
 `ui_drag_*` hold the whole drag in `App.drag`: threshold, floating position, the

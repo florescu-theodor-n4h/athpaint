@@ -36,7 +36,8 @@ bool scene_save(const Scene *s, const char *path)
     }
     for (int i = 0; i < s->rig.nnodes; i++) {
         const SceneNode *n = &s->rig.node[i];
-        fprintf(f, "node %.17g %.17g %.17g %d %d\n", n->p.x, n->p.y, n->p.z, n->fixed, n->rocket);
+        fprintf(f, "node %.17g %.17g %.17g %d %d %d\n", n->p.x, n->p.y, n->p.z, n->fixed,
+                n->rocket, n->body);
     }
     for (int i = 0; i < s->rig.nlinks; i++) {
         const SceneLink *l = &s->rig.link[i];
@@ -139,11 +140,20 @@ static bool read_line(Scene *s, FILE *f, const char *line)
         s->ground = i[1] != 0;
         return true;
     }
-    if (sscanf(line, "node %lf %lf %lf %d %d", v, v + 1, v + 2, i, i + 1) == 5) {
-        if (!sane(v, 3) || r->nnodes >= SCENE_MAX_NODES)
+    i[2] = 0;
+    if (sscanf(line, "node %lf %lf %lf %d %d %d", v, v + 1, v + 2, i, i + 1, i + 2) >= 5) {
+        if (!sane(v, 3) || r->nnodes >= SCENE_MAX_NODES || i[2] < 0 || i[2] > s->nobjects ||
+            (i[2] && (i[1] || scene_hook_of(s, i[2] - 1) >= 0)))
             return false;
-        r->node[r->nnodes++] =
-            (SceneNode){.p = {v[0], v[1], v[2]}, .fixed = i[0] != 0, .rocket = i[1] != 0};
+        int at = r->nnodes++;
+        r->node[at] = (SceneNode){
+            .p = {v[0], v[1], v[2]}, .fixed = i[0] != 0, .rocket = i[1] != 0, .body = i[2]};
+        if (i[2]) {
+            V3 p = r->node[at].p;
+            scene_fit_hook(s, at);
+            r->node[at].p = p;
+            scene_sync_bodies(s);
+        }
         return true;
     }
     if (sscanf(line, "link %d %d %d %d %lf %lf", i, i + 1, i + 2, i + 3, v, v + 1) == 6) {

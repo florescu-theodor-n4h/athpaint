@@ -1,13 +1,19 @@
-$FG,BLUE$$TX+CX,"Layers and history"$$FG$
+$WW,1$$FG,BLUE$$TX+CX,"Layers"$$FG$
 
-$LK,"Help index",A="FI:::/help/Index.DD"$
+$LK,"Help index",A="FI:::/help/Index.DD"$  $LK,"History",A="FI:::/help/History.DD"$
 
-The Layers panel shows a tree of layers and groups.  $FG,RED$o$FG$ toggles visibility and a click selects.
+Layers are sheets of glass.  They form a tree: groups hold layers, and groups hold groups.
 
-$TR,"Opacity"$
-$ID,2$Use $FG,RED$-$FG$ and $FG,RED$+$FG$ beside the opacity, or one of the preset buttons.
-$ID,-2$$TR,"Blend and lock"$
-$ID,2$Blend cycles normal, multiply, screen, add and xor.  A locked layer refuses drawing.
-$ID,-2$$TR,"History"$
-$ID,2$History is a tree.  Drawing after an undo starts a new branch; click a row to jump to it.
+$TR,"The list"$
+$ID,2$Click a name to work on it.  $FG,RED$o$FG$ hides or shows.  $FG,RED$-$FG$ and $FG,RED$+$FG$ fold a group.  Paint lands on the starred layer.
+$ID,-2$$TR,"Buttons"$
+$ID,2$+Layer, +Group, Dup, Delete, Up, Down.  In pushes a layer into the group above, Out pulls it back.  Merge squashes one down, Flatten squashes everything.
+$ID,-2$$TR,"Opacity"$
+$ID,2$Use $FG,RED$-$FG$ and $FG,RED$+$FG$ beside the number, or hit 25, 50, 75, 100.  Props lets you type any value and rename the layer.
+$ID,-2$$TR,"Blend"$
+$ID,2$Click to cycle: normal, multiply, screen, add, xor.  A group is blended as one finished picture.
+$ID,-2$$TR,"Lock"$
+$ID,2$A locked layer says no to paint.  Good for line art you love.
+$ID,-2$$TR,"Animation"$
+$ID,2$Each top layer can be a frame.  See $LK,"Files",A="FI:::/help/Files.DD"$ for GIF export.
 $ID,-2$

@@ -1,0 +1,22 @@
+$WW,1$$FG,BLUE$$TX+CX,"Lua turtle"$$FG$
+
+$LK,"Help index",A="FI:::/help/Index.DD"$
+
+A turtle sits in the middle of your picture, looking up, holding your foreground color.  Tell it what to do.
+
+$TR,"Try these"$
+$ID,2$$MA,"[Square]",LM="lua:for i=1,4 do forward(80) turn(90) end"$
+$MA,"[Burst]",LM="lua:for i=1,36 do moveto(200,200) heading(i*10) forward(90) end"$
+$MA,"[Spiral]",LM="lua:for i=1,90 do forward(i) turn(89) end"$
+Press Esc to look.  Ctrl+Z to clean up.
+$ID,-2$$TR,"Words the turtle knows"$
+$ID,2$forward(d)  turn(deg)  heading(deg)
+penup()  pendown()  moveto(x,y)  position()
+width(n)  color(0xRRGGBB)
+line(x1,y1,x2,y2)  rect(x,y,w,h)
+size()  colors()
+$ID,-2$$TR,"Running your own"$
+$ID,2$Ctrl+L or File, Run Lua.  The Turtle panel has ready drawings.
+$ID,-2$$TR,"The fence"$
+$ID,2$No files, no processes, no modules.  Scripts that run too long or eat more than 32 MiB are stopped.  One run is one undo step.
+$ID,-2$

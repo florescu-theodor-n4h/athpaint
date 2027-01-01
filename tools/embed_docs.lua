@@ -2,6 +2,24 @@
 -- SPDX-License-Identifier: GPL-3.0-or-later
 
 local output = assert(arg[1], "usage: embed_docs.lua OUTPUT DOC...")
+local function to_doldoc(title, text)
+    local lines = { "$WW,1$$FG,BLUE$$TX+CX,\"" .. title .. "\"$$FG$", "",
+        "$LK,\"Help index\",A=\"FI:::/help/Index.DD\"$", "" }
+    for line in (text .. "\n"):gmatch("([^\n]*)\n") do
+        line = line:gsub("%$", "$$")
+        local heading = line:match("^#+%s+(.*)")
+        if heading then
+            lines[#lines + 1] = "$FG,RED$" .. heading .. "$FG$"
+        elseif not line:match("^|[%s%-|:]*$") and not line:match("^```") then
+            if line:match("^|") then
+                line = line:gsub("^|%s*", ""):gsub("%s*|$", ""):gsub("%s*|%s*", "   ")
+            end
+            lines[#lines + 1] = (line:gsub("`", ""):gsub("%*%*", ""))
+        end
+    end
+    return table.concat(lines, "\n") .. "\n"
+end
+
 local out = assert(io.open(output, "w"))
 
 out:write("typedef struct {\n    const char *name;\n    const char *text;\n    size_t len;\n")
@@ -11,7 +29,14 @@ for i = 2, #arg do
     local file = assert(io.open(arg[i], "rb"))
     local data = file:read("a")
     file:close()
-    names[#names + 1] = { assert(arg[i]:match("([^/\\]+)$")), #data }
+    local name = assert(arg[i]:match("([^/\\]+)$"))
+    local page = name:match("^%d%-(%a+)%.md$")
+    if page then
+        page = page:gsub("^%a", string.upper)
+        data = to_doldoc(page, data)
+        name = page .. ".DD"
+    end
+    names[#names + 1] = { name, #data }
     out:write(string.format("static const char doc%d[] = {\n", #names))
     for at = 1, #data, 16 do
         out:write("    ")

@@ -1,0 +1,25 @@
+$WW,1$$FG,BLUE$$TX+CX,"When things go wrong"$$FG$
+
+$LK,"Help index",A="FI:::/help/Index.DD"$
+
+Read the status line at the bottom first.  It usually tells you.
+
+$TR,"I cannot paint"$
+$ID,2$Is the layer locked?  Hidden?  Are you still looking at a document?  Press Esc.
+$ID,-2$$TR,"Keys do something else"$
+$ID,2$In the 3D scene the number keys, x and the arrows belong to the machine.  Pick a paint tool to get them back.
+$ID,-2$$TR,"My rocket just sits there"$
+$ID,2$Run it, then press Up.  Check the fuel bar.
+$ID,-2$$TR,"My connector broke at once"$
+$ID,2$Its number is switched on.  Press it again, then Reset.
+$ID,-2$$TR,"Everything flies apart"$
+$ID,2$Press d for syrup, then Reset and build with more triangles.
+$ID,-2$$TR,"Printing does nothing"$
+$ID,2$Try your command in a terminal on any PostScript file.  Or use Print to PS and look at the result.
+$ID,-2$$TR,"No GTK button"$
+$ID,2$GTK 3 was not found.  ATHPAINT_NO_GTK=1 also hides it on purpose.
+$ID,-2$$TR,"Slow pointer on Wayland"$
+$ID,2$Start with ATHPAINT_PROFILE=1 and it prints frame timings once a second.  Send them along with your report.
+$ID,-2$$TR,"X11 refuses to start"$
+$ID,2$It needs a 24 or 32 bit TrueColor screen.
+$ID,-2$

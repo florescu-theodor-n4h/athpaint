@@ -2,6 +2,7 @@
 /* SPDX-License-Identifier: GPL-3.0-or-later */
 
 #include "app.h"
+#include "accel.h"
 #include "app_internal.h"
 #include "config.h"
 #include "gif.h"
@@ -564,6 +565,8 @@ void app_pointer(App *app, PointerPhase phase, int x, int y, int button, unsigne
     if (app->dialog.active || phase == PTR_MOVE) {
         if (!app->dialog.active && app->tool == TOOL_POLYGON && app->npoly > 0)
             polygon_pointer(app, PTR_MOVE, p);
+        if (!app->dialog.active && app_scene_active(app))
+            mesh_pointer(app, PTR_MOVE, p, 0, mods);
         return;
     }
     if (phase == PTR_DOWN) {
@@ -1499,8 +1502,24 @@ void app_command(App *app, Command cmd, int arg)
         app->theme = (Theme)arg;
         save_settings(app);
         break;
+    case CMD_ACCEL: {
+        char info[120] = "";
+        if (app->accel) {
+            accel_disable();
+            app->accel = false;
+        } else if (accel_enable(info, sizeof info)) {
+            app->accel = true;
+            snprintf(app->message, sizeof app->message, _("3D acceleration: %.100s"), info);
+        } else {
+            snprintf(app->message, sizeof app->message,
+                     _("3D acceleration is not available: %.100s"), info);
+            break;
+        }
+        app->ms.dirty = true;
+        save_settings(app);
+        break;
+    }
     case CMD_PRINTDLG:
-        app_finish_pending(app);
         print_dialog(app);
         break;
     case CMD_GTKFILES:

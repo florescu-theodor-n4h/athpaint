@@ -1,15 +1,25 @@
-$FG,BLUE$$TX+CX,"Painting and tools"$$FG$
+$WW,1$$FG,BLUE$$TX+CX,"Drawing"$$FG$
 
-$LK,"Help index",A="FI:::/help/Index.DD"$
+$LK,"Help index",A="FI:::/help/Index.DD"$  $LK,"Shapes",A="FI:::/help/Shapes.DD"$  $LK,"Colors",A="FI:::/help/Colors.DD"$
 
-$TR,"Drawing"$
-$ID,2$Left button draws with the foreground colour, right button with the background colour.  Hold $FG,RED$Shift$FG$ for straight lines, squares and circles.  Finish a polygon by clicking near its first point, or press Enter.  Escape cancels a shape.
-$ID,-2$$TR,"Selections"$
-$ID,2$Drag to select, then drag the selection to move it.  Hold Ctrl to copy while dragging.
-$ID,-2$$TR,"Moving around"$
-$ID,2$The wheel scrolls, Shift+wheel scrolls sideways, Ctrl+wheel zooms.  Drag with the middle button to pan.
-$ID,-2$$TR,"Resizing the image"$
-$ID,2$Drag the right edge, the bottom edge or the corner of the image.  Undo restores the old size.
-$ID,-2$$TR,"Graph, Path and Mesh"$
-$ID,2$The Graph tool places vertices and edges and runs classic algorithms.  Path follows image edges.  Mesh shows simple 3D models.
+Freehand tools.  The pixel you hit is the pixel you get.  No smoothing, no guessing what you meant.
+
+$TR,"Pencil"$
+$ID,2$One pixel wide.  Always one.  Zoom in with Ctrl+wheel and it is a surgeon's knife.
+$ID,-2$$TR,"Brush"$
+$ID,2$Sizes 1 to 32.  Four heads: Round, Square, Slash and Bslash.  The slanted ones give you calligraphy for free.
+$ID,-2$$TR,"Spray"$
+$ID,2$An airbrush.  Keep the button down and paint piles up, even if you hold still.
+$ID,-2$$TR,"Eraser"$
+$ID,2$Left button rubs out.  On the bottom layer it leaves the background color; on upper layers it leaves true transparency.
+
+$FG,RED$Right button$FG$ is the color eraser: it removes only pixels of the foreground color.  Recolor a whole outline without touching the fill.
+$ID,-2$$TR,"Fill"$
+$ID,2$Floods an area.  Patterns: Solid, Checker, Bricks, Hatch, Carpet, Triangle, Xor, Mandel, Doodle.  They mix your two colors.  Yes, the fill bucket can do fractals.
+$ID,-2$$TR,"Pick"$
+$ID,2$Click a pixel to take its color.  Then you are back on your previous tool.  Nobody wants to stay in the eyedropper.
+$ID,-2$$TR,"Text"$
+$ID,2$Click where the text goes, type it, choose a scale from 1 to 32.  It uses the built-in 5x7 font.  It becomes pixels, so get the spelling right or undo.
 $ID,-2$
+
+Every tool that paints has its own cursor.  A $LK,"locked layer",A="FI:::/help/Layers.DD"$ refuses all of them.

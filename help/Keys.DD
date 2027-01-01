@@ -1,0 +1,47 @@
+$WW,1$$FG,BLUE$$TX+CX,"All keys"$$FG$
+
+$LK,"Help index",A="FI:::/help/Index.DD"$
+
+$TR-C,"Painting"$
+$ID,2$Ctrl+N O S P Q     new, open, save, print, quit
+Ctrl+Z Y           undo, redo
+Ctrl+X C V A       cut, copy, paste, all
+Ctrl+I G R U L     invert, pixel grid, rulers, units, run Lua
++ - 0              zoom in, zoom out, 100 percent
+x                  swap colors
+Del                clear selection
+Enter              finish polygon
+Esc                cancel shape
+Arrows             scroll, faster with Shift
+$ID,-2$
+$TR-C,"Mouse"$
+$ID,2$Left / Right       foreground / background
+Middle drag        pan
+Wheel              scroll
+Shift+wheel        scroll sideways
+Ctrl+wheel         zoom
+Shift+drag         straight and square
+Ctrl+drag          copy the selection
+$ID,-2$
+$TR-C,"3D scene"$
+$ID,2$Left               use the tool
+Right drag         orbit
+Middle drag        pan
+Wheel              zoom
+v m s n t          Move, Mass, Spring, Connector, Thruster
+0 to 9             pick a number; while running, switch it
+Up Left Right      rocket engine on or off
+Space              run or stop
+x y z              lock an axis
+Shift+drag         move up and down
+d                  heavy damping on or off
+c                  center on the first mass
+Del                delete
+Esc                cancel a link, then deselect
+$ID,-2$
+$TR-C,"This manual"$
+$ID,2$Esc                close
+Left               back
+Up Down            scroll
+Tab Enter          move between buttons and press them
+$ID,-2$

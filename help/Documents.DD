@@ -1,0 +1,15 @@
+$WW,1$$FG,BLUE$$TX+CX,"Documents: the .DD file"$$FG$
+
+$LK,"Help index",A="FI:::/help/Index.DD"$
+
+In TempleOS a text file can hold pictures, links and buttons.  Same here.  Your drawing $FG,RED$is$FG$ a document.
+
+$TR,"What is inside"$
+$ID,2$Readable DolDoc text first.  Then the binary records: a PNG preview, and all your layers.  Nothing hidden, nothing phoned home.
+$ID,-2$$TR,"The document screen"$
+$ID,2$File, Document shows the drawing with links for Paint, New, Open, Save, Print, Undo, Redo, every tool, and this manual.
+$ID,-2$$TR,"Notes"$
+$ID,2$Click $FG,RED$[Add note...]$FG$.  The line is saved in the file.  Future you says thanks.
+$ID,-2$$TR,"Other people's documents"$
+$ID,2$Open any .DD and you read it here, TempleOS sprites and all.  If it has forms, fill them in and press Ctrl+S to keep your answers.  See $LK,"Forms and macros",A="FI:::/help/Forms.DD"$.
+$ID,-2$

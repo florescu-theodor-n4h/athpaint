@@ -300,8 +300,102 @@ static void test_determinism_and_tools(void)
     scene_free(b);
 }
 
+static size_t count_color(const Image *img, uint32_t color)
+{
+    size_t n = 0;
+    for (size_t i = 0; i < (size_t)img->w * (size_t)img->h; i++)
+        n += img->px[i] == color;
+    return n;
+}
+
+static void test_depth(void)
+{
+    Scene *s = scene_new();
+    s->cam = (SceneCam){0, 0, 14, {0, 2, 0}, true};
+    s->grid = false;
+    Image *img = img_new(W, H, 0);
+    V3 eye, dir;
+    scene_ray(s, W, H, W / 2.0, H / 2.0, &eye, &dir);
+    double near_z = dir.z > 0 ? -1 : 1;
+    CHECK(scene_add_rocket(s, (V3){0, 1.6, -4 * near_z}) == 0);
+    scene_render(s, img);
+    size_t alone = count_color(img, 0xffccccd4u);
+    CHECK(alone > 20);
+    CHECK(scene_add_primitive(s, MESH_CUBE, (V3){0, 2, 0}) == 0);
+    scene_set_transform(s, 0, (V3){0, 2, 0}, (V3){0, 0, 0}, (V3){2, 2, 0.5});
+    scene_select(s, SEL_NONE, -1);
+    scene_render(s, img);
+    size_t first = count_color(img, 0xffccccd4u);
+    scene_set_node(s, 0, (V3){0, 1.6, 4 * near_z});
+    scene_render(s, img);
+    size_t second = count_color(img, 0xffccccd4u);
+    CHECK((first == 0) != (second == 0));
+    img_free(img);
+    scene_free(s);
+}
+
+static void drag_from_to(Scene *s, int x, int y, int u, int v)
+{
+    scene_pointer(s, SCENE_DOWN, x, y, 1, 0, W, H);
+    scene_pointer(s, SCENE_DRAG, u, v, 1, 0, W, H);
+    scene_pointer(s, SCENE_UP, u, v, 1, 0, W, H);
+}
+
+static void test_towing(void)
+{
+    Scene *s = scene_new();
+    s->cam = (SceneCam){0, 0, 20, {0, 3, 0}, false};
+    s->gravity = false;
+    CHECK(scene_add_primitive(s, MESH_SPHERE, (V3){-3, 3, 0}) == 0);
+    CHECK(scene_add_rocket(s, (V3){3, 2, 0}) == 0);
+    int x, y, u, v;
+    screen_of(s, (V3){-3, 3, 0}, &x, &y);
+    screen_of(s, (V3){3, 2.4, 0}, &u, &v);
+    s->tool = STOOL_STRUT;
+    CHECK(scene_pointer(s, SCENE_HOVER, x, y, 0, 0, W, H));
+    CHECK(s->hover_kind == SEL_OBJECT);
+    CHECK(!scene_pointer(s, SCENE_HOVER, x, y, 0, 0, W, H));
+    click(s, x, y);
+    CHECK(s->from_kind == SEL_OBJECT && s->rig.nnodes == 2);
+    CHECK(scene_cancel(s) && s->from_kind == SEL_NONE);
+    click(s, x, y);
+    click(s, u, v);
+    CHECK(s->rig.nlinks == 2 && s->rig.nnodes == 3 && s->from_kind == SEL_NONE);
+    CHECK(s->rig.node[2].body == 1);
+
+    double start = s->object[0].pos.x, rocket_y = scene_node_pos(s, 0).y;
+    scene_start(s);
+    scene_rocket_control(s, SCENE_ROCKET_UP, true);
+    run(s, 4);
+    CHECK(scene_node_pos(s, 0).y > rocket_y + 1);
+    CHECK(s->object[0].pos.x > start + 0.2 || s->object[0].pos.y > 3.5);
+    CHECK(fabs(s->object[0].pos.y - scene_node_pos(s, 2).y) < 1e-9);
+    scene_reset(s);
+    CHECK(fabs(s->object[0].pos.x - start) < 1e-9);
+
+    CHECK(scene_save(s, "tow.ascene"));
+    Scene *back = scene_new();
+    CHECK(scene_load(back, "tow.ascene"));
+    CHECK(back->rig.nnodes == 3 && back->rig.node[2].body == 1 && back->rig.node[2].radius > 10);
+    scene_free(back);
+
+    CHECK(scene_add_primitive(s, MESH_CUBE, (V3){-3, 7, 0}) == 1);
+    screen_of(s, (V3){-3, 7, 0}, &u, &v);
+    screen_of(s, (V3){-3, 3, 0}, &x, &y);
+    s->tool = STOOL_CONNECTOR;
+    drag_from_to(s, x, y, u, v);
+    CHECK(s->rig.nnodes == 4 && s->rig.nlinks == 3);
+    scene_select(s, SEL_OBJECT, 0);
+    CHECK(scene_delete(s));
+    CHECK(s->nobjects == 1 && s->rig.nnodes == 3 && s->rig.nlinks == 1);
+    CHECK(s->rig.node[2].body == 1);
+    scene_free(s);
+}
+
 int main(void)
 {
+    test_depth();
+    test_towing();
     test_camera();
     test_objects();
     test_struts();

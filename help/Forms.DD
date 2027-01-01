@@ -1,0 +1,23 @@
+$WW,1$$FG,BLUE$$TX+CX,"Forms and macros"$$FG$
+
+$LK,"Help index",A="FI:::/help/Index.DD"$  $LK,"DolDoc",A="FI:::/help/DolDoc.DD"$
+
+A document can ask you things and do things.
+
+$TR-C,"Play with these"$
+$ID,2$$CB,"I like elephants"$
+$DA,A="Temple name:%s"$
+$MA,"[Draw a triangle]",LM="lua:for i=1,3 do forward(90) turn(120) end"$
+Tab moves, Enter or Space presses, type into the field.
+$ID,-2$
+$TR,"Writing them"$
+$ID,2$$$CB,"label"$$ check box.
+$$DA,A="Name:%s"$$ text field.
+$$LS,D="LIST"$$ list chosen from a define supplied by the host program.
+$$BT,"label",LE=1$$ button.
+$$MA,"label",LM="lua:code"$$ macro.
+$ID,-2$$TR,"Macros are polite"$
+$ID,2$Nothing runs when a file opens.  A macro runs only when you click it.  lua: macros run inside the same fence as $LK,"turtle scripts",A="FI:::/help/Lua.DD"$.  Macros without lua: are HolyC, and say that no compiler is here.
+$ID,-2$$TR,"Saving answers"$
+$ID,2$In a .DD file you opened, Ctrl+S writes your answers back.  Untouched bytes stay exactly as they were.
+$ID,-2$
