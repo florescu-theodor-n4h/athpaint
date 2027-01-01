@@ -1,0 +1,45 @@
+$WW,1$$BG,BLUE$$FG,YELLOW$$TX+CX,"  Source map  "$$FG$$BG$
+
+$LK,"[Index]",A="FI:::/help/Index.DD"$  $LK,"[< Architecture]",A="FI:::/help/Architecture.DD"$  $LK,"[Frontends >]",A="FI:::/help/Frontends.DD"$
+$FG,DKGRAY$----------------------------------------------------------------------------$FG$
+
+Which file in src/core does what.  Open the drawer you need.
+
+$TR-C,"The heart"$
+$ID,2$app         state, tools, selection, commands, dialogs.
+view        canvas area: rulers, grid, scrolling, overlays.
+ui          menus, panels, their rectangles, panel dragging.
+ribbon      icon art and the ribbon.
+dock        panel placement and drop hints.
+config      the settings file.
+l10n        translations.
+$ID,-2$$TR,"Pixels"$
+$ID,2$image       ARGB raster and whole-image transforms.
+draw        brushes, shapes, patterns, gradients, text.
+tools       magic wand, effects, mazes, fractals.
+layers      the layer tree and the .athl format.
+hist        the history tree.
+zoom        zoomed drawing on the processor.
+present     handing the zoomed canvas to the chip.
+pick        stealing a color from the screen.
+units       px, in, cm and ruler steps.
+cursor      cursor pictures.
+opticon     icons in the Options panel.
+$ID,-2$$TR,"Files and the outside"$
+$ID,2$io          PNG, BMP, PPM, PostScript.
+png_mini    built-in PNG when libpng is absent.
+gif         color reduction, LZW, animated GIF.
+job         child processes: printing and GTK dialogs.
+sysgraph    graphs of directories, processes, routes, devices.
+script      the fenced Lua turtle.
+help        this manual viewer and .DD save and load.
+$ID,-2$$TR,"Graphs and 3D"$
+$ID,2$graph       graphs and the classic algorithms.
+pixgraph    graphs over pixels.
+report      the graph report page.
+mesh        triangle meshes, analysis, picking tree, drawing.
+scene*      the 3D scene: camera, picking, drawing, physics, files.
+appgraph, appmesh, appscene    glue to commands and keys.
+$ID,-2$$TR,"Where the engine lives"$
+$ID,2$src/doldoc: doldoc (parse), layout, items, forms, render, serialize, sprite, sprite_draw, font.
+$ID,-2$

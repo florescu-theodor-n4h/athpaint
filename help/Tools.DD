@@ -1,25 +1,34 @@
-$WW,1$$FG,BLUE$$TX+CX,"Drawing"$$FG$
+$WW,1$$BG,BLUE$$FG,YELLOW$$TX+CX,"  Drawing tools  "$$FG$$BG$
 
-$LK,"Help index",A="FI:::/help/Index.DD"$  $LK,"Shapes",A="FI:::/help/Shapes.DD"$  $LK,"Colors",A="FI:::/help/Colors.DD"$
+$LK,"[Index]",A="FI:::/help/Index.DD"$  $LK,"[< Settings]",A="FI:::/help/Settings.DD"$  $LK,"[Brushes >]",A="FI:::/help/Brushes.DD"$
+$FG,DKGRAY$----------------------------------------------------------------------------$FG$
 
-Freehand tools.  The pixel you hit is the pixel you get.  No smoothing, no guessing what you meant.
+Freehand tools.  The pixel you hit is the pixel you get.  No smoothing, no guessing what you meant.  Press a button to take the tool in your hand.
 
-$TR,"Pencil"$
-$ID,2$One pixel wide.  Always one.  Zoom in with Ctrl+wheel and it is a surgeon's knife.
-$ID,-2$$TR,"Brush"$
-$ID,2$Sizes 1 to 32.  Nine heads: Round, Square, Slash, Bslash, Diamond, Ring, Flat, Tall and Speckle.  The slanted ones give you calligraphy for free.
-$ID,-2$$TR,"Spray"$
-$ID,2$An airbrush.  Keep the button down and paint piles up, even if you hold still.
-$ID,-2$$TR,"Eraser"$
-$ID,2$Left button rubs out.  On the bottom layer it leaves the background color; on upper layers it leaves true transparency.
+$TR-C,"Pencil"$
+$ID,2$$LK,"[Take the Pencil]",A="cmd:tool:6"$
+One pixel wide.  Always one.  Zoom in with Ctrl+wheel and it is a surgeon's knife.
+$ID,-2$$TR-C,"Brush"$
+$ID,2$$LK,"[Take the Brush]",A="cmd:tool:7"$
+Sizes from 1 to 32 and nine heads.  See $LK,"Brushes",A="FI:::/help/Brushes.DD"$.
+$ID,-2$$TR-C,"Spray"$
+$ID,2$$LK,"[Take the Spray]",A="cmd:tool:8"$
+An airbrush.  Keep the button down and paint piles up, even if you hold still.  A bigger size sprays a wider cloud.
+$ID,-2$$TR-C,"Eraser"$
+$ID,2$$LK,"[Take the Eraser]",A="cmd:tool:2"$
+Left button rubs out, at least 4 pixels wide.  On the bottom layer it leaves the background color; on upper layers it leaves true transparency.
 
 $FG,RED$Right button$FG$ is the color eraser: it removes only pixels of the foreground color.  Recolor a whole outline without touching the fill.
-$ID,-2$$TR,"Fill"$
-$ID,2$Floods an area.  Patterns: Solid, Checker, Bricks, Hatch, Carpet, Triangle, Xor, Mandel, Doodle.  They mix your two colors.  Yes, the fill bucket can do fractals.
-$ID,-2$$TR,"Pick"$
-$ID,2$Click a pixel to take its color.  Then you are back on your previous tool.  Nobody wants to stay in the eyedropper.
-$ID,-2$$TR,"Text"$
-$ID,2$Click where the text goes, type it, choose a scale from 1 to 32.  It uses the built-in 5x7 font.  It becomes pixels, so get the spelling right or undo.
+$ID,-2$$TR-C,"Fill"$
+$ID,2$$LK,"[Take the Fill bucket]",A="cmd:tool:3"$
+Floods the area of exactly the clicked color, with a $LK,"pattern",A="FI:::/help/Patterns.DD"$ made of your two colors.  Yes, the fill bucket can do fractals.
+$ID,-2$$TR-C,"Pick"$
+$ID,2$$LK,"[Take the Pick]",A="cmd:tool:4"$
+Click a pixel to take its color.  Then you are back on your previous tool.  Nobody wants to stay in the eyedropper.
+$ID,-2$$TR-C,"Text"$
+$ID,2$$LK,"[Take the Text tool]",A="cmd:tool:9"$
+Click where the text goes, type it, choose a scale.  It uses the built-in 5x7 font.  It becomes pixels, so get the spelling right or undo.
 $ID,-2$
-
 Every tool that paints has its own cursor.  A $LK,"locked layer",A="FI:::/help/Layers.DD"$ refuses all of them.
+
+See also: $LK,"Shapes",A="FI:::/help/Shapes.DD"$  $LK,"Colors",A="FI:::/help/Colors.DD"$  $LK,"Selections",A="FI:::/help/Select.DD"$

@@ -4,5 +4,6 @@
 option('xaw', type: 'feature', value: 'auto', description: 'Athena (X11) frontend')
 option('wayland', type: 'feature', value: 'auto', description: 'Native Wayland frontend')
 option('gles', type: 'feature', value: 'auto', description: 'Optional OpenGL ES acceleration')
+option('dmabuf', type: 'feature', value: 'auto', description: 'Experimental GBM/dmabuf presentation module, loaded only with ATHPAINT_DMABUF=1')
 option('libpng', type: 'feature', value: 'auto', description: 'Use libpng instead of the built-in PNG code')
 option('lua', type: 'feature', value: 'auto', description: 'Lua turtle drawings and macros')

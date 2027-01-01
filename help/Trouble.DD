@@ -1,11 +1,12 @@
-$WW,1$$FG,BLUE$$TX+CX,"When things go wrong"$$FG$
+$WW,1$$BG,BLUE$$FG,YELLOW$$TX+CX,"  When things go wrong  "$$FG$$BG$
 
-$LK,"Help index",A="FI:::/help/Index.DD"$
+$LK,"[Index]",A="FI:::/help/Index.DD"$  $LK,"[< Library]",A="FI:::/help/Library.DD"$  $LK,"[Build >]",A="FI:::/help/Build.DD"$
+$FG,DKGRAY$----------------------------------------------------------------------------$FG$
 
-Read the status line at the bottom first.  It usually tells you.
+Read the status line at the bottom first.  It usually tells you.  Click the problem you have.
 
 $TR,"I cannot paint"$
-$ID,2$Is the layer locked?  Hidden?  Are you still looking at a document?  Press Esc.
+$ID,2$Is the layer locked?  Hidden?  Are you still looking at a document?  Press Esc.  See $LK,"Layers",A="FI:::/help/Layers.DD"$.
 $ID,-2$$TR,"Keys do something else"$
 $ID,2$In the 3D scene the number keys, x and the arrows belong to the machine.  Pick a paint tool to get them back.
 $ID,-2$$TR,"My rocket just sits there"$
@@ -18,6 +19,10 @@ $ID,-2$$TR,"Printing does nothing"$
 $ID,2$Try your command in a terminal on any PostScript file.  Or use Print to PS and look at the result.
 $ID,-2$$TR,"No GTK button"$
 $ID,2$GTK 3 was not found.  ATHPAINT_NO_GTK=1 also hides it on purpose.
+$ID,-2$$TR,"Acceleration is not available"$
+$ID,2$The status line gives the reason.  The processor keeps doing the work.  See $LK,"Acceleration",A="FI:::/help/Accel.DD"$.
+$ID,-2$$TR,"Strange picture with acceleration on"$
+$ID,2$Start with ATHPAINT_DIRECT=0.  If that does not help, switch 3D API acceleration off in Settings.
 $ID,-2$$TR,"Slow pointer on Wayland"$
 $ID,2$Start with ATHPAINT_PROFILE=1 and it prints frame timings once a second.  Send them along with your report.
 $ID,-2$$TR,"X11 refuses to start"$

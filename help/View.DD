@@ -1,17 +1,25 @@
-$WW,1$$FG,BLUE$$TX+CX,"Looking around and measuring"$$FG$
+$WW,1$$BG,BLUE$$FG,YELLOW$$TX+CX,"  Looking around and measuring  "$$FG$$BG$
 
-$LK,"Help index",A="FI:::/help/Index.DD"$
+$LK,"[Index]",A="FI:::/help/Index.DD"$  $LK,"[< History]",A="FI:::/help/History.DD"$  $LK,"[Zoom >]",A="FI:::/help/Zoom.DD"$
+$FG,DKGRAY$----------------------------------------------------------------------------$FG$
 
-$TR,"Zoom"$
-$ID,2$Ctrl+wheel, or + and -, or the Zoom tool (right button zooms out).  0 returns to 100 percent.  Zoom glides in gentle steps from 12 percent to 32x, where each pixel is a brick.  If your machine cannot glide smoothly, it says so and switches to whole steps.  Press 100% to try gliding again.
-$ID,-2$$TR,"Scroll and pan"$
-$ID,2$Wheel scrolls.  Shift+wheel goes sideways.  Arrow keys move too, faster with Shift.  Drag with the middle button, or the Pan tool, and let go: it glides.
-$ID,-2$$TR,"Grids and thumbnail"$
-$ID,2$View menu.  Pixel grid (Ctrl+G) shows from 4x up.  Unit grid follows your ruler unit.  $FG,RED$Grid$FG$ draws lines at any spacing you set, and $FG,RED$Snap to grid$FG$ makes shapes, selections, polygons, curves and graph vertices land on the crossings.  Freehand stays free.  The thumbnail keeps the whole picture in the corner while you work up close.
-$ID,-2$$TR,"Rulers and units"$
-$ID,2$Ctrl+R shows them.  Click the corner of the rulers, or Ctrl+U, to change between px, in and cm.
-$ID,-2$$TR,"DPI"$
-$ID,2$Dots per inch turns pixels into real size.  Set it in the Measure panel.  Printing obeys it, so a 2 cm square comes out as 2 cm.
-$ID,-2$$TR,"Measure tool"$
-$ID,2$Drag to get distance and angle.  Shift locks the angle.  The panel also shows the size of your last change.
+Grids, rulers, a thumbnail and a tape measure.
+
+$TR-C,"Grids"$
+$ID,2$View menu.
+
+$FG,RED$Pixel grid$FG$    Ctrl+G, shows from 4x up.
+$FG,RED$Unit grid$FG$     follows your ruler unit; every 16 pixels when the unit is px.
+$FG,RED$Grid$FG$          lines at any spacing you set, 16 to start with.
+$FG,RED$Snap to grid$FG$  shapes, selections, polygons, curves and graph vertices land on the crossings.  Freehand stays free.
+$ID,-2$$TR-C,"Thumbnail"$
+$ID,2$Keeps the whole picture in the corner while you work up close.
+$ID,-2$$TR-C,"Rulers and units"$
+$ID,2$Ctrl+R shows or hides them.  Click the corner of the rulers, or Ctrl+U, to change between px, in and cm.
+$ID,-2$$TR-C,"DPI"$
+$ID,2$Dots per inch turns pixels into real size.  96 to start with.  Set it in the Measure panel.  Printing obeys it, so a 2 cm square comes out as 2 cm.
+$ID,-2$$TR-C,"Measure tool"$
+$ID,2$$LK,"[Take the tape measure]",A="cmd:tool:25"$
+Drag to get distance and angle.  Shift locks the angle.  The Measure panel also shows the size of your last change.
 $ID,-2$
+See also: $LK,"Zoom",A="FI:::/help/Zoom.DD"$  $LK,"Printing",A="FI:::/help/Print.DD"$

@@ -71,6 +71,7 @@ and classic UNIX widgets.
 | F58 | With 3D API acceleration on, zoomed drawing may use the GPU when that is faster. |
 | F59 | Brush, size, pattern, shape and fractal choices show small preview icons. |
 | F60 | If two gliding frames in a row take over 40 ms, zoom switches to whole, unanimated steps until 100% is chosen. |
+| F61 | With acceleration on, the zoomed canvas may be presented straight to the Wayland or X11 window, only after a support check and when faster; any failure falls back to the processor without ending the program. |
 
 ## Non-functional requirements
 

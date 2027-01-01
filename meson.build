@@ -44,7 +44,8 @@ catalogs_h = custom_target('catalogs_gen',
 help_pages = ['Index', 'Start', 'Keys', 'Screen', 'Tools', 'Shapes', 'Select', 'Colors', 'View',
   'Image', 'Layers', 'History', 'Files', 'Documents', 'Print', 'Scene', 'Struts', 'Rockets',
   'Towing', 'Mesh', 'Graph', 'Lua', 'DolDoc', 'Forms', 'Library', 'Trouble', 'Build',
-  'Architecture', 'Hacking', 'Testing', 'Accel', 'Effects', 'Fills', 'Demos']
+  'Architecture', 'Hacking', 'Testing', 'Accel', 'Effects', 'Fills', 'Demos', 'Settings',
+  'Brushes', 'Patterns', 'Zoom', 'Gallery', 'Source', 'Frontends', 'Internals', 'Map']
 help_files = []
 foreach page : help_pages
   help_files += files('help' / page + '.DD')
@@ -98,6 +99,7 @@ core = static_library('athcore',
     'src/core/ui.c',
     'src/core/units.c',
     'src/core/view.c',
+    'src/core/present.c',
     'src/core/zoom.c',
     'src/core/opticon.c',
   ) + files(lua_dep.found() ? 'src/core/script.c' : 'src/core/script_none.c') +

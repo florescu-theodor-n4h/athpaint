@@ -1,0 +1,27 @@
+$WW,1$$BG,BLUE$$FG,YELLOW$$TX+CX,"  Fill patterns  "$$FG$$BG$
+
+$LK,"[Index]",A="FI:::/help/Index.DD"$  $LK,"[< Brushes]",A="FI:::/help/Brushes.DD"$  $LK,"[Shapes >]",A="FI:::/help/Shapes.DD"$
+$FG,DKGRAY$----------------------------------------------------------------------------$FG$
+
+The bucket pours more than paint.  Foreground draws the pattern, background fills the gaps.  Right click swaps them.
+
+$LK,"[Take the Fill bucket]",A="cmd:tool:3"$
+
+$TR-C,"Nine patterns"$
+$ID,2$Solid     one color, honest and flat.
+Checker   squares of 8 pixels.
+Bricks    a wall.
+Hatch     crossed diagonal lines.
+Carpet    the Sierpinski carpet, holes inside holes.
+Triangle  the Sierpinski triangle, made with one AND.
+Xor       the XOR texture every old programmer drew once.
+Mandel    a Mandelbrot tile.
+Doodle    wandering quarter circles.
+$ID,-2$$TR-C,"Tiles line up"$
+$ID,2$The pattern is fixed to the picture, not to the shape.  Fill two neighbors and their bricks meet perfectly.
+$ID,-2$$TR-C,"Something to fill"$
+$ID,2$Let the turtle draw a few boxes, then pour.
+
+$MA,"[Draw three empty boxes]",LM="lua:local w,h=size() for i=0,2 do local x,y=w//2-190+i*130,h//2-50 line(x,y,x+100,y) line(x+100,y,x+100,y+100) line(x+100,y+100,x,y+100) line(x,y+100,x,y) end"$
+$ID,-2$
+Want a pattern stretched to one shape instead of tiled?  That is $LK,"Mazes and fractals",A="FI:::/help/Fills.DD"$.

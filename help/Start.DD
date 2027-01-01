@@ -1,10 +1,12 @@
-$WW,1$$FG,BLUE$$TX+CX,"First five minutes"$$FG$
+$WW,1$$BG,BLUE$$FG,YELLOW$$TX+CX,"  First five minutes  "$$FG$$BG$
 
-$LK,"Help index",A="FI:::/help/Index.DD"$
+$LK,"[Index]",A="FI:::/help/Index.DD"$  $LK,"[All keys >]",A="FI:::/help/Keys.DD"$
+$FG,DKGRAY$----------------------------------------------------------------------------$FG$
 
 No wizard.  No account.  No cloud.  You start the program, you draw.
 
-$FG,RED$1.$FG$ Run it with no file and you land on the $FG,BLUE$document$FG$ of your drawing: the picture, some links, your notes.  Click $FG,RED$[Paint]$FG$ or hit $FG,RED$Esc$FG$.
+$TR-C,"Five steps"$
+$ID,2$$FG,RED$1.$FG$ Run it with no file and you land on the $FG,BLUE$document$FG$ of your drawing: the picture, some links, your notes.  Click $FG,RED$[Paint]$FG$ or hit $FG,RED$Esc$FG$.
 
 $FG,RED$2.$FG$ Pick a tool in the Tools panel, or in the ribbon if you like pictures (Settings menu).
 
@@ -13,9 +15,18 @@ $FG,RED$3.$FG$ Left button paints the foreground color.  Right button paints the
 $FG,RED$4.$FG$ Made a mess?  $FG,RED$Ctrl+Z$FG$.  Made a different mess?  Nothing is lost, history is a $LK,"tree",A="FI:::/help/History.DD"$.
 
 $FG,RED$5.$FG$ $FG,RED$Ctrl+S$FG$.  The default is a $FG,BLUE$.DD$FG$ file that holds everything.
-
-Proof that this manual is alive.  Click it, then press Esc:
+$ID,-2$$TR-C,"Proof that this manual is alive"$
+$ID,2$Click it, then press Esc:
 
 $MA,"[Stamp a spiral on my picture]",LM="lua:for i=1,60 do forward(i*2) turn(61) end"$
 
-Next: $LK,"Drawing",A="FI:::/help/Tools.DD"$.
+$FG,DKGRAY$Ctrl+Z takes it away again.$FG$
+$ID,-2$$TR-C,"Grab a tool right from here"$
+$ID,2$$LK,"[Pencil]",A="cmd:tool:6"$  $LK,"[Brush]",A="cmd:tool:7"$  $LK,"[Spray]",A="cmd:tool:8"$  $LK,"[Eraser]",A="cmd:tool:2"$  $LK,"[Fill]",A="cmd:tool:3"$  $LK,"[Text]",A="cmd:tool:9"$
+$ID,-2$$TR-C,"Tick them off"$
+$ID,2$$CB,"I drew something"$
+$CB,"I undid it and drew something else"$
+$CB,"I found the old branch in the History panel"$
+$CB,"I saved a .DD file"$
+$ID,-2$
+Next: $LK,"Tools",A="FI:::/help/Tools.DD"$.

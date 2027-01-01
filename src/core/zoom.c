@@ -81,6 +81,19 @@ static bool hardware(Image *out, Rect vis, const Image *src, const int *cols, co
     return true;
 }
 
+void zoom_software(Image *out, Rect vis, const Image *src, int ox, int oy, double zoom)
+{
+    if (vis.w <= 0 || vis.h <= 0)
+        return;
+    int *cols = malloc(((size_t)vis.w + (size_t)vis.h) * sizeof *cols);
+    if (!cols)
+        return;
+    zoom_map(cols, vis.w, vis.x - ox, zoom, src->w);
+    zoom_map(cols + vis.w, vis.h, vis.y - oy, zoom, src->h);
+    software(out, vis, src, cols, cols + vis.w);
+    free(cols);
+}
+
 void zoom_blit(Image *out, Rect vis, const Image *src, int ox, int oy, double zoom)
 {
     if (vis.w <= 0 || vis.h <= 0)

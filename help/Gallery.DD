@@ -1,0 +1,18 @@
+$WW,1$$BG,BLUE$$FG,YELLOW$$TX+CX,"  Turtle gallery  "$$FG$$BG$
+
+$LK,"[Index]",A="FI:::/help/Index.DD"$  $LK,"[< Lua]",A="FI:::/help/Lua.DD"$  $LK,"[DolDoc >]",A="FI:::/help/DolDoc.DD"$
+$FG,DKGRAY$----------------------------------------------------------------------------$FG$
+
+Click a name.  The art lands on your picture, and shows up below.  If the picture below is late, click any blank spot.
+
+$TR-C,"Flat art"$
+$ID,2$$MA,"[Star]",LM="lua:penup() forward(100) turn(162) pendown() for i=1,5 do forward(190) turn(144) end"$  $MA,"[Flower]",LM="lua:for i=1,24 do for j=1,36 do forward(9) turn(10) end turn(15) end"$  $MA,"[Snail]",LM="lua:for i=1,150 do forward(i/10) turn(12) end"$
+$MA,"[Sunburst]",LM="lua:local w,h=size() for i=0,63 do color(i%2==0 and 0xFFFF55 or 0xFF5555) local a=i*math.pi/32 line(w//2,h//2,w//2+w*math.cos(a),h//2+w*math.sin(a)) end"$  $MA,"[Sixteen colors]",LM="lua:local w,h=size() local c={0,170,43520,43690,11141120,11141290,11162880,11184810,5592405,5592575,5635925,5636095,16733525,16733695,16777045,16777215} for i=1,16 do color(c[i]) rect((i-1)*w//16,h-40,w//16+1,40) end"$
+$ID,-2$$TR-C,"Fake 3D"$
+$ID,2$$MA,"[Wire cube]",LM="lua:local w,h=size() local x,y=w//2-80,h//2-50 local function box(a,b) line(a,b,a+120,b) line(a+120,b,a+120,b+120) line(a+120,b+120,a,b+120) line(a,b+120,a,b) end box(x,y) box(x+50,y-50) for i=0,1 do for j=0,1 do line(x+i*120,y+j*120,x+50+i*120,y-50+j*120) end end"$  $MA,"[Torus of rings]",LM="lua:local w,h=size() for i=0,23 do local t=i*math.pi/12 penup() moveto(w//2+90*math.cos(t),h//2+45*math.sin(t)) pendown() for j=1,24 do forward(7) turn(15) end end"$
+For real 3D go to the $LK,"scene",A="FI:::/help/Scene.DD"$.
+$ID,-2$$TR-C,"Your picture, right now"$
+$ID,2$$BM+CX,"@canvas"$
+
+$LK,"[Undo]",A="cmd:undo"$  $LK,"[Paint]",A="cmd:paint"$
+$ID,-2$

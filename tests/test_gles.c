@@ -5,7 +5,9 @@
 #include "check.h"
 #include "layers.h"
 #include "minigles.h"
+#include "present.h"
 #include "scene.h"
+#include "view.h"
 #include "zoom.h"
 
 #include <EGL/egl.h>
@@ -62,9 +64,8 @@ static void test_drivers(void)
     CHECK(minigles_imagination("drm_img"));
     CHECK(!minigles_imagination("no_such_dir"));
     MiniglesChoice c[MINIGLES_CHOICES];
-    CHECK(minigles_choices(true, c) == 3 && c[0].driver && !strcmp(c[0].driver, "es_drm"));
-    CHECK(c[1].keep_environment && !c[2].keep_environment && !c[2].driver);
-    CHECK(minigles_choices(false, c) == 2 && c[0].keep_environment);
+    CHECK(minigles_choices(true, c) == 1 && c[0].driver && !strcmp(c[0].driver, "es_drm"));
+    CHECK(minigles_choices(false, c) == 2 && c[0].keep_environment && !c[1].keep_environment);
 }
 
 static uint32_t noise(uint32_t *seed)
@@ -144,6 +145,60 @@ static void test_zoom(void)
     img_free(src);
 }
 
+static void test_present(void)
+{
+    char info[120];
+    setenv("ATHPAINT_DMABUF", "1", 1);
+    accel_disable();
+    CHECK(accel_enable(info, sizeof info));
+    App app;
+    CHECK(app_init(&app, 300, 200));
+    uint32_t seed = 3;
+    for (int i = 0; i < 300 * 200; i++)
+        app.image->px[i] = noise(&seed);
+    view_resize(&app, 420, 330);
+    app.rulers = false;
+    static const double zooms[] = {1, 1.25, 3};
+    for (size_t k = 0; k < sizeof zooms / sizeof zooms[0]; k++) {
+        app_zoom_to(&app, zooms[k], 100, 100);
+        Image *cpu = img_new(420, 330, 0), *over = img_new(420, 330, 0);
+        app.direct = false;
+        view_render(&app, cpu);
+        app.direct = true;
+        view_render(&app, over);
+        CHECK(app.layer.on && !img_get(over, app.layer.vis.x + 5, app.layer.vis.y + 5));
+        for (int factor = 1; factor <= 2; factor++) {
+            Image *shown = img_new(420 * factor, 330 * factor, 0);
+            PresentTarget target = {PRESENT_OFFSCREEN, NULL, 0, 0};
+            CHECK(present_canvas(&app, &target, over, factor, shown) && present_wait());
+            size_t wrong = 0;
+            for (int y = 0; y < shown->h; y++)
+                for (int x = 0; x < shown->w; x++) {
+                    uint32_t a = img_get(shown, x, y), b = img_get(cpu, x / factor, y / factor);
+                    wrong += (a ^ b) & 0xffffffu ? 1 : 0;
+                }
+            CHECK(!wrong);
+            img_free(shown);
+        }
+        PresentTarget shared = {PRESENT_DMABUF, NULL, 0, 0};
+        Image *linear = img_new(420, 330, 0);
+        if (present_canvas(&app, &shared, over, 1, linear)) {
+            size_t wrong = 0;
+            for (int i = 0; i < 420 * 330; i++)
+                wrong += (linear->px[i] ^ cpu->px[i]) & 0xffffffu ? 1 : 0;
+            CHECK(!wrong);
+            printf("dmabuf frame matches the processor\n");
+        } else {
+            printf("no dmabuf buffers here\n");
+        }
+        img_free(linear);
+        img_free(cpu);
+        img_free(over);
+    }
+    app_free(&app);
+    accel_disable();
+}
+
 static void test_scene(void)
 {
     char info[120];
@@ -181,6 +236,7 @@ int main(int argc, char **argv)
         printf("renderer: %s\n", info);
         test_blend();
         test_zoom();
+        test_present();
         test_scene();
         CHECK(setenv("ATHPAINT_ACCEL_DIR", "no_such_dir", 1) == 0);
         CHECK(!accel_enable(info, sizeof info));

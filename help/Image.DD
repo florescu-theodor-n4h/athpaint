@@ -1,19 +1,21 @@
-$WW,1$$FG,BLUE$$TX+CX,"The whole image"$$FG$
+$WW,1$$BG,BLUE$$FG,YELLOW$$TX+CX,"  The whole image  "$$FG$$BG$
 
-$LK,"Help index",A="FI:::/help/Index.DD"$
+$LK,"[Index]",A="FI:::/help/Index.DD"$  $LK,"[< Mazes]",A="FI:::/help/Fills.DD"$  $LK,"[Layers >]",A="FI:::/help/Layers.DD"$
+$FG,DKGRAY$----------------------------------------------------------------------------$FG$
 
-$TR,"Make it bigger or smaller by hand"$
+Operations on the canvas itself.  All of them can be undone.
+
+$TR-C,"Make it bigger or smaller by hand"$
 $ID,2$See the little yellow squares on the right edge, the bottom edge and the corner?  Drag one.  The cursor turns into a resize arrow.  Undo works.
-$ID,-2$$TR,"Exact size"$
+$ID,-2$$TR-C,"Exact size"$
 $ID,2$Image menu, Attributes: width, height and DPI.  Up to 8192 by 8192.
-$ID,-2$$TR,"Flip and rotate"$
+$ID,-2$$TR-C,"Flip and rotate"$
 $ID,2$Horizontal, vertical, 90, 180, 270.
-$ID,-2$$TR,"Stretch and skew"$
+$ID,-2$$TR-C,"Stretch and skew"$
 $ID,2$Percent stretches the selection or the image.  Skew, in degrees, leans the whole image.
-$ID,-2$$TR,"Invert and clear"$
+$ID,-2$$TR-C,"Invert and clear"$
 $ID,2$Ctrl+I inverts.  Clear image wipes the current layer.
-$ID,-2$$TR,"Effects and fills"$
-$ID,2$See $LK,"Effects",A="FI:::/help/Effects.DD"$ and $LK,"Mazes and fractals",A="FI:::/help/Fills.DD"$.
-$ID,-2$$TR,"Color regions"$
+$ID,-2$$TR-C,"Color regions"$
 $ID,2$A party trick from $LK,"graph theory",A="FI:::/help/Graph.DD"$: neighboring areas get different colors.
 $ID,-2$
+See also: $LK,"Effects",A="FI:::/help/Effects.DD"$  $LK,"Mazes and fractals",A="FI:::/help/Fills.DD"$  $LK,"Selections",A="FI:::/help/Select.DD"$

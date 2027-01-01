@@ -26,7 +26,10 @@ The manual is in `help/*.DD`; list new pages in `help_pages` in `meson.build` an
 link them from `help/Index.DD`; write it in a short, lively TempleOS voice.
 `src/gles` is the optional accelerator: build and test it alone with
 `meson compile -C build render_gles test_gles` and
-`meson test -C build --no-rebuild --suite gles`. Never link GL into the programs. Panel dragging and its dock hint live in
+`meson test -C build --no-rebuild --suite gles`. Never link GL into the programs.
+Presentation to the window is `core/present.c` plus `gles/present_gles.c`
+(C11 atomics, no locks). The GBM/dmabuf experiment is the separate optional
+module `gles/dmabuf_module.c`, loaded only with `ATHPAINT_DMABUF=1`. Panel dragging and its dock hint live in
 `ui_drag_*`; both frontends just draw `App.drag.hint`.
 
 ## Conventions
@@ -95,3 +98,35 @@ link them from `help/Index.DD`; write it in a short, lively TempleOS voice.
 - Lua: do not open more libraries or restore `setmetatable`; C loops and
   finalizers escape the instruction limit.
 - Athena menus have no right-aligned label; shortcuts are padded with spaces.
+  The menu bar holds at most `MENU_MAX` in `src/xaw/main.c`.
+- GPU quirks, from `~/.local/labwc-compositor.log` (the real session): the
+  compositor runs `es_drm`, GLES2, GBM on `/dev/dri/card0` with LINEAR XR24 and
+  AR24, and has no render node, so it skips dmabuf import checks. Headless labwc
+  picks `renderD128`, cannot render XR24 and cannot allocate an output with
+  `es_drm`. Do not run a nested labwc on the user's desktop.
+- Never fork with a live GL context; probe first.
+- GPU: on this board only the `es_drm` Mesa driver works. `zink` aborts or takes
+  the compositor down; never select it. The shell exports
+  `MESA_LOADER_DRIVER_OVERRIDE=zink`, so start test compositors with it changed.
+- A rejected dmabuf is a fatal Wayland protocol error. Anything new on the
+  presentation path is tried in a forked child first, and never against the
+  user's running compositor.
+- `ATHPAINT_DIRECT=1 meson test -C build xaw` checks X11 direct presentation.
+  Headless Wayland cannot check the subsurface path on this board.
+- Changing `AccelModule` needs an `ACCEL_ABI` bump.
+- GPU readback is slow here: time a GPU path against the processor before using
+  it. CPU and GPU zoom share the same column and row maps.
+- `bench_shell` needs `ATHPAINT_ACCEL_DIR=$PWD/build/src/gles`.
+- Keep `-Dlibpng=disabled -Dlua=disabled` building (`build/nolibs`).
+- clangd diagnostics go stale after adding files; trust `meson compile`.
+- After a replacement edit, check that no line of the old text was lost.
+- Set `app->painting` only for real painting. Anything that sets zoom directly
+  clears `zoom_goal`. Zoom tests set `zoom_budget` (large, or `-1` to force the
+  slow fallback). At fractional zoom, overlays round pixel edges with ceil.
+- Tell subagents to read and write with the editor tools, not the shell.
+
+## Working with the user
+
+- Pull requests are stacked, one per batch, opened only when asked.
+- Run Valgrind once, at the end.
+- Earlier session notes are under `.crush/compaction/`.

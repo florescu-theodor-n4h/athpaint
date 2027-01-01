@@ -237,6 +237,7 @@ void view_render(App *app, Image *out)
     double z = app->zoom;
     int half = (int)(z / 2);
     int ox, oy;
+    app->layer.on = false;
     if (app->shot) {
         pick_render(app, out);
         return;
@@ -263,8 +264,12 @@ void view_render(App *app, Image *out)
     bool live = app->down && app->painting && app->base && flat == app->image &&
                 ((app->fg & app->bg) >> 24) < 255;
     bool plain = !(s->active && s->lifted) && !mesh && !live;
-    if (plain)
+    if (plain && app->direct && x1 > x0 && y1 > y0) {
+        app->layer = (ViewLayer){true, flat, {x0, y0, x1 - x0, y1 - y0}, ox, oy, z};
+        img_fill_rect(out, app->layer.vis, 0);
+    } else if (plain) {
         zoom_blit(out, (Rect){x0, y0, x1 - x0, y1 - y0}, flat, ox, oy, z);
+    }
     int *column = !plain && x1 > x0 ? malloc((size_t)(x1 - x0) * sizeof *column) : NULL;
     for (int x = x0; column && x < x1; x++) {
         int ix = (int)((x - ox) / z);
@@ -372,6 +377,10 @@ void view_render(App *app, Image *out)
         }
         Image *t = img_scaled(flat, tw > 0 ? tw : 1, th > 0 ? th : 1);
         if (t) {
+            for (int y = 0; y < t->h; y++)
+                for (int x = 0; x < t->w; x++)
+                    t->px[(size_t)y * (size_t)t->w + (size_t)x] =
+                        zoom_checker(t->px[(size_t)y * (size_t)t->w + (size_t)x], x, y);
             int tx = out->w - SCROLL_SIZE - t->w - 4, ty = r + 4;
             img_fill_rect(out, (Rect){tx - 2, ty - 2, t->w + 4, t->h + 4}, 0xff0000aa);
             img_blit(out, t, tx, ty);

@@ -1,17 +1,31 @@
-$WW,1$$FG,BLUE$$TX+CX,"Mesh inspector"$$FG$
+$WW,1$$BG,BLUE$$FG,YELLOW$$TX+CX,"  Mesh inspector  "$$FG$$BG$
 
-$LK,"Help index",A="FI:::/help/Index.DD"$  $LK,"Scene",A="FI:::/help/Scene.DD"$
+$LK,"[Index]",A="FI:::/help/Index.DD"$  $LK,"[< Towing]",A="FI:::/help/Towing.DD"$  $LK,"[Graphs >]",A="FI:::/help/Graph.DD"$
+$FG,DKGRAY$----------------------------------------------------------------------------$FG$
 
-Select an object and press $FG,RED$Analyze$FG$.  Now it is on the operating table.  $FG,RED$Back to scene$FG$ returns.
+Select an object in the $LK,"scene",A="FI:::/help/Scene.DD"$ and press $FG,RED$Analyze$FG$.  Now it is on the operating table.  $FG,RED$Back to scene$FG$ returns.
 
-$TR,"Numbers"$
-$ID,2$Vertices, edges, faces.  Euler number V-E+F.  Genus, which is how many holes: a torus has 1.  Whether it is closed and whether it has an inside.  Size of the ray-picking tree.
-$ID,-2$$TR,"Surgery"$
-$ID,2$Normalize, Flip normals, Subdivide, Bigger, Smaller.
-$ID,-2$$TR,"Looks"$
-$ID,2$Wire, flat or both.  Faces colors neighbors differently, using as few colors as the math allows.  Perspective or ortho.
-$ID,-2$$TR,"Shortest walk"$
-$ID,2$Click two vertices.  The shortest path along the edges lights up.
-$ID,-2$$TR,"Stamp"$
+$TR-C,"A mesh is triangles"$
+$ID,2$$HL,1$        v0
+        /\             3 vertices
+       /  \            3 edges
+      / f0 \           1 face
+  v1 +------+ v2$HL,0$
+
+Glue enough of them and you have a teapot, or at least a cube.
+$ID,-2$$TR-C,"Numbers"$
+$ID,2$Vertices, edges, faces.  Euler number V-E+F.  Genus, which is how many holes: a torus has 1.  How many parts, whether it is closed, whether it has an inside.  Size of the ray-picking tree.
+
+Shape    V-E+F   Genus
+------   -----   -----
+cube       2       0
+torus      0       1
+$ID,-2$$TR-C,"Surgery"$
+$ID,2$Normalize, Flip, Subdivide, Bigger, Smaller.
+$ID,-2$$TR-C,"Looks"$
+$ID,2$Style cycles Wire, Flat, Both.  Faces colors neighbors differently and tells you how many colors it needed.  Perspective or Ortho.
+$ID,-2$$TR-C,"Shortest walk"$
+$ID,2$Click two vertices.  The shortest path along the edges lights up.  Clear picks starts over.
+$ID,-2$$TR-C,"Stamp"$
 $ID,2$Puts the view into your layer.  Changes made here stay in the inspector; the object in the scene is not altered.
 $ID,-2$

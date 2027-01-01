@@ -1,21 +1,25 @@
-$WW,1$$FG,BLUE$$TX+CX,"Testing"$$FG$
+$WW,1$$BG,BLUE$$FG,YELLOW$$TX+CX,"  Testing  "$$FG$$BG$
 
-$LK,"Help index",A="FI:::/help/Index.DD"$  $LK,"Hacking",A="FI:::/help/Hacking.DD"$
+$LK,"[Index]",A="FI:::/help/Index.DD"$  $LK,"[< Hacking]",A="FI:::/help/Hacking.DD"$  $LK,"[Map >]",A="FI:::/help/Map.DD"$
+$FG,DKGRAY$----------------------------------------------------------------------------$FG$
 
 If it is not tested, it is a rumor.
 
-$TR,"All of it"$
-$ID,2$meson test -C build --print-errorlogs
-$ID,-2$$TR,"Just some"$
-$ID,2$meson test -C build --suite unit
-meson test -C build --suite gles
-$ID,-2$$TR,"Leaks"$
+$TR-C,"All of it"$
+$ID,2$$HL,1$meson test -C build --print-errorlogs$HL,0$
+$ID,-2$$TR-C,"Just some"$
+$ID,2$$HL,1$meson test -C build --suite unit
+meson test -C build --suite gles$HL,0$
+$ID,-2$$TR-C,"Leaks"$
 $ID,2$Run with valgrind through --wrapper, and set ATHPAINT_NO_GTK=1.
-$ID,-2$$TR,"Undefined behaviour"$
-$ID,2$meson setup build/ubsan -Db_sanitize=undefined -Dxaw=disabled -Dwayland=disabled
-meson test -C build/ubsan
-$ID,-2$$TR,"Speed"$
-$ID,2$meson test -C build --benchmark
-$ID,-2$$TR,"By hand"$
-$ID,2$Draw with every tool.  Drag panels to all edges.  Print one page and measure it.  Fly a rocket.
+$ID,-2$$TR-C,"Undefined behaviour"$
+$ID,2$$HL,1$meson setup build/ubsan -Db_sanitize=undefined -Dxaw=disabled -Dwayland=disabled
+meson test -C build/ubsan$HL,0$
+$ID,-2$$TR-C,"Speed"$
+$ID,2$$HL,1$meson test -C build --benchmark$HL,0$
+$ID,-2$$TR-C,"By hand"$
+$ID,2$$CB,"Draw with every tool"$
+$CB,"Drag panels to all edges"$
+$CB,"Print one page and measure it"$
+$CB,"Fly a rocket"$
 $ID,-2$

@@ -1,19 +1,27 @@
-$WW,1$$FG,BLUE$$TX+CX,"Layers"$$FG$
+$WW,1$$BG,BLUE$$FG,YELLOW$$TX+CX,"  Layers  "$$FG$$BG$
 
-$LK,"Help index",A="FI:::/help/Index.DD"$  $LK,"History",A="FI:::/help/History.DD"$
+$LK,"[Index]",A="FI:::/help/Index.DD"$  $LK,"[< Whole image]",A="FI:::/help/Image.DD"$  $LK,"[History >]",A="FI:::/help/History.DD"$
+$FG,DKGRAY$----------------------------------------------------------------------------$FG$
 
 Layers are sheets of glass.  They form a tree: groups hold layers, and groups hold groups.
 
-$TR,"The list"$
+$TR-C,"A tree, drawn"$
+$ID,2$$HL,1$picture
+ +- ink              <- on top
+ +- people  (group)
+ |   +- hats
+ |   +- faces
+ +- sky              <- bottom$HL,0$
+$ID,-2$$TR-C,"The list"$
 $ID,2$Click a name to work on it.  $FG,RED$o$FG$ hides or shows.  $FG,RED$-$FG$ and $FG,RED$+$FG$ fold a group.  Paint lands on the starred layer.
-$ID,-2$$TR,"Buttons"$
-$ID,2$+Layer, +Group, Dup, Delete, Up, Down.  In pushes a layer into the group above, Out pulls it back.  Merge squashes one down, Flatten squashes everything.
-$ID,-2$$TR,"Opacity"$
+$ID,-2$$TR-C,"Buttons"$
+$ID,2$+Layer, +Group, Dup, Delete, Up, Down.  In pushes a layer into the group above, Out pulls it back.  Merge squashes one down, Flatten squashes everything.  The Layer menu has them all too.
+$ID,-2$$TR-C,"Opacity"$
 $ID,2$Use $FG,RED$-$FG$ and $FG,RED$+$FG$ beside the number, or hit 25, 50, 75, 100.  Props lets you type any value and rename the layer.
-$ID,-2$$TR,"Blend"$
-$ID,2$Click to cycle: normal, multiply, screen, add, xor.  A group is blended as one finished picture.
-$ID,-2$$TR,"Lock"$
+$ID,-2$$TR-C,"Blend"$
+$ID,2$Click to cycle: Normal, Multiply, Screen, Add, Xor.  A group is blended as one finished picture.
+$ID,-2$$TR-C,"Lock"$
 $ID,2$A locked layer says no to paint.  Good for line art you love.
-$ID,-2$$TR,"Animation"$
+$ID,-2$$TR-C,"Animation"$
 $ID,2$Each top layer can be a frame.  See $LK,"Files",A="FI:::/help/Files.DD"$ for GIF export.
 $ID,-2$

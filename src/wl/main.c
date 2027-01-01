@@ -6,6 +6,7 @@
 #include "wlr-screencopy-client-protocol.h"
 #include "help.h"
 #include "io.h"
+#include "present.h"
 #include "script.h"
 #include "shell.h"
 #include "view.h"
@@ -36,6 +37,7 @@ typedef struct {
     struct wl_buffer *buffer;
     uint32_t *data;
     int w, h;
+    uint32_t format;
     bool busy;
     Image *shown;
 } Buffer;
@@ -69,6 +71,11 @@ typedef struct {
     struct zxdg_decoration_manager_v1 *decorations;
     struct zxdg_toplevel_decoration_v1 *decoration;
     struct zwlr_screencopy_manager_v1 *screencopy;
+    struct wl_subcompositor *subcompositor;
+    struct wl_surface *overlay_surface;
+    struct wl_subsurface *subsurface;
+    bool direct_failed, direct_worth;
+    int direct_w, direct_h;
     struct xkb_context *xkb;
     struct xkb_keymap *keymap;
     struct xkb_state *state;
@@ -201,6 +208,7 @@ static bool buffer_create(Client *c, Buffer *b, int w, int h, uint32_t format)
     b->data = data;
     b->w = w;
     b->h = h;
+    b->format = format;
     wl_buffer_add_listener(b->buffer, &buffer_listener, b);
     return true;
 }
@@ -290,6 +298,66 @@ static void present(Client *c, Buffer *b, int factor, int width)
     }
 }
 
+static void direct_drop(Client *c)
+{
+    if (!c->overlay_surface)
+        return;
+    accel_present_stop();
+    wl_subsurface_destroy(c->subsurface);
+    wl_surface_destroy(c->overlay_surface);
+    c->subsurface = NULL;
+    c->overlay_surface = NULL;
+}
+
+static void direct_prepare(Client *c)
+{
+    if (!accel_active()) {
+        direct_drop(c);
+        c->direct_failed = false;
+        c->direct_w = c->direct_h = 0;
+    }
+    bool judged = c->direct_w == c->shell.w && c->direct_h == c->shell.h;
+    c->app.direct = c->subcompositor && accel_active() && !c->direct_failed &&
+                    (!judged || c->direct_worth) && accel_supports(PRESENT_WAYLAND);
+    if (!c->app.direct || c->overlay_surface)
+        return;
+    c->overlay_surface = wl_compositor_create_surface(c->compositor);
+    c->subsurface =
+        wl_subcompositor_get_subsurface(c->subcompositor, c->overlay_surface, c->surface);
+    wl_subsurface_place_below(c->subsurface, c->surface);
+    struct wl_region *none = wl_compositor_create_region(c->compositor);
+    wl_surface_set_input_region(c->overlay_surface, none);
+    wl_region_destroy(none);
+}
+
+static bool direct_start(Client *c)
+{
+    if (!c->app.direct || !c->app.layer.on)
+        return false;
+    int factor = c->ui * c->out_scale;
+    if (c->direct_w != c->shell.w || c->direct_h != c->shell.h) {
+        c->direct_w = c->shell.w;
+        c->direct_h = c->shell.h;
+        c->direct_worth = present_worth(&c->app, factor);
+        if (getenv("ATHPAINT_DIRECT") || getenv("ATHPAINT_PROFILE"))
+            fprintf(stderr, "athpaint-wl: direct presentation %s\n",
+                    c->direct_worth ? "on" : "off");
+    }
+    if (c->direct_worth) {
+        Rect area = shell_canvas_rect(&c->shell);
+        PresentTarget target = {PRESENT_WAYLAND, c->display, (uintptr_t)c->overlay_surface, 0};
+        wl_subsurface_set_position(c->subsurface, (area.x + c->app.layer.vis.x) * c->ui,
+                                   (area.y + c->app.layer.vis.y) * c->ui);
+        wl_surface_set_buffer_scale(c->overlay_surface, c->out_scale);
+        if (present_canvas(&c->app, &target, NULL, factor, NULL))
+            return true;
+        c->direct_failed = true;
+    }
+    c->app.direct = false;
+    shell_render(&c->shell, c->image);
+    return false;
+}
+
 static void draw(Client *c)
 {
     Buffer *b = !c->buffers[0].busy ? &c->buffers[0] : &c->buffers[1];
@@ -300,14 +368,6 @@ static void draw(Client *c)
     double t0 = now_us();
     int factor = c->ui * c->out_scale;
     int w = c->shell.w * factor, h = c->shell.h * factor;
-    if (b->w != w || b->h != h) {
-        buffer_destroy(b);
-        if (!buffer_create(c, b, w, h, WL_SHM_FORMAT_XRGB8888)) {
-            fprintf(stderr, "athpaint-wl: cannot allocate a shared memory buffer\n");
-            c->closed = true;
-            return;
-        }
-    }
     if (!c->image || c->image->w != c->shell.w || c->image->h != c->shell.h) {
         img_free(c->image);
         c->image = img_new(c->shell.w, c->shell.h, 0);
@@ -315,11 +375,33 @@ static void draw(Client *c)
             return;
     }
     double t1 = now_us();
+    direct_prepare(c);
     shell_render(&c->shell, c->image);
+    bool direct = direct_start(c);
+    if (direct) {
+        Rect area = shell_canvas_rect(&c->shell);
+        present_punch(&c->app, c->image, area.x, area.y);
+    }
+    uint32_t format = direct ? WL_SHM_FORMAT_ARGB8888 : WL_SHM_FORMAT_XRGB8888;
+    if (b->w != w || b->h != h || b->format != format) {
+        buffer_destroy(b);
+        if (!buffer_create(c, b, w, h, format)) {
+            fprintf(stderr, "athpaint-wl: cannot allocate a shared memory buffer\n");
+            c->closed = true;
+            return;
+        }
+    }
     double t2 = now_us();
     wl_surface_set_buffer_scale(c->surface, c->out_scale);
+    xdg_surface_set_window_geometry(c->xdg_surface, 0, 0, c->shell.w * c->ui,
+                                    c->shell.h * c->ui);
     wl_surface_attach(c->surface, b->buffer, 0, 0);
     present(c, b, factor, w);
+    if (direct && !present_wait()) {
+        fprintf(stderr, "athpaint-wl: direct presentation failed\n");
+        c->direct_failed = true;
+        return;
+    }
     char title[256];
     app_title(&c->app, title, sizeof title);
     if (strcmp(title, c->title)) {
@@ -934,6 +1016,8 @@ static void registry_global(void *data, struct wl_registry *reg, uint32_t name,
         xdg_wm_base_add_listener(c->wm, &wm_listener, c);
     } else if (!strcmp(iface, wl_data_device_manager_interface.name)) {
         c->data_manager = wl_registry_bind(reg, name, &wl_data_device_manager_interface, 1);
+    } else if (!strcmp(iface, wl_subcompositor_interface.name)) {
+        c->subcompositor = wl_registry_bind(reg, name, &wl_subcompositor_interface, 1);
     } else if (!strcmp(iface, zwlr_screencopy_manager_v1_interface.name)) {
         c->screencopy = wl_registry_bind(reg, name, &zwlr_screencopy_manager_v1_interface, 1);
     } else if (!strcmp(iface, zxdg_decoration_manager_v1_interface.name)) {
@@ -1003,10 +1087,10 @@ static void run(Client *c)
 {
     long long tick_at = now_ms();
     while (!c->closed && !c->app.quit) {
+        if (c->configured && c->dirty && (!c->buffers[0].busy || !c->buffers[1].busy))
+            draw(c);
         while (wl_display_prepare_read(c->display) != 0)
             wl_display_dispatch_pending(c->display);
-        if (c->configured && c->dirty)
-            draw(c);
         if (wl_display_flush(c->display) < 0 && errno != EAGAIN) {
             wl_display_cancel_read(c->display);
             break;
@@ -1044,6 +1128,7 @@ static void run(Client *c)
 
 static void disconnect(Client *c)
 {
+    direct_drop(c);
     for (int i = 0; i < CUR_COUNT; i++)
         buffer_destroy(&c->cursors[i]);
     free(c->clip_png);
@@ -1084,6 +1169,7 @@ int main(int argc, char **argv)
     static Client c;
     if (!app_init(&c.app, 640, 480))
         return EXIT_FAILURE;
+    accel_prefer(PRESENT_WAYLAND);
     config_load(&c.app);
     c.app.clipboard = (Clipboard){&c, clip_publish, clip_fetch};
     c.app.screen = (ScreenGrab){&c, screen_grab};

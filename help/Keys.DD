@@ -1,6 +1,9 @@
-$WW,1$$FG,BLUE$$TX+CX,"All keys"$$FG$
+$WW,1$$BG,BLUE$$FG,YELLOW$$TX+CX,"  All keys  "$$FG$$BG$
 
-$LK,"Help index",A="FI:::/help/Index.DD"$
+$LK,"[Index]",A="FI:::/help/Index.DD"$  $LK,"[< Start]",A="FI:::/help/Start.DD"$  $LK,"[Screen >]",A="FI:::/help/Screen.DD"$
+$FG,DKGRAY$----------------------------------------------------------------------------$FG$
+
+Learn four: $FG,RED$Ctrl+Z$FG$, $FG,RED$Ctrl+S$FG$, $FG,RED$x$FG$ and $FG,RED$Esc$FG$.  The rest will follow.
 
 $TR-C,"Painting"$
 $ID,2$Ctrl+N O S P Q     new, open, save, print, quit
@@ -13,8 +16,7 @@ Del                clear selection
 Enter              finish polygon
 Esc                cancel shape
 Arrows             scroll, faster with Shift
-$ID,-2$
-$TR-C,"Mouse"$
+$ID,-2$$TR-C,"Mouse"$
 $ID,2$Left / Right       foreground / background
 Middle drag        pan
 Wheel              scroll
@@ -22,8 +24,7 @@ Shift+wheel        scroll sideways
 Ctrl+wheel         zoom
 Shift+drag         straight and square
 Ctrl+drag          copy the selection
-$ID,-2$
-$TR-C,"3D scene"$
+$ID,-2$$TR-C,"3D scene"$
 $ID,2$Left               use the tool
 Right drag         orbit
 Middle drag        pan
@@ -38,10 +39,10 @@ d                  heavy damping on or off
 c                  center on the first mass
 Del                delete
 Esc                cancel a link, then deselect
-$ID,-2$
-$TR-C,"This manual"$
+$ID,-2$$TR-C,"This manual"$
 $ID,2$Esc                close
 Left               back
 Up Down            scroll
 Tab Enter          move between buttons and press them
 $ID,-2$
+See also: $LK,"Settings",A="FI:::/help/Settings.DD"$  $LK,"Zoom",A="FI:::/help/Zoom.DD"$  $LK,"Struts",A="FI:::/help/Struts.DD"$

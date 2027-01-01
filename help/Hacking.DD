@@ -1,21 +1,29 @@
-$WW,1$$FG,BLUE$$TX+CX,"Hacking"$$FG$
+$WW,1$$BG,BLUE$$FG,YELLOW$$TX+CX,"  Hacking  "$$FG$$BG$
 
-$LK,"Help index",A="FI:::/help/Index.DD"$  $LK,"Architecture",A="FI:::/help/Architecture.DD"$  $LK,"Testing",A="FI:::/help/Testing.DD"$
+$LK,"[Index]",A="FI:::/help/Index.DD"$  $LK,"[< Acceleration]",A="FI:::/help/Accel.DD"$  $LK,"[Testing >]",A="FI:::/help/Testing.DD"$
+$FG,DKGRAY$----------------------------------------------------------------------------$FG$
 
 Change it.  It is yours.
 
-$TR,"House style"$
+$TR-C,"House style"$
 $ID,2$C11 with POSIX 2008.  Four spaces.  snake_case functions, CamelCase types.  Zero warnings.  No comments that repeat the code.  New files start with the two SPDX lines.
-$ID,-2$$TR,"Order of work"$
+$ID,-2$$TR-C,"Order of work"$
 $ID,2$Write the requirement, then the design, in docs/.  Then code.  Then tests.
-$ID,-2$$TR,"Words on screen"$
+$ID,-2$$TR-C,"Words on screen"$
 $ID,2$Wrap them in _() and add them to every file in po/.  A test fails until you do.
-$ID,-2$$TR,"A new command"$
+$ID,-2$$TR-C,"A new command"$
 $ID,2$Add it to Command in app.h, handle it in app_command, list it in ui.c.
-$ID,-2$$TR,"A new tool"$
+$ID,-2$$TR-C,"A new tool"$
 $ID,2$Add it to Tool and tool_names, handle it in app_pointer, give it options, a cursor and a 16x16 ribbon icon.
-$ID,-2$$TR,"A new manual page"$
-$ID,2$Write help/Name.DD, list it in meson.build, link it from the Index.
-$ID,-2$$TR,"Traps"$
+$ID,-2$$TR,"A new panel or theme"$
+$ID,2$Panel: add to Panel, ui_panel_names, ui_panel_items and the default docks in app_init.
+Theme: add to Theme, theme_names in config.c and settings_menu in ui.c.
+$ID,-2$$TR,"A new drawing script or language"$
+$ID,2$Script: add scripts/name.lua, list it in meson.build, update the count in tests/test_script.c.
+Language: add po/xx.txt, list it in meson.build, add a Help menu entry with the same index, bump the count in tests/test_l10n.c.
+$ID,-2$$TR-C,"A new manual page"$
+$ID,2$Write help/Name.DD, list it in meson.build, link it from the Index, list it in tests/test_help.c.
+$ID,-2$$TR-C,"Traps"$
 $ID,2$Only the frontends read your settings; tests must not.  Call app_checkpoint before changing pixels and app_touch after.  Wayland listeners need every event handled.  In Lua, do not open more libraries.
 $ID,-2$
+See also: $LK,"Source map",A="FI:::/help/Source.DD"$  $LK,"Internals",A="FI:::/help/Internals.DD"$

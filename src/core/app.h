@@ -163,7 +163,17 @@ typedef struct {
 
 typedef struct Help Help;
 
+typedef struct {
+    bool on;
+    const Image *source;
+    Rect vis;
+    int ox, oy;
+    double zoom;
+} ViewLayer;
+
 typedef struct App {
+    bool direct;
+    ViewLayer layer;
     Doc doc;
     Image *image;
     Image *flat;

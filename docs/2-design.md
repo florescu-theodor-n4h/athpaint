@@ -186,6 +186,58 @@ loads that module only when the setting is on; every call may return false, and
 the caller then does the work itself. Nothing graphical is linked into the
 programs.
 
+### Direct presentation
+
+With acceleration on, `view` may leave a zero-alpha hole where the zoomed
+picture belongs (`App.direct`, `App.layer`) and `core/present.c` hands the
+picture, the zoom maps and an optional overlay to the module. The module's API is
+`supports`, `present`, `present_wait` and `present_stop`; any of them may say no,
+and the frontend then draws as before.
+
+- Wayland: the picture goes to a synchronised subsurface under the main surface,
+  whose shared memory buffer is ARGB only on frames that have the hole. The
+  compositor blends the two. A worker thread renders, so the main thread can copy
+  the widgets meanwhile.
+- X11: EGL draws into the canvas window on the main thread, widgets as an
+  overlay texture.
+
+`supports` for Wayland is decided once, when the module opens and before any GL
+context exists, and only if the frontend called `accel_prefer(PRESENT_WAYLAND)`
+and the optional dmabuf module is not providing buffers;
+X11 never probes. A forked child opens its own connection, requires
+`zwp_linux_dmabuf_v1` and draws a few frames on an unmapped surface, because a
+rejected buffer is a fatal protocol error that cannot be undone. Forking with a
+live context crashes the PowerVR driver, hence the timing. Only the first driver
+choice is tried, and `zink` overrides are removed from the environment while a
+driver starts. The Wayland surface asks for alpha because that driver cannot
+render XRGB8888 on its render node. A compositor can still crash on a buffer it
+accepted as valid; no client can rule that out.
+
+The worker is a state machine held in one C11 atomic:
+
+```
+IDLE -> SUBMITTED -> DONE or FAILED -> SUBMITTED ...
+any finished state -> QUIT
+```
+
+The main thread alone writes SUBMITTED and QUIT, the worker alone writes DONE and
+FAILED. Release and acquire ordering hand over the frame. There are no locks; two
+pipes only put the waiting side to sleep. The first frame is waited for, so a
+failure is known before anything is committed.
+
+The presenter is used only when `present_worth` times it faster than the
+processor for the current view size.
+
+### Optional dmabuf module
+
+`gles/dmabuf_module.c` builds into its own `dmabuf_gles.so` (meson feature
+`dmabuf`). `core/accel.c` loads it only with `ATHPAINT_DMABUF=1` and hands its
+`AccelDmabuf` table to `render_gles`; without it GLES presents through EGL as
+above. It opens `libgbm` with `dlopen`, renders into LINEAR ARGB8888 buffers of
+its own and offers them with the protocol's non-fatal `create` request. It is
+experimental: offscreen frames match the processor, but no compositor on the
+development board has accepted one, and a broken `zink` compositor crashes on
+the request.
 ## Tools on the picture
 
 `core/tools.c` holds the region tools. All take an image, a mask and parameters

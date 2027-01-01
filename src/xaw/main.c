@@ -2,6 +2,7 @@
 /* SPDX-License-Identifier: GPL-3.0-or-later */
 
 #include "app.h"
+#include "present.h"
 #include "config.h"
 #include "cursor.h"
 #include "help.h"
@@ -337,12 +338,43 @@ static void paint_dropdown(void)
     img_free(img);
 }
 
+static bool paint_direct(void)
+{
+    static int width, height;
+    static unsigned session;
+    static bool failed, worth;
+    app.direct = accel_active() && !failed;
+    if (app.direct && session == accel_session() && width == frame->w && height == frame->h)
+        app.direct = worth;
+    view_render(&app, frame);
+    if (!app.direct)
+        return false;
+    if (session != accel_session() || width != frame->w || height != frame->h) {
+        if (!app.layer.on)
+            return false;
+        session = accel_session();
+        width = frame->w;
+        height = frame->h;
+        worth = present_worth(&app, ui);
+        if (getenv("ATHPAINT_DIRECT") || getenv("ATHPAINT_PROFILE"))
+            fprintf(stderr, "athpaint-xaw: direct presentation %s\n", worth ? "on" : "off");
+    }
+    PresentTarget target = {PRESENT_X11, display, (uintptr_t)XtWindow(canvas),
+                            XVisualIDFromVisual(DefaultVisualOfScreen(XtScreen(top)))};
+    if (worth && present_canvas(&app, &target, frame, ui, NULL) && present_wait())
+        return true;
+    failed = worth;
+    app.direct = false;
+    view_render(&app, frame);
+    return false;
+}
+
 static void paint_canvas(void)
 {
     if (!XtIsRealized(canvas) || !frame)
         return;
-    view_render(&app, frame);
-    put_image(XtWindow(canvas), frame);
+    if (!paint_direct())
+        put_image(XtWindow(canvas), frame);
 }
 
 static void place(Widget w, Rect r, int border)
@@ -1182,6 +1214,30 @@ static void expect(bool ok, const char *what)
     }
 }
 
+static void selftest_direct(void)
+{
+    char info[120];
+    if (!accel_enable(info, sizeof info)) {
+        fprintf(stderr, "selftest: no acceleration here: %s\n", info);
+        return;
+    }
+    paint_canvas();
+    paint_canvas();
+    XSync(display, False);
+    XImage *shown = XGetImage(display, XtWindow(canvas), 0, 0, (unsigned)frame->w,
+                              (unsigned)frame->h, AllPlanes, ZPixmap);
+    app.direct = false;
+    view_render(&app, frame);
+    size_t wrong = 0;
+    for (int y = 0; shown && ui == 1 && y < frame->h; y++)
+        for (int x = 0; x < frame->w; x++)
+            wrong += (XGetPixel(shown, x, y) ^ img_get(frame, x, y)) & 0xffffffu ? 1 : 0;
+    expect(shown && !wrong, "direct presentation shows the same pixels");
+    if (shown)
+        XDestroyImage(shown);
+    accel_disable();
+}
+
 static int selftest(void)
 {
     pump();
@@ -1345,6 +1401,8 @@ static int selftest(void)
     refresh();
     pump();
     pump();
+    if (getenv("ATHPAINT_DIRECT"))
+        selftest_direct();
     return failures ? EXIT_FAILURE : EXIT_SUCCESS;
 }
 

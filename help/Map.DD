@@ -1,0 +1,56 @@
+$WW,1$$BG,BLUE$$FG,YELLOW$$TX+CX,"  Map of every page  "$$FG$$BG$
+
+$LK,"[Index]",A="FI:::/help/Index.DD"$  $LK,"[< Testing]",A="FI:::/help/Testing.DD"$
+$FG,DKGRAY$----------------------------------------------------------------------------$FG$
+
+What do you want to do?  Find the wish, click the page.
+
+$TR-C,"I want to draw"$
+$ID,2$a thin line          $LK,"Tools: Pencil",A="FI:::/help/Tools.DD"$
+a fat or slanted one $LK,"Brushes",A="FI:::/help/Brushes.DD"$
+a box, star, curve   $LK,"Shapes",A="FI:::/help/Shapes.DD"$
+bricks or a fractal  $LK,"Patterns",A="FI:::/help/Patterns.DD"$
+a maze for a child   $LK,"Mazes and fractals",A="FI:::/help/Fills.DD"$
+with a program       $LK,"Lua turtle",A="FI:::/help/Lua.DD"$
+ready made art       $LK,"Turtle gallery",A="FI:::/help/Gallery.DD"$
+$ID,-2$$TR-C,"I want to change what is there"$
+$ID,2$move a piece         $LK,"Selections",A="FI:::/help/Select.DD"$
+recolor              $LK,"Colors",A="FI:::/help/Colors.DD"$
+blur, sepia, outline $LK,"Effects",A="FI:::/help/Effects.DD"$
+resize, flip, rotate $LK,"Whole image",A="FI:::/help/Image.DD"$
+stack sheets         $LK,"Layers",A="FI:::/help/Layers.DD"$
+go back in time      $LK,"History",A="FI:::/help/History.DD"$
+look closer          $LK,"Zoom",A="FI:::/help/Zoom.DD"$
+measure in cm        $LK,"View and measure",A="FI:::/help/View.DD"$
+$ID,-2$$TR-C,"I want to keep it"$
+$ID,2$save and export      $LK,"Files",A="FI:::/help/Files.DD"$
+a living document    $LK,"Documents",A="FI:::/help/Documents.DD"$
+ink on paper         $LK,"Printing",A="FI:::/help/Print.DD"$
+$ID,-2$$TR-C,"I want to play"$
+$ID,2$place 3D things      $LK,"Scene",A="FI:::/help/Scene.DD"$
+build a bridge       $LK,"Struts",A="FI:::/help/Struts.DD"$
+fly                  $LK,"Rockets",A="FI:::/help/Rockets.DD"$
+drag things around   $LK,"Towing",A="FI:::/help/Towing.DD"$
+dissect a shape      $LK,"Mesh inspector",A="FI:::/help/Mesh.DD"$
+dots and lines       $LK,"Graphs",A="FI:::/help/Graph.DD"$
+x-ray my computer    $LK,"Demos",A="FI:::/help/Demos.DD"$
+$ID,-2$$TR-C,"I want to set it up"$
+$ID,2$first steps          $LK,"First five minutes",A="FI:::/help/Start.DD"$
+keys                 $LK,"All keys",A="FI:::/help/Keys.DD"$
+themes and panels    $LK,"Screen",A="FI:::/help/Screen.DD"$
+files and switches   $LK,"Settings",A="FI:::/help/Settings.DD"$
+it broke             $LK,"When things go wrong",A="FI:::/help/Trouble.DD"$
+$ID,-2$$TR-C,"I want the source"$
+$ID,2$compile it           $LK,"Build and install",A="FI:::/help/Build.DD"$
+the big picture      $LK,"Architecture",A="FI:::/help/Architecture.DD"$
+which file does what $LK,"Source map",A="FI:::/help/Source.DD"$
+X11 and Wayland      $LK,"Frontends",A="FI:::/help/Frontends.DD"$
+how the guts work    $LK,"Internals",A="FI:::/help/Internals.DD"$
+the graphics chip    $LK,"Acceleration",A="FI:::/help/Accel.DD"$
+change it            $LK,"Hacking",A="FI:::/help/Hacking.DD"$
+prove it works       $LK,"Testing",A="FI:::/help/Testing.DD"$
+reuse the documents  $LK,"libdoldoc",A="FI:::/help/Library.DD"$
+write documents      $LK,"DolDoc",A="FI:::/help/DolDoc.DD"$ and $LK,"Forms",A="FI:::/help/Forms.DD"$
+$ID,-2$$TR-C,"The engineering record"$
+$ID,2$$LK,"Requirements",A="FI:::/help/Requirements.DD"$  $LK,"Design",A="FI:::/help/Design.DD"$  $LK,"Implementation",A="FI:::/help/Implementation.DD"$  $LK,"Verification",A="FI:::/help/Verification.DD"$
+$ID,-2$
